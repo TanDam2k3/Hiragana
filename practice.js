@@ -241,8 +241,9 @@ function bindInk(){
 
 // Configure a new round without disturbing the current one until Start.
 const testSetup=document.getElementById('test-setup')
-let testKind=0,testWords=false,testChoices=[]
+let testKind=0,testWords=false,testChoices=[],testFull=false,fullQuiz=false
 function openTestSetup(){
+ testFull=mode===2&&fullQuiz
  testKind=mode===2?(writing?2:listening?1:0):0
  testWords=writing?penWords():vocab
  testChoices=[kanaDecks.indexOf(letters),group]
@@ -261,10 +262,14 @@ function showTestGroups(){
  syncTestSetup()
 }
 function syncTestSetup(){
- for(const [key,value] of Object.entries({kind:testKind,words:Number(testWords),group:testChoices[Number(testWords)]})){
+ for(const [key,value] of Object.entries({full:Number(testFull),kind:testKind,words:Number(testWords),group:testChoices[Number(testWords)]})){
   testSetup.querySelectorAll('[data-'+key+']').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset[key]===value)))
  }
- testSetup.querySelector('.setup-note').textContent=testKind===2?'Xáo thứ tự thẻ · Viết từng nét':'Tối đa 10 câu · Xáo câu hỏi và đáp án'
+ const index=testChoices[Number(testWords)]
+ const total=testWords?groupIds[index].length:kanaDecks[index].cards.length
+ testSetup.querySelector('.quiz-length').hidden=testKind===2
+ testSetup.querySelector('.setup-note').hidden=testKind!==2
+ testSetup.querySelector('[data-full="1"]').textContent='Hết bộ · '+total.toLocaleString('vi-VN')+' câu'
 }
 testSetup.onclick=e=>{
  const b=e.target.closest('button')
@@ -275,7 +280,8 @@ testSetup.onclick=e=>{
   }
   return
  }
- if(b.hasAttribute('data-kind'))testKind=+b.dataset.kind
+ if(b.hasAttribute('data-full'))testFull=!!+b.dataset.full
+ else if(b.hasAttribute('data-kind'))testKind=+b.dataset.kind
  else if(b.hasAttribute('data-words')){
   testWords=!!+b.dataset.words
   showTestGroups()
@@ -297,6 +303,7 @@ function startTest(){
  filter=0;topic=''
  loadDeck(testWords)
  rounds.clear()
+ fullQuiz=testKind!==2&&testFull
  listening=testKind===1
  writing=testKind===2
  openMode(2,true)

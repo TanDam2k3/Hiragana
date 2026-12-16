@@ -265,11 +265,12 @@ function openMode(m,keepRound=false){
   if(mode!==2||m!==2)listening=writing=false
  }
 
+ if(m!==2)fullQuiz=false
  mode=m;back=false;window.scrollTo(0,0)
  if(m===2){
   // A finished deck remains available for quizzes without resetting study progress.
   const pool=s.deck.length?s.deck:ids
-  q=shuffle(pool).slice(0,10)
+  q=fullQuiz?shuffle(ids):shuffle(pool).slice(0,10)
   options=[]
   step=score=0
   choice=null
@@ -573,14 +574,16 @@ function answer(i){
 // Keep the same answer order and any already-graded choice across process restarts.
 function restoreQuiz(){
  const x=records.parse(records.get('activeQuiz'))
- const validIds=a=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(i=>ids.includes(i))
- if(!x||x.key!==storageKey||!validIds(x.q)||x.q.length>10||
+ const allowed=new Set(ids)
+ const validIds=a=>Array.isArray(a)&&a.length<=allowed.size&&new Set(a).size===a.length&&a.every(i=>allowed.has(i))
+ if(!x||x.key!==storageKey||!validIds(x.q)||(x.fullQuiz===true?x.q.length!==ids.length:x.q.length>10)||
     !Number.isInteger(x.step)||x.step<0||x.step>=x.q.length||
     !validIds(x.options)||x.options.length!==4||!x.options.includes(x.q[x.step])||
     (x.choice!==null&&!x.options.includes(x.choice))||
     (x.listening!==undefined&&typeof x.listening!=='boolean')||
     new Set(x.options.map(i=>x.listening?soundKey(i):data[i][1])).size!==4||
     !Number.isInteger(x.score)||x.score<Number(x.choice===x.q[x.step])||x.score>x.step+Number(x.choice===x.q[x.step]))return
+ fullQuiz=x.fullQuiz===true
  listening=x.listening===true
  ;({q,step,score,choice,options}=x)
  mode=2
@@ -790,6 +793,8 @@ function fitLayout(){
  }
  const wrap=main.querySelector('.stage>.wrap')
  if(wrap)fitFace(wrap)
+ const result=main.querySelector('.finish .answer')
+ if(result)shrinkText([result],(result.parentElement.clientWidth-28)/result.scrollWidth)
  const question=main.querySelector('.question .term,.question .glyph')
  if(question)fitJapanese(question)
 }
@@ -803,7 +808,7 @@ function render(){
  main.dataset.page=writing?'writing':['study','chart','quiz'][mode]
  main.classList.toggle('listening',listening&&!writing)
  main.innerHTML=`<header>${brand()}<div class="tools">${mode===2?practicePicker():''}<button class="settings-trigger" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="settings" onclick="openSettings()">${icon('gear')}</button></div></header>`+[study,chart,quiz][mode]()
- if(mode===2&&step<q.length)records.put('activeQuiz',JSON.stringify({key:storageKey,q,step,score,choice,options,listening}))
+ if(mode===2&&step<q.length)records.put('activeQuiz',JSON.stringify({key:storageKey,q,step,score,choice,options,listening,fullQuiz}))
  else if(records.get('activeQuiz')!==null)records.put('activeQuiz',null)
  showSidebar()
  syncSoundControls()

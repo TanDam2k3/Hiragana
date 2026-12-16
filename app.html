@@ -20,7 +20,11 @@
 </div>
 <div class="setup-groups" role="group" aria-label="Bộ kiểm tra"></div>
 </div>
-<footer><small class="setup-note"></small><button id="start-test" class="primary" onclick="startTest()">Bắt đầu</button></footer>
+<footer>
+<div class="setup-tabs quiz-length" role="group" aria-label="Số câu hỏi">
+<button data-full="0">Tối đa 10 câu</button><button data-full="1">Hết bộ</button>
+</div>
+<small class="setup-note">Xáo thứ tự thẻ · Viết từng nét</small><button id="start-test" class="primary" onclick="startTest()">Bắt đầu</button></footer>
 </dialog>
 <dialog id="pen-picker" aria-labelledby="pen-heading">
 <div class="row"><h2 id="pen-heading">Chọn chữ</h2><button aria-label="Đóng" onclick="penBox.close()">×</button></div>
@@ -37,7 +41,7 @@
 <h3>Học thẻ</h3>
 <div class="settings-group" id="study-options"></div>
 <h3>Ứng dụng</h3>
-<a id="check-version" hidden href="hiragana://update"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Kiểm tra phiên bản <small>v3.10</small></a>
-<small id="offline-state" role="status">Đang lưu bộ thẻ ngoại tuyến…</small><div class="web-info">Hiragana <small>v3.10</small></div>
+<a id="check-version" hidden href="hiragana://update"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Kiểm tra phiên bản <small>v3.11</small></a>
+<small id="offline-state" role="status">Đang lưu bộ thẻ ngoại tuyến…</small><div class="web-info">Hiragana <small>v3.11</small></div>
 </div></dialog>
 <script src="pronunciations.js"></script><script src="mark-sounds.js"></script><script src="syllables.js"></script><script src="syllable-sounds.js"></script><script src="hints.js"></script><script src="words.js"></script><script src="effects.js"></script><script src="motion.js"></script><script src="practice.js"></script><script src="settings.js"></script><script src="pictures.js"></script><script src="app.js"></script><script src="offline.js"></script></html>

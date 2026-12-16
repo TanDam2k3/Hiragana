@@ -801,3 +801,15 @@ main[data-page=chart] :is(.grid,.wordlist,.filters) button{scroll-margin-top:90p
  .setup-groups{margin-top:5px}
  #test-setup footer{padding:2px 10px 6px}
 }
+
+#test-setup footer [hidden]{display:none}
+.quiz-length{margin-bottom:10px}
+.quiz-length button{font-size:14px;white-space:nowrap}
+.quiz-length button[aria-pressed=true]{color:#166450;background:#e1f7ed}
+.finish .answer{white-space:nowrap;flex:none}
+@media(max-width:365px){.quiz-length button{font-size:12px}}
+@media(orientation:landscape) and (min-width:460px) and (max-height:540px){
+ .quiz-length{flex:1;margin:0}
+ .quiz-length button{font-size:clamp(11px,2.3vw,14px)}
+}
+@media(max-height:580px){.quiz-length{margin-bottom:4px}.quiz-length button{min-height:34px}}
