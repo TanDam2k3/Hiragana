@@ -81,28 +81,35 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   for(const [i,el] of [...tabs.children].entries())el.setAttribute('aria-pressed',i===active)
  }
  function openFree(fn){box.close();fn()}
+ const groupTitle=t=>'<h3 class="group-title">'+t+'</h3>'
  function learn(){
-  page('Học tập',home,()=>coach.seven.links(1)+coach.learnLinks()+row('道','Lộ trình '+L.plan.length+' bài','1.000 từ · 104 Katakana · 100 Kanji',route)+
-   row('文','Ngữ pháp N5','36 mẫu câu · Ghép câu và sửa lỗi',()=>catalog(false))+
-   row('時','Tiếng Nhật hằng ngày','12 chủ đề · Từ giờ giấc đến trợ từ',()=>catalog(true))+
-   row('数','Số đếm và tuổi','Số 0–10.000 · Tuổi 1–100',openNumbers)+
+  page('Học tập',home,()=>coach.seven.links(1)+groupTitle('Bài học và công cụ')+
+   coach.learnLinks()+row('道','Lộ trình '+L.plan.length+' bài','Tiếp tục theo thứ tự từng bài',()=>route(learn))+
+   groupTitle('Tiếng Nhật cơ bản')+
+   row('文','Ngữ pháp N5','36 mẫu câu và bài tập',()=>catalog(false))+
+   row('時','Tiếng Nhật hằng ngày','Giờ giấc, ngày tháng và sinh hoạt',()=>catalog(true))+
+   row('数','Số đếm và tuổi','Cách đọc và ngoại lệ',openNumbers)+
+   groupTitle('Bảng chữ và từ vựng')+
    row('あ','Hiragana','Bảng chữ và các nhóm âm',()=>openFree(()=>switchDeck(false,1)))+
-   row('ア','Katakana','Bảng chữ và lộ trình 11 bài',()=>library('kata'))+
-   row('山','Kanji','100 từ cơ bản và cách đọc',()=>library('kanji'))+
-   row('本','Tra từ','1.000 từ, hình minh họa và phát âm',()=>openFree(()=>switchDeck(true,1)))+
+   row('ア','Katakana','Bảng chữ và 11 bài học',()=>library('kata'))+
+   row('山','Kanji','100 chữ cơ bản',()=>library('kanji'))+
+   row('本','Tra từ','Tìm theo chủ đề và hình ảnh',()=>openFree(()=>switchDeck(true,1)))+
    buttons(btn('Thẻ chữ',()=>openFree(()=>switchDeck(false))),btn('Thẻ từ',()=>openFree(()=>switchDeck(true))))+
-   buttons(btn('Lý thuyết',openTheory),btn('Mẹo học',openStudyTips)))
+   groupTitle('Hướng dẫn')+buttons(btn('Lý thuyết',openTheory),btn('Mẹo học',openStudyTips)))
  }
  function practiceMenu(){
-  page('Thực hành',home,()=>coach.seven.links(2)+coach.practiceLinks()+row('話','Phản xạ hội thoại','11 tình huống · Chọn lời đáp',dialogs)+
-   row('私','Bài giới thiệu của tôi','Tạo bài theo thông tin cá nhân',intro)+
-   row('耳','Nghe chép chính tả','4 mức độ · Bàn phím kana',dictation)+
-   row('文','Ghép câu','Xếp từ và trợ từ đúng vị trí',()=>assemble(nextGrammar()))+
-   row('読','Đọc hiểu','6 đoạn văn · Chạm để tra và lưu từ',readMenu)+
-   row('声','Hội thoại & phát âm','Nghe, đóng vai và thu âm',talks)+
+  page('Thực hành',home,()=>coach.seven.links(2)+groupTitle('Nghe và nói')+coach.practiceLinks()+
+   row('話','Phản xạ hội thoại','Chọn lời đáp cho 11 tình huống',dialogs)+
+   row('私','Giới thiệu bản thân','Tạo bài theo thông tin của bạn',intro)+
+   row('耳','Nghe chép chính tả','4 mức độ và bàn phím kana',dictation)+
+   row('声','Hội thoại và phát âm','Nghe và thu giọng theo vai',talks)+
+   groupTitle('Đọc và viết')+
+   row('文','Ghép câu','Sắp xếp từ và trợ từ',()=>assemble(nextGrammar()))+
+   row('読','Đọc hiểu','6 đoạn văn có chú giải',readMenu)+
+   row('★','Từ trong bài đọc',Object.keys(state.saved).length+' mục đã lưu',savedWords)+
    row('ぬ','Chữ dễ nhầm','So sánh hình và nét viết',pairs)+
    row('筆','Luyện viết','Tô theo mẫu hoặc tự viết',()=>openFree(()=>{openTestSetup();testSetup.querySelector('[data-kind="2"]').click()}))+
-   row('★','Từ trong bài đọc',Object.keys(state.saved).length+' mục đã lưu',savedWords))
+   groupTitle('Ôn lại')+row('遊','Trò chơi ôn tập','8 trò chơi từ bài đã học',coach.playroom.menu))
  }
  function chapters(){
   const sections=[[0,17,'Hiragana'],[17,30,'Số, tuổi và từ đầu tiên'],...Array.from({length:10},(_,i)=>[30+10*i,40+10*i,'Từ '+(i*100+1)+'–'+(i*100+100)]),[130,141,'Katakana'],[141,151,'Kanji']]
@@ -428,7 +435,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    row('N5','Thi thử N5','3 phần có đồng hồ · 90 phút',()=>exam('n5'))+
    row('5','Kiểm tra nhanh','5 câu · Khoảng 3 phút',()=>exam('daily'))+
    row('あ','Tùy chọn bài kiểm tra','Đọc, nghe, viết theo bộ',()=>openFree(openTestSetup))+
-   '<h3>Lịch sử gần đây</h3>'+state.history.slice(0,10).map(h=>'<p>'+esc(h.label)+' · '+h.score+'/'+h.size+' · '+esc(h.date)+'</p>').join(''))
+   (state.history.length?groupTitle('Lịch sử gần đây'):'')+state.history.slice(0,10).map(h=>'<p>'+esc(h.label)+' · '+h.score+'/'+h.size+' · '+esc(h.date)+'</p>').join(''))
  }
  function exam(kind){
   const label={placement:'Đầu vào',daily:'Kiểm tra nhanh',n5:'Thi thử N5'}[kind]
@@ -527,22 +534,24 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
  function personal(){
   const total=Object.values(db.days).reduce((n,x)=>n+x.total,0)
   const badges=[['Khởi động',total,1],['Đều đặn',L.streak(),3],['Nhớ mặt chữ',groups.hiragana.slice(0,46).filter(k=>db.cards[k]?.level).length,46],['Ghép câu',grammar.filter((_,i)=>state.done['g'+i]).length,10],['Mọt sách',stories.filter((_,i)=>state.done['r'+i]).length,6],['Thi thử',Number(!!state.done['exam-n5']),1]]
-  page('Cá nhân',home,()=>coach.seven.links(3)+coach.reportLink()+row('◎','Mục tiêu và giao diện',goals[state.goal]+' · Nhắc học, chữ và màu',preferencesPage)+
-   row('↗','Tiến độ theo kỹ năng',total+' lượt học',stats)+row('!','Sổ lỗi sai','Luyện lại từng mục',()=>notebook())+
+  page('Cá nhân',home,()=>coach.seven.links(3)+groupTitle('Tiến độ')+coach.reportLink()+
+   row('↗','Tiến độ theo kỹ năng',total+' lượt học',stats)+row('!','Sổ lỗi sai','Luyện lại từng mục',()=>notebook('all',false,personal))+
+   groupTitle('Thiết lập')+row('◎','Mục tiêu và giao diện',goals[state.goal]+' · Nhắc học, chữ và màu',preferencesPage)+
    row('↓','Sao lưu và khôi phục','Chuyển tiến độ bằng tệp JSON',backup)+
-   row('⚙','Cài đặt ứng dụng','Âm thanh, cập nhật và bộ thẻ',()=>openFree(openSettings))+
-   '<h3>Huy hiệu</h3><div class="hub-tiles">'+badges.map(([title,v,max])=>'<div class="hub-panel">'+(v>=max?'🏅 ':'')+title+'<progress max="'+max+'" value="'+Math.min(max,v)+'"></progress><small>'+v+'/'+max+'</small></div>').join('')+'</div>'+
-   '<h3>Hay nhầm nhất</h3>'+L.errors().sort((a,b)=>b.count-a.count).slice(0,5).map(err=>row(err.count,jp(get(err.id).face),L.skillNames[err.skill]+' · '+(err.open?'Cần ôn':'Đã sửa'),()=>drill([err],personal))).join('')+
+   row('⚙','Cài đặt ứng dụng','Âm thanh, cập nhật và bộ thẻ',openSettings)+
+   '<details class="fold"><summary>Huy hiệu</summary><div class="hub-tiles">'+badges.map(([title,v,max])=>'<div class="hub-panel">'+(v>=max?'🏅 ':'')+title+'<progress max="'+max+'" value="'+Math.min(max,v)+'"></progress><small>'+v+'/'+max+'</small></div>').join('')+'</div></details>'+
+   groupTitle('Hay nhầm nhất')+L.errors().sort((a,b)=>b.count-a.count).slice(0,5).map(err=>row(err.count,jp(get(err.id).face),L.skillNames[err.skill]+' · '+(err.open?'Cần ôn':'Đã sửa'),()=>drill([err],personal))).join('')+
    grammar.map((g,i)=>[i,state.mistakes['g'+i]||0]).sort((a,b)=>b[1]-a[1]).slice(0,3).filter(x=>x[1]).map(([i,v])=>row(v,grammar[i].title,'Ôn ngữ pháp',()=>assemble(i))).join('')+
    (!L.errors().length?note('Sau mỗi bài, những câu sai sẽ được ghi lại để bạn luyện thêm.'):''))
  }
  const android=location.href.startsWith('file:///android_asset/')
- function preferencesPage(){
-  page('Mục tiêu và giao diện',personal,()=>'<h3>Tôi muốn học để…</h3>'+goals.map((g,i)=>btn(g,()=>{state.goal=i;save();preferencesPage()},'hub-wide '+(state.goal===i?'picked':''))).join('')+
-   coach.duration()+wide('Kiểm tra đầu vào',()=>exam('placement'))+'<h3>Romaji</h3>'+note('Tự động ẩn phiên âm từ đã nhớ ở mức 2 trở lên trong lộ trình. Luôn giữ đáp án của bài tập.')+
-   buttons(...['auto','on','off'].map((k,i)=>btn(['Tự động','Hiện','Ẩn'][i],()=>{state.romaji=k;save();preferencesPage()},state.romaji===k?'picked':'')))+
-   buttons(...['dark','large'].map((k,i)=>btn(['Chế độ tối','Chữ lớn'][i],()=>{state[k]=!state[k];theme();save();preferencesPage()},state[k]?'picked':'')))+
-   '<h3>Nhắc học mỗi ngày</h3><p>Chọn giờ và xác nhận sự kiện lặp lại trong lịch của thiết bị. Quản lý hoặc xóa lời nhắc trong Lịch.</p><input class="entry" type="time" value="20:00">'+
+ function preferencesPage(from){
+  const up=typeof from==='function'?from:personal
+  page('Mục tiêu và giao diện',up,()=>'<h3>Mục tiêu</h3><div class="goals-grid">'+goals.map((g,i)=>btn(g,()=>{state.goal=i;save();preferencesPage(up)},'hub-wide '+(state.goal===i?'picked':''))).join('')+
+   '</div>'+coach.duration(up)+wide('Kiểm tra đầu vào',()=>exam('placement'))+'<h3>Romaji</h3>'+note('Tự động ẩn phiên âm từ mức '+(state.seven?.hide||2)+'.')+
+   buttons(...['auto','on','off'].map((k,i)=>btn(['Tự động','Hiện','Ẩn'][i],()=>{state.romaji=k;save();preferencesPage(up)},state.romaji===k?'picked':'')))+
+   buttons(...['dark','large'].map((k,i)=>btn(['Chế độ tối','Chữ lớn'][i],()=>{state[k]=!state[k];theme();save();preferencesPage(up)},state[k]?'picked':'')))+
+   '<h3>Nhắc học mỗi ngày</h3><p>Chọn giờ, sau đó xác nhận trong Lịch.</p><input class="entry" type="time" value="20:00">'+
    mainBtn('Thêm vào lịch',calendar)+status+wide('Về Hôm nay',home))
  }
  function calendar(){

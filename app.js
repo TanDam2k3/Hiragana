@@ -271,7 +271,7 @@ function saveStudy(){
 }
 loadDeck(records.get('activeDeck')==='words1')
 function switchDeck(useWords,page=0){
- if(vocab!==useWords){loadDeck(useWords);filter=0}
+ if(vocab!==useWords){lookupQuery='';loadDeck(useWords);filter=0}
  openMode(page)
 }
 const resetBox=document.getElementById('reset-progress')
@@ -313,11 +313,10 @@ window.goBack=()=>{
  if(numberLesson.open)numberLesson.close()
  else if(theoryBox.open)backTheory()
  else if(tipsBox.open)tipsBox.close()
- else if(campus.box.open)campus.back()
-
  else if(testSetup.open)testSetup.close()
  else if(resetBox.open)resetBox.close()
  else if(settingsBox.open)settingsBox.close()
+ else if(campus.box.open)campus.back()
  else if(penBox.open)penBox.close()
  else if(practiceBox.open)practiceBox.close()
  else if(deckBox.open)deckBox.close()
@@ -516,6 +515,7 @@ function cardFace(i,back){
  <div class="row cardtop"><div class="cardtools">${back?`<button class="listen normal ${activeSound&&activeSound.playbackRate===1?'playing':''}" onclick="pronounce()" aria-label="Nghe lại">${icon('speaker')}<span>Nghe lại</span></button>
  <button class="listen slow ${activeSound&&activeSound.playbackRate<1?'playing':''}" onclick="pronounce(true)" aria-label="Nghe chậm">${icon('slow')}<span>Nghe chậm</span></button>`:''}<button onclick="star()" class="star ${s.stars.includes(i)?'on':''}" aria-label="Đánh dấu" aria-pressed="${s.stars.includes(i)}">${icon('star')}</button></div></div></div>`
 }
+let lookupQuery=''
 let topic=''
 let topicNames=[]
 function topicLabel(index,count){
@@ -597,7 +597,8 @@ function chart(){
  let list=ids.filter(i=>!filter||(filter===1?!s.known.includes(i):s.stars.includes(i)))
  return `${vocab?`<div class="row lookup-title"><h2>${group?wordGroups[group]:'Tra từ vựng'}</h2><button id="open-numbers" aria-haspopup="dialog" aria-controls="numbers" onclick="openNumbers()">Số &amp; tuổi ${icon('right')}</button></div>`:''}<div class="filters">${['Tất cả','Cần ôn','Đã đánh dấu'].map((t,j)=>`<button class="${j===filter?'selected':''}" onclick="filter=${j};render()">${t}</button>`).join('')}</div>
  ${vocab?`${group>1?'':topicPicker(list)}
- <div class="wordlist">${list.filter(i=>!topic||data[i][2]===topic).map(i=>`<button ${s.known.includes(i)?'class="known"':''} onclick="select(${i})"><img loading="lazy" src="${pictures['w'+i]}" alt=""><span lang="ja">${data[i][0]}</span><small>${data[i][1]}</small><b>${s.stars.includes(i)?'★':''}${s.known.includes(i)?'✓':''}</b></button>`).join('')||'<p>Không có từ nào trong mục này.</p>'}</div>`:''}
+ <input class="word-search" type="search" placeholder="Tìm kana, Romaji hoặc nghĩa" aria-label="Tìm trong bộ từ"><p class="word-empty" hidden>Không tìm thấy từ phù hợp.</p>
+ <div class="wordlist">${list.filter(i=>!topic||data[i][2]===topic).map(i=>`<button ${s.known.includes(i)?'class="known"':''} onclick="select(${i})"><img loading="lazy" src="${pictures['w'+i]}" alt=""><span lang="ja">${data[i][0]}</span><small>${data[i][1]}</small><b>${s.stars.includes(i)?'★':''}${s.known.includes(i)?'✓':''}</b></button>`).join('')||'<p>Không có từ nào trong mục này.</p>'}</div><button type="button" class="more-words" hidden></button>`:''}
  ${vocab?'':'<div class="kana-list">'+kanaGrid(list)+'</div>'}`
 }
 let options=[],quizMissed=[]
@@ -858,9 +859,32 @@ function render(){
  main.classList.toggle('listening',listening&&!writing)
  const kanaChart=mode===1&&!vocab
  main.classList.toggle('kana-chart',kanaChart)
- main.innerHTML=`<header>${brand()}<div class="tools">${kanaChart?kanaOption(kanaDecks[6],6):''}${mode===2?practicePicker():mode===0?'<button class="theory-trigger" aria-controls="theory" aria-haspopup="dialog" onclick="openTheory()">Lý thuyết</button><button class="tips-trigger" aria-label="Mẹo học tập" aria-controls="study-tips" aria-haspopup="dialog" onclick="openStudyTips()">Mẹo</button>':''}<button class="settings-trigger" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="settings" onclick="openSettings()">${icon('gear')}</button></div></header>`+[study,chart,quiz][mode]()
+ main.innerHTML=`<header>${brand()}<div class="tools">${kanaChart?kanaOption(kanaDecks[6],6):''}${mode===2?practicePicker():mode===1&&vocab?'<button class="home-link" aria-label="Hôm nay" onclick="campus.home()">Hôm nay</button>':''}<button class="settings-trigger" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="settings" onclick="openSettings()">${icon('gear')}</button></div></header>`+[study,chart,quiz][mode]()
  if(mode===2&&step<q.length)records.put('activeQuiz',JSON.stringify({key:storageKey,q,step,score,choice,options,listening,fullQuiz,missed:quizMissed}))
  else if(records.get('activeQuiz')!==null)records.put('activeQuiz',null)
+ const search=main.querySelector('.word-search')
+ if(search){
+  const normalize=t=>t.toLowerCase().replaceAll('đ','d').normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC')
+  const rows=[...main.querySelectorAll('.wordlist button')].map(b=>[b,normalize(b.textContent+' '+romanize(b.querySelector('span').textContent))])
+  search.oninput=()=>{
+   lookupQuery=search.value
+   const q=normalize(lookupQuery.trim())
+   const results=rows.filter(([,label])=>label.includes(q))
+   const more=main.querySelector('.more-words')
+   for(const [b] of rows)b.hidden=true
+   let visible=0
+   function reveal(){
+    const end=Math.min(visible+30,results.length)
+    for(;visible<end;visible++)results[visible][0].hidden=false
+    more.hidden=visible>=results.length
+    more.textContent='Xem thêm · '+visible+' / '+results.length+' từ'
+   }
+   more.onclick=reveal
+   reveal()
+   main.querySelector('.word-empty').hidden=!rows.length||results.length>0
+  }
+  search.value=lookupQuery;search.oninput()
+ }else lookupQuery=''
  showSidebar()
  syncSoundControls()
  fitLayout()

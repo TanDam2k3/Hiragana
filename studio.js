@@ -37,7 +37,7 @@ function makeStudio(ctx){
    (h?'':'Liên hệ âm '+c.audio+' · ')+(letterHints[pos]||c.detail)
   page('Tập viết · '+c.answer,()=>letters(c.group),()=>'<div class="six-mode">'+buttons(...['Tô mẫu','Mẫu mờ','Tự viết'].map((s,i)=>btn(s,()=>ink(id,i),i===mode?'picked':'')))+'</div>'+
    '<div class="trainer"></div>'+feedback+audio(id)+
-   '<details '+(mode===2?'':'open')+'><summary>Liên tưởng và ví dụ</summary><div class="hub-panel">'+photo+jp(c.face)+' · '+shape+'<br>'+
+   '<details class="fold"><summary>Liên tưởng và ví dụ</summary><div class="hub-panel">'+photo+jp(c.face)+' · '+shape+'<br>'+
    (kan?c.detail:example>=0?jp(words[example][0])+' · '+words[example][1]:c.detail)+'</div>'+
    (alt&&!kan?row(jp(base+' / '+alt),pair[1],'So sánh nét',()=>ink((h?'h':'k')+alphabet.findIndex(x=>x[0]===alt))):'')+'</details>')
   mountTrainer(area.querySelector('.trainer'),c.face,(ok,wrong,hint)=>{
@@ -103,31 +103,34 @@ function makeStudio(ctx){
  }
  const labels=['Nguyên mẫu','Lịch sự','Phủ định','Phủ định lịch sự','Quá khứ','Quá khứ lịch sự','Quá khứ phủ định','Quá khứ phủ định lịch sự','Thể て','Mong muốn']
  const sets=()=>state().sets6??=[]
- function dictionary(){
+ function dictionary(value='',offset=0,y=0){
+  if(typeof value!=='string')value=''
   page('Từ điển cá nhân',learn,()=>'<input class="entry" type="search" placeholder="Kana, Kanji, Romaji hoặc nghĩa" aria-label="Tra từ">'+
-   '<div id="six-results"></div>'+mainBtn('Bộ từ của tôi',()=>mySets())+wide('Bảng chia động từ',()=>verbPage(0)))
-  function search(q){
+   buttons(btn('Bộ từ của tôi',()=>mySets()),btn('Chia động từ',()=>verbPage(0)))+'<div id="six-results"></div>')
+  function search(q,offset=0){
    const norm=s=>compact(s).toLowerCase()
    const query=norm(q)
    const results=groups.words.filter(id=>[get(id).face,get(id).answer,get(id).detail].some(v=>norm(v).includes(query)))
    const matches=verbs.flatMap((v,i)=>v.slice(0,3).some(x=>norm(x).includes(query))?[i]:[])
    const target=area.querySelector('#six-results')
    function render(n){
+    area.scrollTop=0
     target.innerHTML='<small>'+results.length+' từ · '+matches.length+' động từ</small>'+
      (n?'':list(matches.slice(0,query?21:2),i=>row('動',jp(verbs[i][0]),verbs[i][2],()=>verbPage(i))))+
-     list(results.slice(n,n+10),id=>row(jp(get(id).face),get(id).answer,get(id).detail,()=>wordPage(id)))+
+     list(results.slice(n,n+10),id=>row(jp(get(id).face),get(id).answer,get(id).detail,()=>{const y=area.scrollTop;wordPage(id,()=>dictionary(q,n,y))}))+
      buttons(n?btn('Trước',()=>render(n-10)):'',results.length>n+10?btn('Sau',()=>render(n+10)):'')
    }
-   render(0)
+   render(offset)
   }
   area.querySelector('input').oninput=e=>search(e.target.value)
-  search('')
+  area.querySelector('input').value=value
+  search(value,offset);area.scrollTop=y
  }
- function wordPage(id){
+ function wordPage(id,up=dictionary){
   const c=get(id),index=+id.slice(1),topic=words[index][2]
   const i=verbs.findIndex(v=>v[1]===c.face||conjugate6(v[1],v[3]).includes(c.face))
   const example=course5.grammar.find(g=>g.parts.includes(c.face))
-  page('Tra từ',dictionary,()=>'<div class="hub-panel hub-face">'+picture(id)+jp(c.face)+'<small>'+c.detail+' · '+c.answer+'</small></div>'+audio(id)+
+  page('Tra từ',up,()=>'<div class="hub-panel hub-face">'+picture(id)+jp(c.face)+'<small>'+c.detail+' · '+c.answer+'</small></div>'+audio(id)+
    ctx.seven.context(id)+(example?note(jp(example.text)+' · '+example.vi)+listen(example.text):'')+
    mainBtn('Thêm vào bộ từ',()=>mySets(id))+(i<0?'':wide('Chia động từ',()=>verbPage(i)))+
    '<h3>'+topic+'</h3>'+list(groups.words.filter(k=>k!==id&&words[+k.slice(1)][2]===topic).slice(0,4),k=>row('→',jp(get(k).face),get(k).answer,()=>wordPage(k))))

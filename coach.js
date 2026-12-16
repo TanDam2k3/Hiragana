@@ -11,7 +11,7 @@ function makeCoach(ctx){
  const {area,L,btn,row,mainBtn,jp,esc,page,home,drill,state,save,saveDay,listen,buttons,note,wide,status,feedback,show,learn,practiceMenu,personal,preferencesPage,notebook}=ctx
  const {db,get,groups,skillNames,day}=L
  const minutes=()=>state().minutes6||15
- const duration=()=>'<h3>Thời gian mỗi ngày · phút</h3>'+buttons(...durations6.map(t=>btn(t,()=>{state().minutes6=t;save();preferencesPage()},minutes()===t?'picked':'')))+note('Áp dụng cho buổi mới. Bạn vẫn có thể tiếp tục buổi đang học.')
+ const duration=up=>'<h3>Thời gian mỗi ngày · phút</h3>'+buttons(...durations6.map(t=>btn(t,()=>{state().minutes6=t;save();preferencesPage(up)},minutes()===t?'picked':'')))+note('Áp dụng cho buổi mới. Bạn vẫn có thể tiếp tục buổi đang học.')
  function dueTasks(){
   const now=day(),tasks=[]
   for(const id of L.due()){
@@ -101,12 +101,12 @@ function makeCoach(ctx){
   return `<section class="coach-six"><div><small>BUỔI HỌC · ${minutes()} PHÚT</small><h3>${title}</h3></div>
   <span lang="ja">${['あ','ア','話','学','仕'][state().goal]}</span>
   ${mainBtn(busy?'Tiếp tục buổi học':active?'Học thêm một buổi':'Bắt đầu học hôm nay',start)}</section>`+
-  seven.preview()+buttons(btn('Thời lượng · '+minutes()+' phút',preferencesPage),btn('Lộ trình',ctx.route))+
-  row('復',due.length+' mục đến hạn ôn',due[0]?skillNames[due[0].skill]+' · '+jp(get(due[0].id).face):'Ôn tự do',reviewDue)+
-  row('筆',weak.length+' lỗi cần sửa',weak.length?'Xem lại theo kỹ năng':'Thử viết từ trí nhớ',weak.length?()=>notebook():studio.letters)+reportLink()
+  seven.preview()+buttons(btn('Thời lượng · '+minutes()+' phút',()=>preferencesPage(home)),btn('Lộ trình',()=>ctx.route()))+
+  row('復',due.length?due.length+' mục đến hạn ôn':'Ôn tự do',due[0]?skillNames[due[0].skill]+' · '+jp(get(due[0].id).face):'Chưa có thẻ đến hạn',reviewDue)+
+  row('筆',weak.length?weak.length+' lỗi cần sửa':'Luyện viết',weak.length?'Xem lại theo kỹ năng':'Thử viết từ trí nhớ',weak.length?()=>notebook():studio.letters)+reportLink(home)
  }
- const reportLink=()=>row('↗','Bản đồ kiến thức','7 ngày qua và kế hoạch tuần tới',report)
- function report(){
+ const reportLink=(up=personal)=>row('↗','Bản đồ kiến thức','7 ngày qua và kế hoạch tuần tới',()=>report(up))
+ function report(up=personal){
   const week=Object.entries(db.days).filter(([d])=>+d<=day()&&+d>day()-7)
   const sum=k=>week.reduce((a,[,v])=>a+(v[k]||0),0)
   const weak=L.errors().filter(e=>e.open).sort((a,b)=>b.count-a.count)
@@ -116,7 +116,7 @@ function makeCoach(ctx){
   const entries=Object.entries(db.cards).filter(([,v])=>v.practice)
   const focus=weak[0]?.skill||['read','listen','write'].sort((a,b)=>(db.skills[a]?.hits||0)-(db.skills[b]?.hits||0))[0]
   const count=k=>entries.filter(([id])=>levels(id,k)>=3).length
-  page('Bản đồ kiến thức',personal,()=>'<div class="hub-panel"><b>7 ngày gần nhất</b><p>'+sum('total')+' lượt · '+Math.floor(sum('seconds')/60)+' phút · '+sum('missed')+' lần sai trên thẻ</p>'+sum('newSkills')+' cặp thẻ và kỹ năng mới</div>'+
+  page('Bản đồ kiến thức',typeof up==='function'?up:personal,()=>'<div class="hub-panel"><b>7 ngày gần nhất</b><p>'+sum('total')+' lượt · '+Math.floor(sum('seconds')/60)+' phút · '+sum('missed')+' lần sai trên thẻ</p>'+sum('newSkills')+' cặp thẻ và kỹ năng mới</div>'+
    note('Tuần tới · Mỗi ngày '+minutes()+' phút. Ưu tiên '+skillNames[focus].toLowerCase()+(weak.length?' với '+weak.slice(0,3).map(x=>jp(get(x.id).face)).join(' · '):'. Thử thêm một bài mới.') )+
    mainBtn('Bắt đầu học',start)+'<h3>Đọc vững</h3>'+bands.map(([k,name])=>bar(name,groups[k].filter(id=>levels(id,'read')>=3).length,groups[k].length)).join('')+
    bar('Ngữ pháp đã luyện',course5.grammar.filter((_,i)=>state().done['g'+i]||state().done['cg'+i]).length,36)+
@@ -131,6 +131,6 @@ function makeCoach(ctx){
   render(0)
  }
  const learnLinks=()=>row('筆','Xưởng luyện chữ','Từng nét · Liên tưởng · Tự viết',studio.letters)+row('辞','Từ điển cá nhân','Tra từ, chia động từ và tạo bộ thẻ',studio.dictionary)+row('文','Phòng ghép câu','Phân tích · Biến đổi · Dịch hai chiều',studio.sentences)
- const practiceLinks=()=>row('声','Phát âm cho người Việt','Khẩu hình, nhịp và cao độ',studio.pronounce)+row('会','Đóng vai theo tình huống','12 cuộc thoại · Chọn, gõ hoặc nói',studio.scenes)+row('遊','Trò chơi ôn tập','8 trò chơi từ bài đã học',playroom.menu)
+ const practiceLinks=()=>row('声','Phát âm cho người Việt','Khẩu hình, nhịp và cao độ',studio.pronounce)+row('会','Đóng vai theo tình huống','12 cuộc thoại · Chọn, gõ hoặc nói',studio.scenes)
  return {seven,minutes,duration,hero,reviewDue,plan,start,run,report,reportLink,learnLinks,practiceLinks,...studio,playroom}
 }

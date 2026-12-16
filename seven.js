@@ -19,10 +19,10 @@ function makeSeven(ctx){
  const clean=t=>t.normalize('NFKC').replace(/[\s、。！？.!?]/g,'').replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-96))
  const glyph=id=>data().ruby&&id.startsWith('j')?'<ruby lang="ja">'+esc(get(id).face)+'<rt>'+esc(get(id).audio)+'</rt></ruby>':jp(get(id).face)
  const track=(k,ok,kind)=>{const log=data().events;log.push([day(),k,ok,kind]);if(log.length>3000)log.shift()}
- const star=k=>btn(data().stars.includes(k)?'★ Đã lưu':'☆ Lưu',b=>{
+ const star=(k,changed)=>btn(data().stars.includes(k)?'★ Đã lưu':'☆ Lưu',b=>{
   const s=data().stars,i=s.indexOf(k)
   if(i<0)s.push(k);else s.splice(i,1)
-  b.textContent=i<0?'★ Đã lưu':'☆ Lưu';save()
+  b.textContent=i<0?'★ Đã lưu':'☆ Lưu';save();changed?.()
  },'tile7')
  const stages=[
  ['Phát âm','Đọc đều năm âm a, i, u, e, o. Nghe rồi nhắc lại từng nhịp.',G.hiragana.slice(0,5)],
@@ -45,7 +45,7 @@ function makeSeven(ctx){
  const stageTitle=()=>stages[current()][0]
  const path=()=>stages.slice(current()).flatMap(x=>x[2])
  const pool=()=>stages[current()][2]
- const roadmap=()=>page('12 chặng học',learn,()=>note('Có thể chọn bất kỳ chặng nào. Đạt 4/5 để chuyển chặng.')+all(stages,([t,,ids],i)=>row(state().done['stage'+i]?'✓':i+1,t,(i===current()?'Đang học · ':'')+new Set(ids).size+' mục',()=>stage(i)))+wide('Toàn bộ '+L.plan.length+' bài',ctx.route))
+ const roadmap=()=>page('12 chặng học',learn,()=>note('Có thể chọn bất kỳ chặng nào. Đạt 4/5 để chuyển chặng.')+all(stages,([t,,ids],i)=>row(state().done['stage'+i]?'✓':i+1,t,(i===current()?'Đang học · ':'')+new Set(ids).size+' mục',()=>stage(i)))+wide('Toàn bộ '+L.plan.length+' bài',()=>ctx.route(roadmap)))
  function stage(i){
   const [title,tip,list]=stages[i],ids=[...new Set(list)]
   const sample=shuffle(ids).slice(0,5),up=()=>stage(i)
@@ -330,7 +330,12 @@ function makeSeven(ctx){
  }
  function books(){
   page('Thư viện đọc',learn,()=>mainBtn('Đọc tiếp · '+library7[data().book][0],()=>read(data().book,data().line))+
-   all(library7,([title],i)=>(i%10?'':'<h3>Mức '+(1+i/10)+'</h3>')+row(state().done['book'+i]?'✓':i+1,title,'2 câu · Đọc và nói',()=>read(i))))
+   all([0,1,2,3,4],level=>{
+    const start=level*10,entries=library7.slice(start,start+10)
+    const count=entries.filter((_,j)=>state().done['book'+(start+j)]).length
+    return '<details class="fold" '+(Math.floor(data().book/10)===level?'open':'')+'><summary>Mức '+(level+1)+' · '+count+'/10 bài</summary>'+
+     all(entries,([title],j)=>row(state().done['book'+(start+j)]?'✓':start+j+1,title,'',()=>read(start+j)))+'</details>'
+   }))
  }
  function read(i,line=0){
   const [title,text,vi,q,yes,no]=library7[i],lines=text.split('。').filter(Boolean),tr=vi.split(/(?<=[.?]) /)
@@ -338,12 +343,13 @@ function makeSeven(ctx){
   Object.assign(data(),{book:i,line});save()
   let rate=1,timer,live=true,r,turn=0
   function run(xs,repeat=false){
+   area.querySelector('.hub-status').textContent=''
    clearTimeout(timer)
    const id=++turn
    function step(j){
     if(!live||id!==turn||document.hidden)return
     area.querySelectorAll('.token7').forEach((b,n)=>b.classList.toggle('active7',xs===parts&&n===j))
-    if(j>=xs.length)return
+    if(j>=xs.length){area.querySelector('.hub-status').textContent='';return}
     const start=Date.now()
     say(xs[j],rate,ok=>{
      if(!ok||!live||id!==turn)return
@@ -364,18 +370,18 @@ function makeSeven(ctx){
    })
    show(panel(diff+note('Tô màu phần chưa khớp. Chữ Kanji do máy nhận dạng có thể khác kana. Đây là đối chiếu văn bản.')))
   }
-  page(title,books,()=>strip(tile('Câu 1',()=>read(i,0)),tile('Câu 2',()=>read(i,1)),star('b'+i))+
+  page(title,books,()=>strip(...[0,1].map(j=>btn('Câu '+(j+1),()=>read(i,j),'tile7 '+(line===j?'picked':''),'aria-pressed="'+(j===line)+'"')),star('b'+i))+
    panel('<div class="model7">'+tokens(s,tr[line])+'</div><div class="lookup7"></div>'+
    '<details><summary>Romaji</summary>'+parts.map(t=>({は:'wa',を:'o'}[t]||romanize(t))).join(' ')+'</details><details><summary>Nghĩa</summary>'+esc(tr[line])+'</details>')+
-   strip(btn('Ẩn mẫu',b=>{const m=area.querySelector('.model7');m.hidden=!m.hidden;b.textContent=m.hidden?'Hiện mẫu':'Ẩn mẫu'},'tile7'),tile('Nghe câu',()=>run([s])),tile('Cả bài',()=>run(lines)))+
-   strip(...[.75,1,1.25].map(v=>btn(v+'×',b=>{rate=v;for(const el of b.parentNode.children)el.classList.toggle('picked',el===b)},v===1?'tile7 picked':'tile7')))+
-   strip(tile('Theo cụm',()=>run(parts,true)),tile('Lặp 3 lần',()=>run([s,s,s],true)),tile('Dừng',()=>{turn++;clearTimeout(timer);stop()}))+status+
-   voice.markup()+wide('Nghe mẫu rồi nghe bản thu',()=>{
+   strip(btn('Ẩn mẫu',b=>{const m=area.querySelector('.model7');m.hidden=!m.hidden;b.textContent=m.hidden?'Hiện mẫu':'Ẩn mẫu'},'tile7'),tile('Nghe câu',()=>run([s])),tile('Cả bài',()=>run(lines)),btn('Dừng',()=>{turn++;clearTimeout(timer);stop();area.querySelector('.hub-status').textContent='';area.querySelectorAll('.active7').forEach(el=>el.classList.remove('active7'))},'tile7 stop-playback'))+
+   '<details class="fold"><summary>Tốc độ và luyện theo cụm</summary>'+strip(...[.75,1,1.25].map(v=>btn(v+'×',b=>{rate=v;for(const el of b.parentNode.children)el.classList.toggle('picked',el===b)},v===1?'tile7 picked':'tile7')))+
+   strip(tile('Theo cụm',()=>run(parts,true)),tile('Lặp 3 lần',()=>run([s,s,s],true)))+'</details>'+status+
+   '<details class="fold"><summary>Thu giọng và đối chiếu</summary>'+voice.markup()+(android?'':wide('Nghe mẫu rồi nghe bản thu',()=>{
     const a=area.querySelector('.voice-box audio')
     if(!a?.src)return show(note('Cần bản thu trong trình duyệt. Trên Android hãy nghe lại trong cửa sổ thu âm.'))
     say(s,rate,()=>a.play().catch(()=>{}))
-   })+field('Gõ lại câu vừa nghe')+strip(tile('So khớp',()=>compare(input().value)),tile('Nói thử',()=>{r?.abort();r=recognize(compare)}))+feedback+
-   note('Nhận dạng giọng nói có thể dùng mạng.')+
+   }))+field('Gõ lại câu vừa nghe')+strip(tile('So khớp',()=>compare(input().value)),tile('Nói thử',()=>{r?.abort();r=recognize(compare)}))+feedback+
+   note('Nhận dạng giọng nói có thể dùng mạng.')+'</details>'+
    (line===0?mainBtn('Câu tiếp theo',()=>read(i,1)):panel(q+all(shuffle([yes,no]),v=>wide(v,b=>{
     for(const el of b.parentNode.querySelectorAll('button'))el.disabled=true
     saveDay(v===yes,'book'+i,'reading');b.parentNode.insertAdjacentHTML('beforeend',note((v===yes?'Đúng · ':'Đáp án · ')+yes+' — '+vi)+mainBtn('Bài tiếp',()=>read((i+1)%50)))
@@ -534,8 +540,10 @@ function makeSeven(ctx){
   })
   const weak=stats.reduce((a,x,i)=>x[3]<stats[a][3]?i:a,0)
   const actions=[()=>stage(1),()=>stage(4),()=>stage(6),()=>stage(9),()=>ctx.grammarPage(0),()=>react(1),books,situations,()=>react(4)]
-  page('9 kỹ năng',personal,()=>note('Số mục đã gặp / đã luyện đúng / nhớ / vững theo mức 0–3. Tuần này tính mục mới, Δ so với 7 ngày trước. Dữ liệu hoạt động mới tính từ 7.0.')+
-   wide('Gợi ý · '+names[weak],actions[weak])+all(stats,([a,b,c,d,n,delta],i)=>wide('<b>'+names[i]+'</b> '+[a,b,c,d].join(' / ')+'<small>Tuần này +'+n+' · Δ '+delta+'</small>',actions[i]))+
+  page('9 kỹ năng',personal,()=>mainBtn('Luyện ngay · '+names[weak],actions[weak])+
+   all(stats,([a,b,c,d,n,delta],i)=>row(a?d:'–',names[i],a?d+' vững trong '+a+' mục · '+n+' mục mới tuần này':'Chưa luyện',actions[i]))+
+   '<details class="fold"><summary>Chi tiết 7 ngày qua</summary>'+
+   all(stats,([a,b,c,d,n,delta],i)=>'<p><b>'+names[i]+'</b><br>Đã gặp '+a+' · Luyện đúng '+b+' · Nhớ '+c+' · Vững '+d+'<br>'+n+' mục mới · '+(delta===0?'Bằng tuần trước':(delta>0?'Tăng ':'Giảm ')+Math.abs(delta)+' so với tuần trước')+'</p>')+'</details>'+
    '<h3>Kiểm tra định kỳ</h3>'+all([7,14,30],n=>{
     const last=log.filter(e=>e[3]==='period'+n).at(-1)
     return wide(n+' ngày · '+(last?last[1]+' · '+(now-last[0]>=n?'Đến hạn':'Còn '+(n-now+last[0])+' ngày'):'Làm lần đầu'),()=>{
@@ -545,22 +553,30 @@ function makeSeven(ctx){
     })
    })+note('Điểm luyện tập trong app, không quy đổi thành điểm JLPT.'))
  }
- function search(stars=false){
-  const records=[...Object.values(G).flat().map(id=>[id,get(id).face,get(id).answer+' '+get(id).detail,()=>id.startsWith('w')?coach().wordPage(id):drill([{id,skill:'self'}],()=>search(stars))]),
+ function search(stars=false,up=home,value='',offset=0,scroll=0){
+  let restore
+
+  const records=[...Object.values(G).flat().map(id=>[id,get(id).face,get(id).answer+' '+get(id).detail,()=>id.startsWith('w')?coach().wordPage(id,restore):drill([{id,skill:'self'}],restore)]),
    ...library7.map(([title,s,v],i)=>['b'+i,title,s.replaceAll(' ','')+' '+v,()=>read(i)]),
    ...course5.grammar.map((g,i)=>['g'+i,g.title,g.text+' '+g.vi,()=>ctx.grammarPage(i)]),
    ...L.plan.map((p,i)=>['p'+i,p.title,p.tip,()=>ctx.lesson(i)]),
    ...missions.map((m,i)=>['m'+i,m[1],m[2],()=>mission(i)]),
    ...data().stars.filter(k=>k.startsWith(':')).map(k=>[k,k.slice(1),gloss[k.slice(1)]||'Nghe lại',()=>say(k.slice(1))])]
-  page(stars?'Đã lưu':'Tìm trong ứng dụng',home,()=>field('Từ, nghĩa, Romaji hoặc bài học')+status+'<div id="results7"></div>')
+  page(stars?'Đã lưu':'Tìm trong ứng dụng',up,()=>field('Từ, nghĩa, Romaji hoặc bài học')+status+'<div id="results7"></div>')
   const normalize=t=>t.toLowerCase().replaceAll('đ','d').normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC')
   function draw(start=0){
-   const query=normalize(input().value.trim())
+   const original=input().value,query=normalize(original.trim())
+   if(!query&&!stars){
+    area.querySelector('#results7').innerHTML=note('Tìm từ, mẫu câu hoặc bài học. Thử nhập “nước”, “neko” hoặc “ねこ”.')
+    return
+   }
    const found=records.filter(([k,t,v])=>(!stars||data().stars.includes(k))&&normalize(t+' '+v).includes(query))
-   area.querySelector('#results7').innerHTML=note(found.length+' kết quả')+all(found.slice(start,start+12),([k,t,v,fn])=>'<div class="result7">'+wide(esc(t)+'<small>'+esc(v)+'</small>',fn)+star(k)+'</div>')+strip(start?tile('Trước',()=>draw(start-12)):'',start+12<found.length?tile('Sau',()=>draw(start+12)):'')
+   if(query)found.sort((a,b)=>Number(normalize(b[1])===query)-Number(normalize(a[1])===query))
+   start=Math.min(start,Math.max(0,Math.floor((found.length-1)/12)*12))
+   area.querySelector('#results7').innerHTML=note(found.length?found.length+' kết quả':query?'Chưa tìm thấy. Hãy thử từ khóa ngắn hơn.':'Chạm ☆ Lưu trên một từ hoặc bài đọc để xem lại ở đây.')+all(found.slice(start,start+12),([k,t,v,fn])=>'<div class="result7">'+wide(esc(t)+'<small>'+esc(v)+'</small>',()=>{const y=area.scrollTop;restore=()=>search(stars,up,original,start,y);fn()})+star(k,stars?()=>draw(start):null)+'</div>')+strip(start?tile('Trước',()=>draw(start-12)):'',start+12<found.length?tile('Sau',()=>draw(start+12)):'')
    area.scrollTop=0
   }
-  input().oninput=()=>draw();draw()
+  input().type='search';input().value=value;input().oninput=()=>draw();draw(offset);area.scrollTop=scroll
  }
  function settings(){
   const s=data()
@@ -569,10 +585,10 @@ function makeSeven(ctx){
    '<h3>Cỡ chữ Nhật</h3>'+strip(...[90,100,120,140].map(n=>btn(n+'%',()=>set('size',n),'tile7 '+(n===s.size?'picked':''))))+
    wide((s.ruby?'✓ ':'')+'Furigana ở bài học',()=>set('ruby',!s.ruby))+
    note('Khi bật Romaji tự động, ẩn từ mức')+strip(...[1,2,3,4,5].map(n=>btn(n,()=>set('hide',n),'tile7 '+(n===s.hide?'picked':''))))+
-   wide('Mục tiêu và giao diện',ctx.preferencesPage)+wide('Sao lưu và khôi phục',ctx.backup))
+   focusButton()+wide('Mục tiêu và giao diện',ctx.preferencesPage)+wide('Sao lưu và khôi phục',ctx.backup))
  }
  function guide(){
-  page('Bắt đầu trong 3 bước',home,()=>panel('1. Chọn điểm bắt đầu và thời lượng phù hợp.')+wide('Chọn mục tiêu',ctx.preferencesPage)+panel('2. Nghe mẫu, đọc thành tiếng rồi tự nhớ. Hãy bắt đầu từ 5 nguyên âm.')+wide('Xem 12 chặng',roadmap)+panel('3. Trở lại Hôm nay để ôn đúng lịch. Chạm tiêu đề để ẩn hoặc hiện thanh điều hướng.')+mainBtn('Bắt đầu',()=>coach().start()))
+  page('Bắt đầu trong 3 bước',home,()=>panel('1. Chọn điểm bắt đầu và thời lượng phù hợp.')+wide('Chọn mục tiêu',ctx.preferencesPage)+panel('2. Nghe mẫu, đọc thành tiếng rồi tự nhớ. Hãy bắt đầu từ 5 nguyên âm.')+wide('Xem 12 chặng',roadmap)+panel('3. Trở lại Hôm nay để ôn đúng lịch. Bật chế độ tập trung trong Cá nhân → Hiển thị.')+mainBtn('Bắt đầu',()=>coach().start()))
  }
  function history(){
   const host=document.createElement('div')
@@ -628,17 +644,21 @@ function makeSeven(ctx){
  function links(i){
   if(i===0){
    snapshot()
-   return strip(tile('Tìm kiếm',search),tile('★ Đã lưu',()=>search(true)),tile('Hướng dẫn',guide))
+   return (box.classList.contains('focus7')?focusButton(true):'')+strip(tile('Tìm kiếm',search),tile('★ Đã lưu',()=>search(true)),tile('Hướng dẫn',guide))
   }
-  if(i===1)return strip(tile('12 chặng',roadmap),tile('50 bài đọc',books),tile('Tìm kiếm',search))
+  if(i===1)return strip(tile('12 chặng',roadmap),tile('50 bài đọc',books),tile('Tìm kiếm',()=>search(false,learn)))
   if(i===2)return strip(tile('Phản xạ',reactions),tile('Tình huống',situations),tile('Nghe rảnh tay',radio),tile('Sửa lỗi',mistakes))
-  return strip(tile('9 kỹ năng',map),tile('Hiển thị',settings),tile('★ Đã lưu',()=>search(true)))
+  return strip(tile('9 kỹ năng',map),tile('Hiển thị',settings),tile('★ Đã lưu',()=>search(true,personal)))
  }
- const heading=box.querySelector('h2')
- heading.title='Chế độ tập trung';heading.tabIndex=0
- box.querySelector('.hub-close').autofocus=true
- heading.onclick=()=>{box.classList.toggle('focus7');if(box.classList.contains('focus7'))document.documentElement.requestFullscreen?.().catch(()=>{});else if(document.fullscreenElement===document.documentElement)document.exitFullscreen()}
- heading.onkeydown=e=>{if(e.key==='Enter')heading.click()}
+ function focusButton(onHome=false){
+  return wide(box.classList.contains('focus7')?'Thoát chế độ tập trung':'Bật chế độ tập trung',b=>{
+   const enabled=box.classList.toggle('focus7')
+   if(enabled)document.documentElement.requestFullscreen?.().catch(()=>{})
+   else if(document.fullscreenElement===document.documentElement)document.exitFullscreen()
+   if(onHome&&!enabled)home()
+   else b.textContent=enabled?'Thoát chế độ tập trung':'Bật chế độ tập trung'
+  })
+ }
  box.addEventListener('close',()=>{
   if(box.classList.contains('focus7')&&document.fullscreenElement===document.documentElement)document.exitFullscreen()
   box.classList.remove('focus7')

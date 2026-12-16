@@ -10,8 +10,6 @@
 #campus .result7 button{overflow-wrap:anywhere;min-width:0}
 #campus .hub-wide small{display:block;margin-top:5px}
 #campus.focus7 #academy-tabs{display:none}
-#campus.focus7 h2::after{content:' ⊟'}
-#campus .hub-header h2{cursor:pointer}
 .night #campus :is(.tile7,.token7){background:#29385a;color:#fafaff;border-color:#405074}
 .night #campus :is(.active7,.tile7.picked){background:#bfd0ff;color:#18294b}
 #campus .hub-panel mark{background:#ffdfaa;color:#562b10}
@@ -19,10 +17,150 @@
 
 .preview7{font-size:14px;color:#354477;text-align:center;margin:-5px 0 5px}
 .night .preview7{color:#dae3ff}
-#campus .hub-header h2:focus:not(:focus-visible){outline:none}
-#campus .hub-header h2::after{content:" ⛶";font-size:.75em;opacity:.65}
-#campus.focus7 .hub-header h2::after{content:" ⊟"}
 #campus .result7 .hub-wide{display:block;text-align:left}
 #campus .strip7:has(>.tile7:nth-child(4):last-child){display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
 #campus .radio7 select{padding:8px}
 
+/* Shared learning surfaces */
+#campus{--line:#e8e5ed;--paper:#fff;--quiet:#596581;--accent:#354b85;background:linear-gradient(160deg,#fff8f2 0,#f7f6fa 44%,#f3f5fb);color:#213254}
+.night #campus{--line:#3b4966;--paper:#273450;--quiet:#c2cce4;--accent:#c1d0ff}
+#campus .hub-header{border-bottom:1px solid var(--line);padding-inline:10px}
+#campus .hub-header h2{font-size:clamp(18px,5vw,22px);font-weight:900;overflow-wrap:anywhere;letter-spacing:-.35px}
+#campus .hub-header button{background:transparent;border-radius:50%;color:var(--accent)}
+#campus .hub-header button:active{background:#7784af22}
+#campus .campus-body{padding-top:10px;scroll-padding-block:12px}
+#campus .group-title{color:var(--quiet);font-size:14px;font-weight:850;margin:18px 4px 7px}
+#campus .hub-row{margin:0;padding:11px 12px;gap:12px;border-radius:16px;border:1px solid var(--line);background:var(--paper);line-height:1.3;text-align:left;min-height:52px}
+#campus .hub-row:has(+.hub-row){border-bottom:0;border-bottom-left-radius:0;border-bottom-right-radius:0}
+#campus .hub-row+.hub-row{border-top-left-radius:0;border-top-right-radius:0}
+#campus .hub-row i{min-width:34px;min-height:34px;border-radius:11px;background:#eef2fc;color:#344f86;font-size:16px}
+#campus .hub-row>span{min-width:0}
+#campus .hub-row b{font-weight:850}
+#campus .hub-row small{font-weight:650;color:var(--quiet);line-height:1.35}
+#campus .hub-row svg{width:15px}
+#campus .hub-action{font-size:16px;min-height:48px;line-height:1.3}
+#campus .hub-wide{min-height:44px;margin:4px 0;overflow-wrap:anywhere}
+#campus .hub-buttons{gap:6px;flex-wrap:wrap}
+#campus .hub-buttons button{min-width:40px;padding-inline:6px;line-height:1.25}
+#campus .hub-panel,#campus .voice-box{border-color:var(--line);box-shadow:none;padding:12px;margin-block:9px}
+#campus .hub-note{background:#ecf1fb;color:#334b72;padding:10px 12px;font-size:.95em;font-weight:650;line-height:1.5;margin:8px 0 12px;border-radius:12px}
+#campus .hub-good,#campus .hub-bad{font-weight:800}
+#campus .hub-status:empty,#campus .hub-feedback:empty{display:none}
+#campus summary{min-height:44px;line-height:1.4;padding:12px 6px;color:var(--accent)}
+#campus details.hub-panel,#campus details.fold{border:1px solid var(--line);background:var(--paper);border-radius:15px;padding:0 11px;margin:8px 0}
+#campus :is(details.hub-panel,details.fold)[open]{padding-bottom:10px}
+#campus details.hub-panel>summary,#campus .fold>summary{padding:13px 2px}
+#campus details .hub-row{padding:9px 6px}
+#campus .hub-row:active,#campus .tile7:active{background:#eaf0fd}
+#campus .goals-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#campus .goals-grid .hub-wide{margin:0}
+#campus .goals-grid .hub-wide:last-child{grid-column:1/-1}
+#campus .goals-grid .picked::before{content:"✓"}
+#campus .coach-six{margin-bottom:6px;border-radius:20px;background:linear-gradient(120deg,#23375f,#425fa3);box-shadow:0 4px 12px #2d41731c}
+#campus .coach-six .hub-action{background:#fff8ef;color:#23375f}
+#campus .preview7{margin:0}
+#campus .preview7 summary{font-size:14px;font-weight:750}
+#campus .preview7+.hub-buttons{margin:0 0 14px}
+#campus .strip7:first-child{margin-top:0}
+#campus .campus-body:is([data-view="Học tập"],[data-view="Thực hành"],[data-view="Cá nhân"])>.strip7:first-child .tile7{background:#e7edfb;color:#293f76;border-color:#dbe4f8;border-radius:12px}
+#campus .tile7,#campus .token7{min-width:40px;min-height:44px}
+#campus .strip7{margin-block:8px}
+#campus .tokens7{margin-block:4px 10px}
+#campus .hub-panel .tokens7 button{font-weight:650}
+#campus .result7 .hub-wide{white-space:normal;overflow-wrap:anywhere}
+#campus .result7 .hub-wide small{color:var(--quiet);font-weight:650}
+#campus .result7 .tile7{font-size:13px;padding-inline:8px}
+#campus .list-filter{margin:2px 0 12px}
+#campus .entry,.word-search{border-radius:13px;border:1px solid #c7cedf;background:var(--paper,#fff);color:inherit;padding:10px 12px;font:650 16px/1.35 Nunito,sans-serif;min-height:46px;width:100%;max-width:100%;user-select:text}
+#campus .entry::placeholder,.word-search::placeholder{color:var(--quiet,#606982);opacity:1}
+.word-search{margin:8px 0;flex:none}
+.wordlist button[hidden],.word-empty[hidden]{display:none!important}
+.night .word-search{background:#273450;color:#fff;--quiet:#c7d1e8}
+header .tools .home-link{width:auto;padding-inline:10px;font-size:13px;color:#314578}
+#campus .hub-row:focus-visible,#campus summary:focus-visible,#campus .entry:focus-visible,.word-search:focus-visible{outline:2px solid #637cc4;outline-offset:-2px}
+#campus .hub-header button:focus:not(:focus-visible){outline:none}
+#campus .campus-body .hub-pref{min-height:44px}
+#campus .campus-body .hub-pref input{width:20px;height:20px}
+#campus .hub-panel .hub-buttons:last-child{margin-bottom:0}
+#campus #academy-tabs{border-top-color:var(--line)}
+#campus #academy-tabs button{font-size:clamp(11px,3.1vw,14px);font-weight:800}
+#campus #academy-tabs button[aria-pressed=true]{color:#a82c49;background:#ffe9e6}
+#campus .hub-summary{flex-wrap:wrap}
+@media(max-width:355px){
+ #campus .hub-row{padding:10px 9px;gap:9px}
+ #campus .tile7{padding:8px 7px;font-size:13px}
+ #campus .hub-buttons button{padding-inline:4px}
+ #campus #academy-tabs button{font-size:10.5px}
+}
+@media(max-height:480px){
+ #campus .hub-header{padding-block:0}
+ #campus .campus-body{padding-top:6px}
+ #campus #academy-tabs button{min-height:44px}
+}
+@media(min-width:720px) and (min-height:520px){
+ #campus{width:min(640px,94vw);border-radius:22px;height:min(94dvh,960px)}
+ #campus .campus-body{padding:14px 24px 24px}
+ #campus .hub-header{padding-inline:18px}
+}
+.large-text #campus :is(.tile7,.group-title,.hub-buttons button,.hub-action){font-size:16px}
+.large-text #campus .hub-buttons button{overflow-wrap:anywhere}
+.large-text #campus .hub-buttons:has(>button:nth-child(4)){display:grid;grid-template-columns:repeat(auto-fit,minmax(48px,1fr))}
+@media(prefers-reduced-motion:reduce){#campus button:active{transform:none}}
+
+
+#campus-title:focus{outline:none}
+#campus :is(.six-chips,.passage,.tokens) button{min-height:44px;min-width:40px}
+#campus .daily-plan .hub-summary button{min-height:40px}
+#campus .hub-pref{padding-block:10px}
+#campus .hub-row[hidden],.more-words[hidden]{display:none}
+.more-words{width:100%;background:#354477;color:white;border-radius:14px;margin:10px 0;flex:none}
+#campus .trainer .judge{background:#354477;color:white}
+#campus .hub-row:has(+.hub-row[hidden]){border-bottom:1px solid var(--line);border-bottom-left-radius:16px;border-bottom-right-radius:16px}
+#campus .hub-row[hidden]+.hub-row{border-top-left-radius:16px;border-top-right-radius:16px}
+#campus .campus-body[data-view="9 kỹ năng"]>.hub-action{margin:0 0 12px}
+#campus .campus-body[data-view="9 kỹ năng"]>.hub-row i{font-size:14px}
+#campus .hub-panel .hub-row i{min-width:32px}
+#campus .hub-panel:has(>.hub-row) .hub-row small{font-size:14px}
+#campus .campus-body>.hub-action+.hub-row{margin-top:6px}
+#campus .hub-row:has(+.hub-buttons){margin-bottom:4px}
+#campus .hub-header h2{padding-block:4px}
+#campus .voice-box audio{max-width:100%}
+#campus .hub-buttons .picked{font-weight:900}
+#campus .strip7 .tile7[aria-pressed=true]{background:var(--accent);color:var(--paper)}
+#campus .entry[type=search]{appearance:auto}
+#campus .hub-panel .tokens7{line-height:1.6}
+@media(min-height:600px){
+ .pen-modes button,.pen-title .pick-letter,.setup-tabs button,.num-tabs button{min-height:44px}
+}
+@media(max-height:599px){
+ .pen-modes button,.pen-title .pick-letter,.setup-tabs button,.num-tabs button{min-height:38px}
+}
+
+
+/* Free study, theory and setup share the same dark palette as the course. */
+.night :is(.deck-trigger span,.pen-title strong,.setup-body h3,.pen-list h3,.theory-body h3,.tips-body h3,.num-body h3){color:#ffc1ce!important}
+.night :is(.progress,.progress b,.pen-title small,.lesson-top,.lesson-top button,.lesson-sound,.setup-groups small,.deck-picker small,.topic-scroll small,#topic-trigger small,dialog>.row button){color:#d4defa!important}
+.night :is(#topic-trigger,#open-numbers,.topic-scroll button,.pen-grid button,.pen-deck,.num-tabs button,.tips-tabs button,.tips-body details,.lesson-check,.num-body details,.num-example,.lesson-samples button,.stroke-picker,.setup-tabs,.pen-modes,.filters,.tips-tabs,.num-tabs){
+ background:#273450!important;color:#eef3ff!important;border-color:#526285!important
+}
+.night :is(.topic-name,.num-body strong,.num-body small,.lesson-samples strong,.lesson-samples small,.lesson-samples b,.tips-body summary,.tips-body details p,.pen-deck small,.lesson-check p,.pen-grid button,.num-body details summary){color:#e9eeff!important}
+.night :is(.theory-row>span,.card .memory,.num-tip,.lesson-note){background:#364665!important;color:#ecf2ff!important}
+.night :is(.pen-modes button,.pen-grid button,.pen-deck,.pen-chars button,.topic-scroll button,.tips-tabs button,.num-tabs button,.num-body button,.deck-picker button,.tools button)[aria-pressed=true],
+.night #test-setup button[aria-pressed=true],.night #campus .hub-panel button.picked{background:#536299!important;color:#fff!important;border-color:#adbeef!important}
+.night .pen-next #grade{background:#b5c8ff!important;color:#17294c!important}
+.night .pen-next .primary{background:#43578d!important}
+.night .pen-buttons button:disabled{background:#303950;color:#adb6d1}
+.night .num-body .num-reading,.night .num-body .num-example,.night .num-body .num-tip{background:#273450!important;color:#edf0ff!important}
+.night #campus .hub-row i{background:#d8e3ff}
+.night #campus .trainer .judge{background:#b6c8ff!important;color:#162644!important}
+.night #campus .hub-row small{color:#d5def5}
+.night #campus .hub-feedback .hub-action{color:#162644!important}
+.night #campus .hub-action [lang]{color:inherit}
+.night .setup-groups button[aria-pressed=true] small{color:white!important}
+#campus select,#campus .hub-buttons select{min-height:44px;max-width:100%;min-width:0}
+@media(min-height:600px){.progress button.daily{min-height:40px}.progress button.daily::after{inset:0}}
+
+.night #test-setup .setup-groups [aria-pressed=true] small,.night #numbers .num-reading b{color:#fff!important}
+.night #numbers .num-example b,.night #numbers .num-body .num-reading strong{color:#ffc6d1!important}
+.night #campus .hub-header button{background:transparent!important}
+.night #campus .hub-row i [lang]{color:#25406c!important}

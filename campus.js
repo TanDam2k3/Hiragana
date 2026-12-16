@@ -5,9 +5,9 @@ const campus=(()=>{
  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
  const btn=(label,fn,cls='',extra='')=>`<button class="${cls}" data-act="${actions.push(fn)-1}" ${extra}>${label}</button>`
  // Menu destinations use their own defaults. Only direct button handlers need the pressed element.
- const row=(symbol,title,hint,fn)=>btn(`<i>${symbol}</i><span><b>${title}</b><small>${hint}</small></span>${icon('right')}`,()=>fn(),'hub-row')
+ const row=(symbol,title,hint,fn)=>btn(`<i>${symbol}</i><span><b>${title}</b>${hint?`<small>${hint}</small>`:''}</span>${icon('right')}`,()=>fn(),'hub-row')
  const mainBtn=(text,fn)=>btn(text,fn,'hub-action')
- const scroll7=new Map()
+ const scroll7=new Map(),menuStates=new Map()
  const jp=s=>`<span lang="ja">${esc(s)}</span>`
  function clean(){
   dispose?.();dispose=null
@@ -17,15 +17,65 @@ const campus=(()=>{
  }
  function page(title,up,content){
   const heading=box.querySelector('h2').textContent
-  const menus=['Hôm nay','Học tập','Thực hành','Kiểm tra','Cá nhân','12 chặng học','Thư viện đọc','Tình huống']
-  if(menus.includes(heading))scroll7.set(heading,area.scrollTop)
+
+  const menus=['Mục tiêu và giao diện','Cách hiển thị','Lộ trình '+L.plan.length+' bài','Phòng ghép câu','Xưởng luyện chữ','Vượt ải','Ngữ pháp N5','Hôm nay','Học tập','Thực hành','Kiểm tra','Cá nhân','12 chặng học','Thư viện đọc','Tình huống']
+  if(menus.includes(heading)){
+   scroll7.set(heading,area.scrollTop)
+   menuStates.set(heading,{
+    query:area.querySelector('.list-filter')?.value,
+    shown:area.querySelectorAll(':scope > .hub-row:not([hidden])').length,
+    open:[...area.querySelectorAll(':scope > details')].map(el=>el.open)
+   })
+  }
   clean();parent=up
   box.querySelector('h2').textContent=title
   box.querySelector('.hub-back').hidden=!up
+  box.querySelector('.hub-close').hidden=!!up
+  area.dataset.view=title
   area.innerHTML=content()
+  const rows=[...area.querySelectorAll(':scope > .hub-row')]
+  if(rows.length>=15&&!['Thực hành','Học tập','Cá nhân'].includes(title)){
+   const search=document.createElement('input')
+   search.type='search';search.className='entry list-filter'
+   search.placeholder='Tìm trong '+rows.length+' mục'
+   search.setAttribute('aria-label',search.placeholder)
+   const empty=document.createElement('p')
+   empty.textContent='Không có kết quả. Thử từ khóa khác.'
+   empty.hidden=true
+   const more=document.createElement('button')
+   more.className='hub-wide';more.type='button';more.hidden=true
+   area.prepend(search,empty);area.append(more)
+   const norm=s=>s.toLowerCase().replaceAll('đ','d').normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC')
+   search.oninput=()=>{
+    const q=norm(search.value.trim())
+    const found=rows.filter(r=>norm(r.textContent).includes(q))
+    empty.hidden=found.length>0
+    for(const r of rows)r.hidden=true
+    let shown=0
+    function reveal(){
+     const end=Math.min(shown+20,found.length)
+     for(;shown<end;shown++)found[shown].hidden=false
+     more.hidden=shown===found.length
+     more.textContent='Xem thêm · '+shown+' / '+found.length
+    }
+    more.onclick=reveal
+    reveal()
+   }
+   search.oninput()
+  }
+  const saved=menuStates.get(title)
+  if(saved){
+   const filter=area.querySelector('.list-filter')
+   if(filter&&saved.query){filter.value=saved.query;filter.oninput()}
+   if(filter){const more=area.lastElementChild;for(let i=20;i<saved.shown&&!more.hidden;i+=20)more.click()}
+   if(title!=='Thư viện đọc')area.querySelectorAll(':scope > details').forEach((el,i)=>{if(saved.open[i]!=null)el.open=saved.open[i]})
+  }
   academy.syncTabs(title)
   area.scrollTop=scroll7.get(title)||0
-  if(!box.open)box.showModal()
+  if(!box.open){
+   box.showModal()
+   box.querySelector('h2').focus({preventScroll:true})
+  }
  }
  function backHub(){
   if(parent)parent()
@@ -63,7 +113,7 @@ const campus=(()=>{
  function home(){
   L.tick()
   page('Hôm nay',null,()=>{
-   const n=L.pending(),done=n===L.plan.length,due=L.due(),miss=L.errors().filter(e=>e.open)
+   const n=L.pending(),done=n===L.plan.length,miss=L.errors().filter(e=>e.open)
    const log=L.today(),minutes=Math.floor(log.seconds/60)
    const weak=miss.slice().sort((a,b)=>b.count-a.count)[0]
    const preview=done?'Ôn tổng hợp':L.plan[n].title
@@ -73,36 +123,34 @@ const campus=(()=>{
    <progress max="${academy.coach.minutes()*60}" value="${Math.min(log.seconds,academy.coach.minutes()*60)}" aria-label="Thời gian học hôm nay"></progress>
    ${academy.coach.hero()}${academy.coach.seven.links(0)}<details class="more-six"><summary>Lộ trình và học tự do</summary><div class="hub-hero"><div><small>${done?'Hoàn thành lộ trình':`BÀI ${n+1} / ${L.plan.length}`}</small><h3>${preview}</h3><div lang="ja">${chars}</div></div>
     ${btn(done?'Ôn lại':db.sessions[n]?'Tiếp tục bài':'Vào học ngay',()=>done?review(groups.hiragana):lesson(n),'hero-start')}
-    ${btn('Lộ trình',route,'hero-route')}</div>
-   ${academy.today()}
+    ${btn('Lộ trình',()=>route(),'hero-route')}</div>
+
    <div class="hub-summary"><b>Hiragana cơ bản</b><span>${total} / 46 chữ nhớ được</span></div>
    <progress max="46" value="${total}"></progress>
    <div class="hub-tiles">
-    ${btn(`<b>${due.length}</b>Đến hạn ôn`,academy.coach.reviewDue,'mint')}
-    ${btn(`<b>${miss.length}</b>Lỗi cần sửa`,()=>notebook(),'rose')}
     ${btn(icon('speaker')+'Luyện nghe',()=>drill(todaySet().map(id=>({id,skill:'listen'})),home),'blue')}
     ${btn('<b>あ</b>Luyện viết',()=>drill(writingSet().map(id=>({id,skill:'write'})),home), 'gold')}
    </div>
    ${weak?row('!', 'Ôn ngay · '+jp(get(weak.id).face),skillNames[weak.skill]+' · Đã sai '+weak.count+' lần',()=>drill([weak],home)):''}
-   ${row('↗','Tiến bộ của bạn',log.total+' lượt luyện hôm nay',stats)}
-   ${row('ぬ','Chữ dễ nhầm','So sánh nét và nghe từng chữ',pairs)}
-   ${row('話','Hội thoại & phát âm','Giao tiếp cơ bản · Tự giới thiệu · Đóng vai',talks)}
-   ${row('ア','Katakana','46 chữ cơ bản · 58 âm mở rộng',()=>library('kata'))}
-   ${row('山','Kanji đầu tiên','100 chữ qua từ quen thuộc',()=>library('kanji'))}
    ${row('あ','Học thẻ tự do','Chữ, từ vựng và bài kiểm tra',()=>box.close())}
+   <details class="fold"><summary>5 hoạt động tự chọn</summary>${academy.today()}</details>
    <label class="hub-pref"><input type="checkbox" ${records.get('openToday')!=='off'?'checked':''}>Mở Hôm nay khi vào app</label></details>`
   })
   area.querySelector('.hub-pref input').onchange=e=>records.put('openToday',e.target.checked?'on':'off')
  }
  const todaySet=()=>[...new Set([...L.errors().filter(e=>e.open&&e.skill==='listen').map(e=>e.id),...L.plan[Math.min(L.plan.length-1,L.pending())].items])].slice(0,5)
  const writingSet=()=>[...new Set([...L.errors().filter(e=>e.open&&e.skill==='write').map(e=>e.id),...todaySet().filter(id=>['hiragana','words'].includes(get(id).group)),...groups.hiragana.slice(0,5)])].slice(0,5)
- function route(){
-  page('Lộ trình '+L.plan.length+' bài',home,()=>`<p>Mỗi ngày thử một bài. Đúng ít nhất 80% để qua bài. Nếu chưa đạt, chỉ cần luyện lại phần sai. Bạn có thể chọn bài khác bất cứ lúc nào.</p>`+
+ let routeParent=home
+ function route(up=home){
+  routeParent=typeof up==='function'?up:home
+  page('Lộ trình '+L.plan.length+' bài',routeParent,()=>`<p>Đúng 80% để qua bài. Bạn có thể luyện lại các câu sai.</p>`+
+   (L.pending()<L.plan.length?mainBtn('Tiếp tục · Bài '+(L.pending()+1),()=>lesson(L.pending())):'')+
    academy.chapters())
  }
  function lesson(n){
   const l=L.plan[n]
-  page('Bài '+(n+1)+' · '+l.title,route,()=>{
+  const backTo=box.querySelector('h2').textContent==='Lộ trình '+L.plan.length+' bài'?routeParent:home
+  page('Bài '+(n+1)+' · '+l.title,()=>route(backTo),()=>{
    const start=()=>drill(l.items.map((id,i)=>({id,skill:i%2&&soundEnabled?'listen':'read'})),()=>lesson(n),n)
    const theory=[1,2,2,2,2,2,2,2,2,2,4,4,5,5,5,6,7,10,10,11][n]??9
    return `<p>${l.tip}</p><div class="hub-buttons">${n>=130?btn('Mở bảng chữ',()=>library(n<141?'kata':'kanji')):btn('Xem lý thuyết',()=>{openTheory();showChapter(theory)})}${btn('Nghe & nhắc lại',()=>speak(l.items,0,()=>lesson(n)))}</div>
@@ -116,7 +164,7 @@ const campus=(()=>{
   })
  }
  function stats(){
-  page('Tiến bộ của bạn',home,()=>`<p>Tỉ lệ đúng theo lượt trả lời. Thẻ tự đánh giá và phát âm dựa trên lựa chọn của bạn.</p>`+
+  page('Tiến bộ của bạn',academy.personal,()=>`<p>Tỉ lệ đúng theo lượt trả lời. Thẻ tự đánh giá và phát âm dựa trên lựa chọn của bạn.</p>`+
    Object.entries(skillNames).map(([name,title])=>{
     const {hits=0,tries=0}=db.skills[name]||{}
     return `<div class="hub-panel"><div class="hub-summary"><b>${title}</b><span>${tries?Math.round(100*hits/tries)+'%':'Chưa luyện'}</span></div>
@@ -126,18 +174,18 @@ const campus=(()=>{
     const log=db.days[L.day()-i]||{}
     const d=new Date((L.day()-i)*86400000)
     return `<div class="hub-summary"><b>${i?d.getUTCDate()+'/'+(d.getUTCMonth()+1):'Hôm nay'}</b><span>${log.total||0} lượt · ${Math.floor((log.seconds||0)/60)} phút</span></div>`
-   }).join('')+mainBtn('Xem sổ lỗi sai',()=>notebook()))
+   }).join('')+mainBtn('Xem sổ lỗi sai',()=>notebook('all',false,stats)))
  }
- function notebook(filter='all',history=false){
+ function notebook(filter='all',history=false,up=home){
   const errors=L.errors().filter(e=>(history||e.open)&&(filter==='all'||e.skill===filter))
-  page('Sổ lỗi sai',home,()=>`<div class="hub-buttons">${btn(history?'Chỉ lỗi chưa sửa':'Cả lịch sử',()=>notebook(filter,!history))}
+  page('Sổ lỗi sai',up,()=>`<div class="hub-buttons">${btn(history?'Chỉ lỗi chưa sửa':'Cả lịch sử',()=>notebook(filter,!history,up))}
   <select aria-label="Lọc kỹ năng"><option value="all">Mọi kỹ năng</option>${Object.entries(skillNames).map(([k,v])=>`<option value="${k}" ${filter===k?'selected':''}>${v}</option>`).join('')}</select></div>
-  ${errors.length?mainBtn('Luyện lại · '+errors.length+' mục',()=>drill(errors,()=>notebook(filter,history))):'<p>Chưa có lỗi ở mục này. Các câu sai sẽ tự xuất hiện ở đây.</p>'}
+  ${errors.length?mainBtn('Luyện lại · '+errors.length+' mục',()=>drill(errors,()=>notebook(filter,history,up))):'<p>Chưa có lỗi ở mục này. Các câu sai sẽ tự xuất hiện ở đây.</p>'}
   ${errors.map(e=>{
    const c=get(e.id)
-   return row(e.open?'!':'✓',jp(c.face)+' · '+esc(c.answer),skillNames[e.skill]+' · '+e.count+' lần sai'+(e.wrong?' · '+esc(e.wrong):''),()=>drill([e],()=>notebook(filter,history)))
+   return row(e.open?'!':'✓',jp(c.face)+' · '+esc(c.answer),skillNames[e.skill]+' · '+e.count+' lần sai'+(e.wrong?' · '+esc(e.wrong):''),()=>drill([e],()=>notebook(filter,history,up)))
   }).join('')}`)
-  area.querySelector('select').onchange=e=>notebook(e.target.value,history)
+  area.querySelector('select').onchange=e=>notebook(e.target.value,history,up)
  }
  function review(ids){
   const list=[...ids]
@@ -172,13 +220,13 @@ const campus=(()=>{
      return btn(`${jp(c.face)}<b>${c.answer}</b><small>${academy.detail(id)}</small>`,()=>play(id))
     }).join('')}</div>`)
   }
-  page(kata?'Katakana':'Kanji đầu tiên',home,()=>`<p>${kata?'Katakana thường dùng để ghi từ mượn. ア có cùng âm a với あ. Ví dụ カメラ (kamera) là máy ảnh. Dấu ー kéo dài âm trước nó, như コーヒー (cà phê).':'Kanji gợi nghĩa và có thể có nhiều cách đọc. Mỗi ô giới thiệu một cách dùng. Ví dụ 山 đọc là やま khi đứng riêng, nghĩa là núi.'}</p>`+
+  page(kata?'Katakana':'Kanji đầu tiên',academy.learn,()=>`<p>${kata?'Katakana thường dùng để ghi từ mượn. ア có cùng âm a với あ. Ví dụ カメラ (kamera) là máy ảnh. Dấu ー kéo dài âm trước nó, như コーヒー (cà phê).':'Kanji gợi nghĩa và có thể có nhiều cách đọc. Mỗi ô giới thiệu một cách dùng. Ví dụ 山 đọc là やま khi đứng riêng, nghĩa là núi.'}</p>`+
   chunks.map(([a,b,name])=>row(pool[a]?jp(get(pool[a]).face):'',name,(b-a)+' thẻ · '+pool.slice(a,b).filter(id=>db.cards[id]?.level).length+' đã nhớ',()=>section(a,b,name))).join(''))
  }
  const contrasts=L.contrasts
  const letterId=k=>L.key(alphabet.find(a=>a[0]===k))
  function pairs(){
-  page('Chữ dễ nhầm',home,()=>contrasts.map(([letters,hint],i)=>row(i+1,jp([...letters].join('   ')),hint,()=>compare(i))).join(''))
+  page('Chữ dễ nhầm',academy.practiceMenu,()=>contrasts.map(([letters,hint],i)=>row(i+1,jp([...letters].join('   ')),hint,()=>compare(i))).join(''))
  }
  function compare(i){
   const [letters,hint,accent]=contrasts[i],ids=[...letters].map(letterId)
@@ -197,7 +245,7 @@ const campus=(()=>{
    const [name,...lines]=conversations[i]
    return row(symbol,name,lines.length+' câu · '+(m.roles.join(' và ')||lines[0][0]),()=>kind==='phrases'?conversation(i,0):scriptPage(i))
   }).join('')
-  page('Hội thoại & phát âm',home,()=>groups.map(section).join('')+'<h3>Ôn theo chủ đề</h3>'+
+  page('Hội thoại & phát âm',academy.practiceMenu,()=>groups.map(section).join('')+'<h3>Ôn theo chủ đề</h3>'+
    conversations.map(([name,...lines],i)=>speakingLessons.has(i)?'':row(i+1,name,lines.length+' câu · '+lines[0][0],()=>conversation(i,0))).join(''))
  }
  function scriptPage(i,role=-1){

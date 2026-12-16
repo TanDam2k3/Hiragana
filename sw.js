@@ -1,4 +1,4 @@
-const CACHE='hiragana-mobile-afef89caf1f2d00a'
+const CACHE='hiragana-mobile-b4e50594142f1bcc'
 const files=["NOTICE.txt", "Nunito-license.txt", "academy-sounds.js", "academy.css", "academy.js", "app.html", "app.js", "avatar.png", "campus.css", "campus.js", "coach.css", "coach.js", "conversations.js", "course-sounds.js", "curriculum.js", "effects.js", "handwriting.js", "hints.js", "icon180.png", "icon192.png", "icon512.png", "index.html", "kana-paths.js", "learning.js", "library7.js", "manifest.webmanifest", "mark-sounds.js", "motion.js", "number-lesson.js", "number-sounds.js", "numbers.js", "nunito-latin-wght-normal.woff2", "nunito-vietnamese-wght-normal.woff2", "offline.js", "pictures.js", "playroom.js", "practice.js", "pronunciations.js", "settings.js", "seven.css", "seven.js", "six-data.js", "six-paths.js", "six-sounds.js", "sounds7.js", "spring.webp", "storage.js", "studio.js", "study-tips.js", "style.css", "syllable-sounds.js", "syllables.js", "theory.js", "trainer.js", "voice.js", "words.js"]
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(CACHE)
