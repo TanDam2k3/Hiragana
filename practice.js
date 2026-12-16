@@ -61,7 +61,7 @@ function nextQuestion(){
 
 // Writing uses its own collection, leaving the active quiz and study deck alone.
 let writeIndex=0,character=0,guide=false,ink=[]
-let penGroup=0,penIds=[],penData=[],penLines=new Map()
+let penFull=false,penGroup=0,penIds=[],penData=[],penLines=new Map()
 const penWords=()=>penGroup>=kanaDecks.length
 const penCategory=()=>penWords()?2:penGroup<3?0:1
 const penName=()=>penWords()?wordGroups[penGroup-kanaDecks.length]:kanaDecks[penGroup].name
@@ -72,10 +72,22 @@ function penSource(g){
  penIds=penWords()?groupIds[g-kanaDecks.length]:penData.map((_,i)=>i)
 }
 function studySource(){return vocab?kanaDecks.length+group:kanaDecks.indexOf(letters)}
+function penRound(pool){
+ const order=shuffle(pool)
+ return penFull?order:order.slice(0,10)
+}
+// A manually chosen letter outside a short round replaces the current slot.
+function penPosition(id,slot){
+ const found=penIds.indexOf(id)
+ if(found>=0)return found
+ penIds[slot]=id
+ return slot
+}
 function beginWriting(){
+ penFull=fullQuiz
  penLines.clear()
  penSource(studySource())
- penIds=shuffle(penIds)
+ penIds=penRound(penIds)
  writeIndex=0
  guide=false;character=0;ink=[]
 }
@@ -83,18 +95,18 @@ function switchPen(g,index){
  if(penBox.open)penBox.close()
  if(g===penGroup){
   if(index===undefined||index===penIds[writeIndex])return
-  writeIndex=penIds.indexOf(index);ink=[];selectCharacter(0)
+  writeIndex=penPosition(index,writeIndex);ink=[];selectCharacter(0)
   return
  }
  penLines.delete(penGroup)
  penLines.set(penGroup,{writeIndex,character,ink,penIds})
  penSource(g)
  const previous=penLines.get(g)
- penIds=previous?previous.penIds:shuffle(penIds)
+ penIds=previous?previous.penIds:penRound(penIds)
  if(previous&&(index===undefined||index===penIds[previous.writeIndex])){
   ;({writeIndex,character,ink}=previous)
  }else{
-  writeIndex=index===undefined?0:penIds.indexOf(index)
+  writeIndex=index===undefined?0:penPosition(index,previous?.writeIndex??0)
   character=0;ink=[]
  }
  guide=false
@@ -133,7 +145,7 @@ penBox.onclick=e=>{if(e.target===penBox)penBox.close()}
 // A hint is never restored with the ink.
 function saveWriting(){
  if(!writing)return
- const draft={key:storageKey,group:vocab?group:null,source:penGroup,order:penIds,id:penIds[writeIndex],character,ink}
+ const draft={key:storageKey,group:vocab?group:null,source:penGroup,penFull,order:penIds,id:penIds[writeIndex],character,ink}
  const raw=JSON.stringify(draft)
  records.put('activeWriting',raw.length<=250000?raw:JSON.stringify({...draft,ink:[]}))
 }
@@ -147,7 +159,12 @@ function restoreWriting(){
  penSource(source)
  if(!penIds.includes(d.id))return
  const pool=new Set(penIds)
- if(Array.isArray(d.order)&&d.order.length===pool.size&&new Set(d.order).size===pool.size&&d.order.every(id=>pool.has(id)))penIds=d.order
+ // Older drafts always used the whole writing collection.
+ penFull=d.penFull!==false
+ const countIds=penFull?pool.size:Math.min(10,pool.size)
+ if(Array.isArray(d.order)&&d.order.length===countIds&&new Set(d.order).size===countIds&&
+    d.order.includes(d.id)&&d.order.every(id=>pool.has(id)))penIds=d.order
+ else if(!penFull)penIds=[d.id,...shuffle(penIds.filter(id=>id!==d.id)).slice(0,countIds-1)]
  const count=penData[d.id][0].length
  const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)
  const valid=a=>a===null||Array.isArray(a)&&a.every(line=>Array.isArray(line)&&line.length&&line.every(point))
@@ -243,7 +260,7 @@ function bindInk(){
 const testSetup=document.getElementById('test-setup')
 let testKind=0,testWords=false,testChoices=[],testFull=false,fullQuiz=false
 function openTestSetup(){
- testFull=mode===2&&fullQuiz
+ testFull=writing?penFull:mode===2&&fullQuiz
  testKind=mode===2?(writing?2:listening?1:0):0
  testWords=writing?penWords():vocab
  testChoices=[kanaDecks.indexOf(letters),group]
@@ -267,9 +284,10 @@ function syncTestSetup(){
  }
  const index=testChoices[Number(testWords)]
  const total=testWords?groupIds[index].length:kanaDecks[index].cards.length
- testSetup.querySelector('.quiz-length').hidden=testKind===2
- testSetup.querySelector('.setup-note').hidden=testKind!==2
- testSetup.querySelector('[data-full="1"]').textContent='Hết bộ · '+total.toLocaleString('vi-VN')+' câu'
+ const unit=testKind===2?'thẻ':'câu'
+ testSetup.querySelector('.quiz-length').setAttribute('aria-label',testKind===2?'Số thẻ luyện viết':'Số câu hỏi')
+ testSetup.querySelector('[data-full="0"]').textContent='Tối đa 10 '+unit
+ testSetup.querySelector('[data-full="1"]').textContent='Hết bộ · '+total.toLocaleString('vi-VN')+' '+unit
 }
 testSetup.onclick=e=>{
  const b=e.target.closest('button')
@@ -303,7 +321,7 @@ function startTest(){
  filter=0;topic=''
  loadDeck(testWords)
  rounds.clear()
- fullQuiz=testKind!==2&&testFull
+ fullQuiz=testFull
  listening=testKind===1
  writing=testKind===2
  openMode(2,true)
