@@ -1,0 +1,110 @@
+// Reference paths use KanjiVG coordinates (109 square); ink uses the existing 1024 pad.
+function penModel(letter){
+ const small='ゃゅょっ'.includes(letter)
+ const paths=handwriting.paths(letter)
+ const transform=small?'translate(23 25) scale(.7)':''
+ return `<svg viewBox="0 0 109 109" class="pen-model" aria-hidden="true"><g transform="${transform}">${paths.map(d=>`<path class="pen-dash" d="${d}"/>`).join('')}<path class="pen-demo"/><path class="pen-arrow" d="M-4 -3L0 0L-4 3"/></g></svg>`
+}
+function animateStroke(svg,index){
+ const demo=svg.querySelector('.pen-demo'),arrow=svg.querySelector('.pen-arrow')
+ const target=svg.querySelectorAll('.pen-dash')[index]
+ if(!target){demo.style.display=arrow.style.display='none';return}
+ demo.style.display=arrow.style.display=''
+ demo.setAttribute('d',target.getAttribute('d'))
+ const len=demo.getTotalLength()
+ demo.style.strokeDasharray=len+' '+len
+ const start=performance.now()
+ function frame(time){
+  if(!svg.isConnected||demo.dataset.start!==String(start))return
+  const f=motionAllowed()?Math.min(1,(time-start)/Math.max(620,len*9)):1
+  const pos=demo.getPointAtLength(f*len),prev=demo.getPointAtLength(Math.max(0,f*len-2))
+  arrow.setAttribute('transform',`translate(${pos.x} ${pos.y}) rotate(${Math.atan2(pos.y-prev.y,pos.x-prev.x)*180/Math.PI})`)
+  demo.style.strokeDashoffset=len*(1-f)
+  if(f<1)requestAnimationFrame(frame)
+ }
+ demo.dataset.start=String(start)
+ requestAnimationFrame(frame)
+}
+function checkTrace(svg,index,points){
+ const path=svg.querySelectorAll('.pen-dash')[index]
+ if(!path)return 'Thừa nét'
+ const small=!!path.parentNode.getAttribute('transform')
+ const length=path.getTotalLength()
+ const target=Array.from({length:31},(_,i)=>{
+  const p=path.getPointAtLength(length*i/30)
+  return small?[23+.7*p.x,25+.7*p.y]:[p.x,p.y]
+ })
+ const input=points.map(([x,y])=>[x*109/1024,y*109/1024])
+ const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1])
+ const start=target[0],end=target[30]
+ const tolerance=Math.min(12,length*.32+3)
+ if(distance(input[0],start)>tolerance)return distance(input[0],end)<tolerance?'Ngược hướng, bắt đầu ở đầu kia':'Xem lại điểm đặt bút'
+ if(distance(input[input.length-1],end)>tolerance)return 'Xem lại điểm kết thúc'
+ let travel=0
+ for(let i=1;i<input.length;i++)travel+=distance(input[i],input[i-1])
+ if(travel<length*(small ? .35 : .55)||travel>length*2.1)return 'Nét quá ngắn hoặc quá dài'
+ const far=(a,b)=>a.some(p=>!b.some(q=>distance(p,q)<tolerance))
+ return far(input,target)||far(target,input)?'Tô sát đường đứt hơn':''
+}
+function mountTrainer(host,text,done){
+ let part=0,stage=0,lines=[],tracing=true
+ function draw(){
+  const letter=text[part]
+  host.innerHTML=`<div class="hub-summary"><b>${romanize(text)} · ${part+1}/${text.length}</b><button class="toggle-trace">${tracing?'Tự viết':'Tô theo mẫu'}</button></div>
+   <div class="trainer-pad">${penModel(letter)}<canvas width="1024" height="1024" aria-label="Tập viết từng nét"></canvas></div>
+   <p role="status">${tracing?'Nét 1 · Đi theo mũi tên':'Viết từ trí nhớ rồi chấm bài'}</p>
+   <div class="hub-buttons"><button class="demo">Xem nét</button><button class="rub">Viết lại</button><button class="judge">Chấm bài</button></div>`
+  const svg=host.querySelector('svg'),canvas=host.querySelector('canvas'),ctx=canvas.getContext('2d'),status=host.querySelector('p')
+  svg.style.visibility=tracing?'visible':'hidden'
+  const count=handwriting.paths(letter).length
+  if(tracing)animateStroke(svg,stage)
+  function restart(){stage=0;lines=[];draw()}
+  host.querySelector('.toggle-trace').onclick=()=>{tracing=!tracing;restart()}
+  host.querySelector('.rub').onclick=restart
+  host.querySelector('.demo').onclick=()=>{
+   if(!tracing){tracing=true;restart();return}
+   animateStroke(svg,stage%count)
+  }
+  function paint(){
+   ctx.clearRect(0,0,1024,1024)
+   ctx.strokeStyle='#243869';ctx.lineWidth=22;ctx.lineCap=ctx.lineJoin='round'
+   for(const line of lines){
+    ctx.beginPath()
+    for(const [x,y] of line)ctx.lineTo(x,y)
+    ctx.stroke()
+   }
+  }
+  let pointer=null
+  function add(e){
+   const r=canvas.getBoundingClientRect()
+   lines[lines.length-1].push([(e.clientX-r.x)*1024/r.width,(e.clientY-r.y)*1024/r.height])
+   paint()
+  }
+  canvas.onpointerdown=e=>{
+   if(pointer!==null||stage>=count&&tracing)return
+   pointer=e.pointerId;canvas.setPointerCapture(pointer);lines.push([]);add(e)
+  }
+  canvas.onpointermove=e=>{if(pointer===e.pointerId)add(e)}
+  canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(pointer===e.pointerId){pointer=null;lines.pop();paint()}}
+  canvas.onpointerup=e=>{
+   if(pointer!==e.pointerId)return
+   pointer=null;add(e)
+   if(!tracing)return
+   const problem=checkTrace(svg,stage,lines[stage])
+   if(problem){lines.pop();paint();status.textContent='Nét '+(stage+1)+' · '+problem}
+   else{stage++;status.textContent=stage===count?'Đủ nét · Nhấn Chấm bài':'Đúng · Viết nét '+(stage+1)}
+   animateStroke(svg,stage)
+  }
+  host.querySelector('.judge').onclick=()=>{
+   if(!lines.length){status.textContent='Hãy viết trước khi chấm.';return}
+   const error=handwriting.check(letter,lines)
+   if(error||part===text.length-1){
+    for(const b of host.querySelectorAll('button'))b.disabled=true
+    canvas.style.pointerEvents='none'
+    status.textContent=error||'Hoàn thành'
+    done(!error,error?'Chữ '+(part+1)+' · '+error:'')
+   }else{part++;restart()}
+  }
+ }
+ draw()
+}

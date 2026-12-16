@@ -270,9 +270,8 @@ function openMode(m,keepRound=false){
  mode=m;back=false;window.scrollTo(0,0)
  if(m===2){
   // A finished deck remains available for quizzes without resetting study progress.
-  const pool=s.deck.length?s.deck:ids
-  q=fullQuiz?shuffle(ids):shuffle(pool).slice(0,10)
-  options=[]
+  q=fullQuiz?shuffle(ids):learning.shortRound()
+  options=[];quizMissed=[]
   step=score=0
   choice=null
  }
@@ -283,9 +282,11 @@ function openMode(m,keepRound=false){
 }
 window.goBack=()=>{
  const menu=document.querySelector('#topic-menu[open]')
- if(theoryBox.open)backTheory()
+ if(numberLesson.open)numberLesson.close()
+ else if(theoryBox.open)backTheory()
+ else if(campus.box.open)campus.back()
  else if(tipsBox.open)tipsBox.close()
- else if(numberLesson.open)numberLesson.close()
+
  else if(testSetup.open)testSetup.close()
  else if(resetBox.open)resetBox.close()
  else if(settingsBox.open)settingsBox.close()
@@ -320,6 +321,7 @@ function move(n,known,release){
   cue(known?'right':'left')
   const current=s.deck[s.pos]
   recordPractice(current)
+  learning.record(learning.key(data[current]),'self',known,'Thẻ cần ôn',known?2:0)
   s.deck=s.deck.slice(s.pos+1).concat(s.deck.slice(0,s.pos))
   s.pos=0
   if(known)s.known.push(current)
@@ -340,6 +342,7 @@ function move(n,known,release){
  }
 }
 function select(i){
+ if(s.known.includes(i)){campus.review([learning.key(data[i])]);return}
  if(s.deck.includes(i)){s.pos=s.deck.indexOf(i);openMode(0)}
 }
 function newRound(){
@@ -375,7 +378,7 @@ function star(){
 }
 function progress(label,n,total){
  const metric=mode===2&&q.length?'Đúng · '+score+'/'+q.length:'Hôm nay · '+todayCards().cards.length+' thẻ'
- return `<div class="row progress"><span>${label} <b>${n}</b> / ${total}</span><span class="daily">${flower} ${metric}</span></div>
+ return `<div class="row progress"><span>${label} <b>${n}</b> / ${total}</span><button class="daily" onclick="campus.home()" aria-label="Hôm nay và lộ trình">${flower} ${metric} ›</button></div>
  <div class="track" role="progressbar" aria-label="${label}" aria-valuenow="${n}" aria-valuemax="${total}"><div style="width:${n*100/total}%"></div></div>`
 }
 function complete(){
@@ -549,7 +552,7 @@ function kanaGrid(list){
   if(!sections.has(deck))sections.set(deck,[])
   const column=!filter&&deck.cards===alphabet?({36:3,37:5,44:5,45:1}[index]||'auto'):'auto'
   const known=s.known.includes(i)
-  sections.get(deck).push(`<button ${known?'disabled class="known"':''} onclick="select(${i})" style="grid-column:${column}"><span lang="ja">${data[i][0]}</span><small>${data[i][1]}</small>${s.stars.includes(i)?'<b>★</b>':''}</button>`)
+  sections.get(deck).push(`<button ${known?'class="known"':''} onclick="select(${i})" style="grid-column:${column}"><span lang="ja">${data[i][0]}</span><small>${data[i][1]}</small>${s.stars.includes(i)?'<b>★</b>':''}</button>`)
  }
  return [...sections].map(([deck,buttons])=>`${letters.cards===allCards?'<h3>'+deck.name+'</h3>':''}<div class="grid cols-${deck.columns||5}">${buttons.join('')}</div>`).join('')
 }
@@ -560,13 +563,16 @@ function chart(){
  let list=ids.filter(i=>!filter||(filter===1?!s.known.includes(i):s.stars.includes(i)))
  return `${vocab?`<div class="row lookup-title"><h2>${group?wordGroups[group]:'Tra từ vựng'}</h2><button id="open-numbers" aria-haspopup="dialog" aria-controls="numbers" onclick="openNumbers()">Số &amp; tuổi ${icon('right')}</button></div>`:''}<div class="filters">${['Tất cả','Cần ôn','Đã đánh dấu'].map((t,j)=>`<button class="${j===filter?'selected':''}" onclick="filter=${j};render()">${t}</button>`).join('')}</div>
  ${vocab?`${group>1?'':topicPicker(list)}
- <div class="wordlist">${list.filter(i=>!topic||data[i][2]===topic).map(i=>`<button ${s.known.includes(i)?'disabled':''} onclick="select(${i})"><img loading="lazy" src="${pictures['w'+i]}" alt=""><span lang="ja">${data[i][0]}</span><small>${data[i][1]}</small><b>${s.stars.includes(i)?'★':''}${s.known.includes(i)?'✓':''}</b></button>`).join('')||'<p>Không có từ nào trong mục này.</p>'}</div>`:''}
+ <div class="wordlist">${list.filter(i=>!topic||data[i][2]===topic).map(i=>`<button ${s.known.includes(i)?'class="known"':''} onclick="select(${i})"><img loading="lazy" src="${pictures['w'+i]}" alt=""><span lang="ja">${data[i][0]}</span><small>${data[i][1]}</small><b>${s.stars.includes(i)?'★':''}${s.known.includes(i)?'✓':''}</b></button>`).join('')||'<p>Không có từ nào trong mục này.</p>'}</div>`:''}
  ${vocab?'':'<div class="kana-list">'+kanaGrid(list)+'</div>'}`
 }
-let options=[]
+let options=[],quizMissed=[]
 function answer(i){
  if(choice!==null)return
  choice=i
+ const skill=listening?'listen':'read',id=learning.key(data[q[step]])
+ if(i!==q[step])quizMissed.push({id,skill})
+ learning.record(id,skill,i===q[step],'Đã chọn '+data[i][listening?0:1])
  cue(i===q[step]?'correct':'wrong')
  if(i===q[step])score++
  render()
@@ -590,6 +596,7 @@ function restoreQuiz(){
     (x.listening!==undefined&&typeof x.listening!=='boolean')||
     new Set(x.options.map(i=>x.listening?soundKey(i):data[i][1])).size!==4||
     !Number.isInteger(x.score)||x.score<Number(x.choice===x.q[x.step])||x.score>x.step+Number(x.choice===x.q[x.step]))return
+ quizMissed=Array.isArray(x.missed)?x.missed.filter(e=>e&&/^[hw]\d+$/.test(e.id)&&['read','listen'].includes(e.skill)):[]
  fullQuiz=x.fullQuiz===true
  listening=x.listening===true
  ;({q,step,score,choice,options}=x)
@@ -597,7 +604,7 @@ function restoreQuiz(){
 }
 function quiz(){
  if(writing&&step===q.length)return writingPad()
- if(step===q.length)return `<div class="panel finish">${art}<h2>Kết quả</h2><strong class="answer">${score}/${q.length}</strong>câu đúng<button class="primary" onclick="openMode(2,true)">Làm lại</button></div>`
+ if(step===q.length)return `<div class="panel finish">${art}<h2>Kết quả</h2><strong class="answer">${score}/${q.length}</strong>câu đúng${quizMissed.length?'<button class="retry-errors" onclick="campus.drill(quizMissed,()=>campus.box.close())">Luyện lại '+quizMissed.length+' câu sai</button>':''}<button class="primary" onclick="openMode(2,true)">Làm lại</button></div>`
  const i=q[step]
  if(choice===null&&!options.includes(i)){
   const candidates=new Map()
@@ -817,7 +824,7 @@ function render(){
  const kanaChart=mode===1&&!vocab
  main.classList.toggle('kana-chart',kanaChart)
  main.innerHTML=`<header>${brand()}<div class="tools">${kanaChart?kanaOption(kanaDecks[6],6):''}${mode===2?practicePicker():mode===0?'<button class="theory-trigger" aria-controls="theory" aria-haspopup="dialog" onclick="openTheory()">Lý thuyết</button><button class="tips-trigger" aria-label="Mẹo học tập" aria-controls="study-tips" aria-haspopup="dialog" onclick="openStudyTips()">Mẹo</button>':''}<button class="settings-trigger" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="settings" onclick="openSettings()">${icon('gear')}</button></div></header>`+[study,chart,quiz][mode]()
- if(mode===2&&step<q.length)records.put('activeQuiz',JSON.stringify({key:storageKey,q,step,score,choice,options,listening,fullQuiz}))
+ if(mode===2&&step<q.length)records.put('activeQuiz',JSON.stringify({key:storageKey,q,step,score,choice,options,listening,fullQuiz,missed:quizMissed}))
  else if(records.get('activeQuiz')!==null)records.put('activeQuiz',null)
  showSidebar()
  syncSoundControls()

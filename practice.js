@@ -30,11 +30,11 @@ function practice(kind){
  }
  writing=false
  if(listening!==(kind===1)){
-  rounds.set(listening,{q,step,score,choice,options})
+  rounds.set(listening,{q,step,score,choice,options,quizMissed})
   listening=kind===1
   const round=rounds.get(listening)
   if(!round){openMode(2,true);return}
-  ;({q,step,score,choice,options}=round)
+  ;({q,step,score,choice,options,quizMissed}=round)
  }
  window.scrollTo(0,0)
  render()
@@ -193,7 +193,9 @@ function writingPad(){
  <button id="grade" onclick="gradeWriting()">Chấm bài</button>
  <button class="primary" onclick="advancePen(1)">${character+1<text.length?'Chữ tiếp':writeIndex+1===penIds.length?'Về đầu':penCategory()===0?'Chữ tiếp':'Thẻ tiếp'} ${icon('right')}</button></div>`
 }
+const checkedDraft=new WeakSet()
 function resetGrade(){
+ checkedDraft.delete(ink)
  const result=main.querySelector('#pen-result')
  result.textContent=''
  result.removeAttribute('data-state')
@@ -209,6 +211,13 @@ function gradeWriting(){
  main.querySelectorAll('.pen-chars button').forEach((button,i)=>{
   button.dataset.state=!ink[i]?.length?'empty':results[i]?'wrong':'right'
  })
+ if(wrong>=0||focus<0){
+  const item=penData[penIds[writeIndex]]
+  if(!checkedDraft.has(ink)){
+   learning.record(learning.key(item),'write',focus<0,wrong>=0?'Chữ '+(wrong+1)+' · '+results[wrong]:'')
+   checkedDraft.add(ink)
+  }
+ }
  const count=results.filter(error=>!error).length
  output.dataset.state=wrong>=0?'wrong':focus>=0?'empty':'right'
  if(focus<0)output.textContent=text.length===1?'✓ Đúng rồi!':'✓ Đúng cả '+text.length+' chữ!'
@@ -223,9 +232,8 @@ function toggleGuide(){
  // Show the same pen paths used for grading, including separated strokes.
  if(guide){
   const letter=trace.textContent
-  const scale='ゃゅょっ'.includes(letter)?'translate(23 25) scale(.7)':''
-  trace.innerHTML=letter+'<svg viewBox="0 0 109 109"><g transform="'+scale+'">'+
-   handwriting.paths(letter).map(d=>'<path d="'+d+'"/>').join('')+'</g></svg>'
+  trace.innerHTML=letter+penModel(letter)
+  animateStroke(trace.querySelector('svg'),ink[character]?.length||0)
  }
  const button=main.querySelector('#guide')
  button.setAttribute('aria-pressed',guide)
@@ -241,8 +249,11 @@ function advancePen(dir){
  ink=[]
  selectCharacter(dir>0?0:penData[penIds[writeIndex]][0].length-1)
 }
-function undoInk(){resetGrade();ink[character]?.pop();paintInk();saveWriting()}
-function clearInk(){resetGrade();ink[character]=[];paintInk();saveWriting()}
+function refreshTrace(){
+ if(guide)animateStroke(main.querySelector('.pen-model'),ink[character]?.length||0)
+}
+function undoInk(){resetGrade();ink[character]?.pop();paintInk();saveWriting();refreshTrace()}
+function clearInk(){resetGrade();ink[character]=[];paintInk();saveWriting();refreshTrace()}
 function paintInk(){
  const canvas=main.querySelector('.pad canvas'),ctx=canvas.getContext('2d')
  const strokes=ink[character]||[]
@@ -283,7 +294,20 @@ function bindInk(){
   capture(e)
  }
  canvas.onpointermove=e=>{if(e.pointerId===pointer)capture(e)}
- canvas.onpointerup=e=>{if(e.pointerId===pointer){capture(e);pointer=null;saveWriting()}}
+ canvas.onpointerup=e=>{
+  if(e.pointerId!==pointer)return
+  capture(e);pointer=null
+  if(guide){
+   const index=ink[character].length-1
+   const error=checkTrace(main.querySelector('.pen-model'),index,stroke)
+   const out=main.querySelector('#pen-result')
+   out.textContent='Nét '+(index+1)+' · '+(error||'Đúng hướng')
+   out.dataset.state=error?'wrong':'right'
+   if(error)ink[character].pop()
+   refreshTrace()
+  }
+  saveWriting()
+ }
  canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(e.pointerId===pointer){pointer=null;saveWriting()}}
  paintInk()
 }

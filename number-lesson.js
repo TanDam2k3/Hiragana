@@ -133,6 +133,7 @@ const openNumbers=(()=>{
    show()
   }else if('answer' in d&&!b.disabled){
    const n=round.list[round.index],ok=n===+d.answer
+   learning.record((age?'a':'n')+n,'read',ok,'Đã chọn '+read(+d.answer).kana)
    if(ok)round.score++;else round.missed.push(n)
    cue(ok?'correct':'wrong')
    body.querySelectorAll('[data-answer]').forEach(btn=>{
