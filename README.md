@@ -1,11 +1,19 @@
-# Hiragana cho Android
+# Hiragana cho iPhone, iPad và Android
 
 Học 124 thẻ chữ và âm, ôn 1.000 từ vựng, luyện nghe và tập viết bằng ngón tay.
 
-**[Tải Hiragana.apk mới nhất](https://github.com/TanDam2k3/Hiragana/releases/latest/download/Hiragana.apk)** · [Thông tin phiên bản](https://github.com/TanDam2k3/Hiragana/releases/latest)
+**[Mở trang cài đặt](https://tandam2k3.github.io/Hiragana/)** · [Học trên trình duyệt](https://tandam2k3.github.io/Hiragana/app.html)
 
-<a href="https://github.com/TanDam2k3/Hiragana/releases/latest/download/Hiragana.apk"><img src="QR-Hiragana-Android.png" width="320" alt="Quét để tải Hiragana cho Android"></a>
+<a href="https://tandam2k3.github.io/Hiragana/"><img src="QR-Hiragana-Mobile.png" width="320" alt="Quét để cài Hiragana trên iPhone, iPad hoặc Android"></a>
 
-Quét mã bằng điện thoại Android 8.0 trở lên, mở tệp APK đã tải và chọn **Cài đặt**. Nếu đang dùng phiên bản cũ cùng chữ ký, chọn **Cập nhật** để giữ tiến độ.
+## iPhone và iPad
 
-[Ảnh QR để lưu hoặc in](https://raw.githubusercontent.com/TanDam2k3/Hiragana/main/QR-Hiragana-Android.png)
+Mở trang cài đặt trong Safari, chọn **Chia sẻ → Thêm vào Màn hình chính**. Bật **Mở dưới dạng ứng dụng web** nếu có rồi nhấn **Thêm**.
+
+Mở biểu tượng Hiragana trên Màn hình chính trong lúc có mạng. Khi phần **Cài đặt → Ứng dụng** báo **Sẵn sàng học ngoại tuyến**, bạn có thể học khi mất mạng. Tiến độ lưu riêng trên từng thiết bị và có thể bị xóa khi bạn xóa dữ liệu web. Hãy học từ biểu tượng vừa cài để giữ cùng một nơi lưu tiến độ.
+
+## Android
+
+[Tải Hiragana.apk mới nhất](https://github.com/TanDam2k3/Hiragana/releases/latest/download/Hiragana.apk) trên điện thoại Android 8.0 trở lên. Mở tệp rồi chọn **Cài đặt** hoặc **Cập nhật** nếu đã có bản cũ cùng chữ ký.
+
+[Thông tin phiên bản Android](https://github.com/TanDam2k3/Hiragana/releases/latest) · [Ảnh QR chung để in](https://raw.githubusercontent.com/TanDam2k3/Hiragana/main/QR-Hiragana-Mobile.png) · [QR tải APK trực tiếp](QR-Hiragana-Android.png)
