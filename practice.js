@@ -74,22 +74,27 @@ function penSource(g){
 function studySource(){return vocab?kanaDecks.length+group:kanaDecks.indexOf(letters)}
 function beginWriting(){
  penLines.clear()
- // Start with individual letters even if the learner came from vocabulary.
- penSource(vocab?0:studySource())
- writeIndex=vocab?0:Math.max(0,penIds.indexOf(s.deck[s.pos]))
+ penSource(studySource())
+ penIds=shuffle(penIds)
+ writeIndex=0
  guide=false;character=0;ink=[]
 }
 function switchPen(g,index){
  if(penBox.open)penBox.close()
- if(g===penGroup&&(index===undefined||index===writeIndex))return
+ if(g===penGroup){
+  if(index===undefined||index===penIds[writeIndex])return
+  writeIndex=penIds.indexOf(index);ink=[];selectCharacter(0)
+  return
+ }
  penLines.delete(penGroup)
- penLines.set(penGroup,{writeIndex,character,ink})
+ penLines.set(penGroup,{writeIndex,character,ink,penIds})
  penSource(g)
  const previous=penLines.get(g)
- if(previous&&(index===undefined||index===previous.writeIndex)){
+ penIds=previous?previous.penIds:shuffle(penIds)
+ if(previous&&(index===undefined||index===penIds[previous.writeIndex])){
   ;({writeIndex,character,ink}=previous)
  }else{
-  writeIndex=index??(g===studySource()?Math.max(0,penIds.indexOf(s.deck[s.pos])):0)
+  writeIndex=index===undefined?0:penIds.indexOf(index)
   character=0;ink=[]
  }
  guide=false
@@ -113,7 +118,7 @@ function openPenPicker(){
    return `<button class="pen-deck" aria-pressed="${g===penGroup}" onclick="switchPen(${g})">${label}<small>${count} thẻ</small></button>`
   }
   return `<h3>${item.name} · ${item.cards.length}</h3><div class="pen-grid">${item.cards.map((card,j)=>
-   `<button aria-pressed="${g===penGroup&&j===writeIndex}" onclick="switchPen(${g},${j})">${penReading(card)}</button>`).join('')}</div>`
+   `<button aria-pressed="${g===penGroup&&j===penIds[writeIndex]}" onclick="switchPen(${g},${j})">${penReading(card)}</button>`).join('')}</div>`
  }).join('')
  penBox.showModal()
  const active=penBox.querySelector('[aria-pressed=true]')
@@ -128,7 +133,7 @@ penBox.onclick=e=>{if(e.target===penBox)penBox.close()}
 // A hint is never restored with the ink.
 function saveWriting(){
  if(!writing)return
- const draft={key:storageKey,group:vocab?group:null,source:penGroup,id:penIds[writeIndex],character,ink}
+ const draft={key:storageKey,group:vocab?group:null,source:penGroup,order:penIds,id:penIds[writeIndex],character,ink}
  const raw=JSON.stringify(draft)
  records.put('activeWriting',raw.length<=250000?raw:JSON.stringify({...draft,ink:[]}))
 }
@@ -141,6 +146,8 @@ function restoreWriting(){
  if(!Number.isInteger(source)||source<0||source>=kanaDecks.length+wordGroups.length)return
  penSource(source)
  if(!penIds.includes(d.id))return
+ const pool=new Set(penIds)
+ if(Array.isArray(d.order)&&d.order.length===pool.size&&new Set(d.order).size===pool.size&&d.order.every(id=>pool.has(id)))penIds=d.order
  const count=penData[d.id][0].length
  const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)
  const valid=a=>a===null||Array.isArray(a)&&a.every(line=>Array.isArray(line)&&line.length&&line.every(point))
@@ -230,4 +237,67 @@ function bindInk(){
  canvas.onpointerup=e=>{if(e.pointerId===pointer){capture(e);pointer=null;saveWriting()}}
  canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(e.pointerId===pointer){pointer=null;saveWriting()}}
  paintInk()
+}
+
+// Configure a new round without disturbing the current one until Start.
+const testSetup=document.getElementById('test-setup')
+let testKind=0,testWords=false,testChoices=[]
+function openTestSetup(){
+ testKind=mode===2?(writing?2:listening?1:0):0
+ testWords=writing?penWords():vocab
+ testChoices=[kanaDecks.indexOf(letters),group]
+ if(writing)testChoices[Number(testWords)]=testWords?penGroup-kanaDecks.length:penGroup
+ testSetup.showModal()
+ showTestGroups()
+ testSetup.querySelector('.setup-body').scrollTop=0
+}
+function showTestGroups(){
+ const choices=testWords?wordGroups:kanaDecks.map(d=>d.name)
+ const names=testWords?['全','あ','が','ぱ','きゃ','ああ','っ']:['あ','が','ぱ','きゃ','ああ','っ','全']
+ testSetup.querySelector('.setup-groups').innerHTML=choices.map((name,i)=>{
+  const count=testWords?groupIds[i].length:kanaDecks[i].cards.length
+  return `<button data-group="${i}"><span lang="ja">${names[i]}</span><span>${name}<small>${count} ${testWords?'từ':'thẻ'}</small></span></button>`
+ }).join('')
+ syncTestSetup()
+}
+function syncTestSetup(){
+ for(const [key,value] of Object.entries({kind:testKind,words:Number(testWords),group:testChoices[Number(testWords)]})){
+  testSetup.querySelectorAll('[data-'+key+']').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset[key]===value)))
+ }
+ testSetup.querySelector('.setup-note').textContent=testKind===2?'Xáo thứ tự thẻ · Viết từng nét':'Tối đa 10 câu · Xáo câu hỏi và đáp án'
+}
+testSetup.onclick=e=>{
+ const b=e.target.closest('button')
+ if(!b){
+  if(e.target===testSetup){
+   const r=testSetup.getBoundingClientRect()
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)testSetup.close()
+  }
+  return
+ }
+ if(b.hasAttribute('data-kind'))testKind=+b.dataset.kind
+ else if(b.hasAttribute('data-words')){
+  testWords=!!+b.dataset.words
+  showTestGroups()
+  return
+ }else if(b.hasAttribute('data-group'))testChoices[Number(testWords)]=+b.dataset.group
+ else return
+ syncTestSetup()
+}
+function startTest(){
+ const index=testChoices[Number(testWords)]
+ testSetup.close()
+ if(testWords){
+  group=index
+  records.put('wordGroup',String(group))
+ }else{
+  letters=kanaDecks[index]
+  records.put('letterDeck',letters.key)
+ }
+ filter=0;topic=''
+ loadDeck(testWords)
+ rounds.clear()
+ listening=testKind===1
+ writing=testKind===2
+ openMode(2,true)
 }

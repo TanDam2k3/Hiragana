@@ -281,7 +281,8 @@ function openMode(m,keepRound=false){
 }
 window.goBack=()=>{
  const menu=document.querySelector('#topic-menu[open]')
- if(resetBox.open)resetBox.close()
+ if(testSetup.open)testSetup.close()
+ else if(resetBox.open)resetBox.close()
  else if(settingsBox.open)settingsBox.close()
  else if(penBox.open)penBox.close()
  else if(practiceBox.open)practiceBox.close()
@@ -797,7 +798,7 @@ if(document.fonts)document.fonts.ready.then(fitLayout)
 function render(){
  clearEffects()
  if(!back || mode)stopSound()
- saveStudy()
+ if(mode!==2)saveStudy()
  main.classList.toggle('vocab',vocab)
  main.dataset.page=writing?'writing':['study','chart','quiz'][mode]
  main.classList.toggle('listening',listening&&!writing)
@@ -814,10 +815,10 @@ function render(){
   ['Học chữ','cards','switchDeck(false)'],
   ['Từ vựng','book','switchDeck(true)'],
   [vocab?'Tra từ':'Bảng chữ','chart','openMode(1)'],
-  ['Kiểm tra','quiz','openMode(2)']
+  ['Kiểm tra','quiz','openTestSetup()']
  ]
  const active=mode?mode+1:Number(vocab)
- nav.innerHTML=tabs.map(([label,key,action],i)=>`<button class="${active===i?'active':''}" onclick="${active===i?'':action}"><span>${icon(key)}</span>${label}</button>`).join('')
+ nav.innerHTML=tabs.map(([label,key,action],i)=>`<button class="${active===i?'active':''}" onclick="${active===i&&i!==3?'':action}"><span>${icon(key)}</span>${label}</button>`).join('')
 }
 restoreQuiz()
 restoreWriting()
