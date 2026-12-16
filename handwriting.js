@@ -1,0 +1,88 @@
+// Each pad contains one kana. Match pen-down segments in writing order.
+const handwriting=(()=>{
+ const small={'ゃ':'や','ゅ':'ゆ','ょ':'よ','っ':'つ'}
+ const marks={'\u3099':['M78 17l8 9','M88 12l8 9'],'\u309a':['M87 12a7 7 0 1 0 .1 0']}
+ const cache=new Map()
+ const samples=24
+ function paths(letter){
+  const [base,mark]=(small[letter]||letter).normalize('NFD')
+  return kanaPaths[base].concat(marks[mark]||[])
+ }
+ function model(letter){
+  if(cache.has(letter))return cache.get(letter)
+  const lines=paths(letter).map(d=>{
+   const path=document.createElementNS('http://www.w3.org/2000/svg','path')
+   path.setAttribute('d',d)
+   const length=path.getTotalLength()
+   return Array.from({length:49},(_,i)=>{
+    const {x,y}=path.getPointAtLength(length*i/48)
+    return [x,y]
+   })
+  })
+  const result=normalize(lines)
+  cache.set(letter,result)
+  return result
+ }
+ // Sample by distance so speed and the device's pointer event rate don't matter.
+ function sample(line){
+  const distances=[0]
+  for(let i=1;i<line.length;i++){
+   distances.push(distances[i-1]+Math.hypot(line[i][0]-line[i-1][0],line[i][1]-line[i-1][1]))
+  }
+  const length=distances[distances.length-1]
+  if(!Number.isFinite(length)||!length)return null
+  let j=1
+  const points=Array.from({length:samples},(_,i)=>{
+   const at=length*(i/(samples-1))
+   while(distances[j]<at||distances[j]===distances[j-1])j++
+   const t=(at-distances[j-1])/(distances[j]-distances[j-1])
+   return line[j].map((v,k)=>line[j-1][k]+t*(v-line[j-1][k]))
+  })
+  return {points,length}
+ }
+ function normalize(lines){
+  const strokes=lines.map(sample)
+  if(strokes.some(s=>!s))return null
+  const points=strokes.flatMap(s=>s.points)
+  const xs=points.map(p=>p[0]),ys=points.map(p=>p[1])
+  const left=Math.min(...xs),right=Math.max(...xs),top=Math.min(...ys),bottom=Math.max(...ys)
+  const size=Math.max(right-left,bottom-top)
+  for(const stroke of strokes){
+   stroke.length/=size
+   stroke.points=stroke.points.map(([x,y])=>[(x-(left+right)/2)/size,(y-(top+bottom)/2)/size])
+  }
+  return {strokes,size}
+ }
+ function distance(input,target){
+  let sum=0,worst=0
+  for(const [i,a] of input.strokes.entries()){
+   const b=target.strokes[i]
+   let delta=0
+   for(let j=0;j<samples;j++){
+    delta+=Math.hypot(a.points[j][0]-b.points[j][0],a.points[j][1]-b.points[j][1])
+   }
+   const error=delta/samples+.085*Math.abs(Math.log(a.length/b.length))
+   sum+=error
+   worst=Math.max(worst,error)
+  }
+  return .65*sum/input.strokes.length+.35*worst
+ }
+ function check(letter,lines){
+  if(!lines?.length)return 'Chưa viết'
+  const target=model(letter)
+  const diff=lines.length-target.strokes.length
+  if(diff)return (diff>0?'Thừa ':'Thiếu ')+Math.abs(diff)+' nét'
+  const input=normalize(lines)
+  if(!input||input.size<110)return 'Viết nét rõ hơn'
+  const error=distance(input,target)
+  if(!(error<.215))return 'Xem lại hình và thứ tự nét'
+  // Avoid accepting a similar kana (e.g. め for ぬ) just because it is close.
+  const [base,mark]=(small[letter]||letter).normalize('NFD')
+  for(const other in kanaPaths){
+   if(other===base||kanaPaths[other].length!==kanaPaths[base].length)continue
+   if(distance(input,model(other+(mark||'')))<error*.88)return 'Xem lại hình chữ'
+  }
+  return ''
+ }
+ return {check,paths}
+})()

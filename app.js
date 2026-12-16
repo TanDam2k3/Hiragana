@@ -52,6 +52,7 @@ restart:'M3 4v6h6M4 9a8.5 8.5 0 1 1 0 7',
 muted:'M3 9h4l5-4v14l-5-4H3z M16 9l6 6m0-6-6 6',
 slow:'M12 2a10 10 0 1 0 0 20 10 10 0 1 0 0-20 M12 6v6l4 2',
 speaker:'M3 9h4l5-4v14l-5-4H3z M16 8q4 4 0 8 M19 5q7 7 0 14',
+lookup:'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0zM15 15l6 6',
 book:'M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
 cards:'M8 5h12v16H8z M5 17L2 4l12-2',
 chart:'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
@@ -241,9 +242,9 @@ function saveStudy(){
  records.write(storageKey,wordState)
 }
 loadDeck(records.get('activeDeck')==='words1')
-function switchDeck(useWords){
+function switchDeck(useWords,page=0){
  if(vocab!==useWords){loadDeck(useWords);filter=0}
- openMode(0)
+ openMode(page)
 }
 const resetBox=document.getElementById('reset-progress')
 let mode=0,filter=0,back=false,q=[],step=0,score=0,choice=null
@@ -491,14 +492,13 @@ function topicPicker(list){
  <dialog id="topic-menu" aria-label="Chọn chủ đề">
  <div class="topic-scroll">${topicNames.map((t,i)=>`<button aria-pressed="${t===topic}" onclick="chooseTopic(${i})">${topicLabel(i,counts[i])}<span class="topic-check">${t===topic?icon('yes'):''}</span></button>`).join('')}</div></dialog>`
 }
-function positionTopics(){
- const menu=document.querySelector('#topic-menu[open]')
+function positionTopics(menu=document.querySelector('#topic-menu[open]')){
  if(!menu)return
  const r=document.querySelector('#topic-trigger').getBoundingClientRect()
- const below=innerHeight-r.bottom-18
+ const below=nav.getBoundingClientRect().top-r.bottom-18
  const above=r.top-18
  const available=Math.max(above,below)
- const height=Math.min(8,Math.floor((available-12)/54))*54+12
+ const height=Math.max(1,Math.min(8,Math.floor((available-12)/54)))*54+12
  const top=below>=above?r.bottom+8:r.top-height-8
  menu.style.cssText=`left:${r.left}px;top:${top}px;width:${r.width}px;--menu-height:${height}px`
 }
@@ -523,8 +523,9 @@ function openTopics(){
   items[Math.max(0,Math.min(next,items.length-1))].focus()
  }
  document.documentElement.classList.add('choosing')
+ // Give the dialog its final bounds before the browser focuses its first option.
+ positionTopics(menu)
  menu.showModal()
- positionTopics()
  selected.focus({preventScroll:true})
  scroller.scrollTop=selected.offsetTop-(scroller.clientHeight-selected.offsetHeight)/2
 }
@@ -536,7 +537,7 @@ function chooseTopic(i){
  render()
  document.querySelector('#topic-trigger').focus({preventScroll:true})
 }
-window.addEventListener('resize',positionTopics)
+window.addEventListener('resize',()=>positionTopics())
 function kanaGrid(list){
  if(!list.length)return filter===1?'Bạn đã nhớ cả '+ids.length+' thẻ!':'Chạm ngôi sao trên thẻ để lưu chữ vào đây.'
  const sections=new Map()
@@ -549,12 +550,36 @@ function kanaGrid(list){
  }
  return [...sections].map(([deck,buttons])=>`${letters.cards===allCards?'<h3>'+deck.name+'</h3>':''}<div class="grid cols-${deck.columns||5}">${buttons.join('')}</div>`).join('')
 }
+function kanaOption(deck,i){
+ return `<button aria-pressed="${deck===letters}" onclick="chooseLetters(${i})">${deck.name}</button>`
+}
+function positionKanaGroups(){
+ const row=main.querySelector('.kana-options')
+ if(!row)return
+ const more=row.nextElementSibling
+ more.hidden=innerWidth>610&&row.scrollWidth<=row.parentElement.clientWidth
+ const active=row.querySelector('[aria-pressed=true]')
+ if(active)row.scrollLeft=active.matches(':nth-child(n+4)')?row.scrollWidth:0
+ function updateEdges(){
+  row.style.setProperty('--start',row.scrollLeft>1&&innerWidth>610?'18px':'0px')
+  const end=row.scrollWidth-row.clientWidth-row.scrollLeft<=1
+  row.style.setProperty('--end',end||innerWidth<=610?'0px':'22px')
+  more.classList.toggle('at-end',end)
+  more.setAttribute('aria-label',end?'Xem nhóm trước':'Xem nhóm tiếp theo')
+ }
+ more.onclick=()=>row.scrollTo({left:more.classList.contains('at-end')?0:row.scrollWidth,behavior:motionAllowed()?'smooth':'auto'})
+ row.onscroll=updateEdges
+ updateEdges()
+}
+function kanaGroups(){
+ return `<div class="kana-strip"><div class="kana-options" role="group" aria-label="Chọn nhóm chữ và âm">${kanaDecks.slice(0,6).map(kanaOption).join('')}</div><button hidden class="kana-more">${icon('right')}</button></div>`
+}
 function chart(){
  let list=ids.filter(i=>!filter||(filter===1?!s.known.includes(i):s.stars.includes(i)))
- return `<h2>${vocab?(group?'Từ vựng · '+wordGroups[group]:'Tra từ vựng'):letters.columns?letters.name:'Bảng chữ cái'}</h2><div class="filters">${['Tất cả','Cần ôn','Đã đánh dấu'].map((t,j)=>`<button class="${j===filter?'selected':''}" onclick="filter=${j};render()">${t}</button>`).join('')}</div>
+ return `${vocab?'<h2>'+(group?'Từ vựng · '+wordGroups[group]:'Tra từ vựng')+'</h2>':kanaGroups()}<div class="filters">${['Tất cả','Cần ôn','Đã đánh dấu'].map((t,j)=>`<button class="${j===filter?'selected':''}" onclick="filter=${j};render()">${t}</button>`).join('')}</div>
  ${vocab?`${group>1?'':topicPicker(list)}
  <div class="wordlist">${list.filter(i=>!topic||data[i][2]===topic).map(i=>`<button ${s.known.includes(i)?'disabled':''} onclick="select(${i})"><img loading="lazy" src="${pictures['w'+i]}" alt=""><span lang="ja">${data[i][0]}</span><small>${data[i][1]}</small><b>${s.stars.includes(i)?'★':''}${s.known.includes(i)?'✓':''}</b></button>`).join('')||'<p>Không có từ nào trong mục này.</p>'}</div>`:''}
- ${vocab?'':kanaGrid(list)}`
+ ${vocab?'':'<div class="kana-list">'+kanaGrid(list)+'</div>'}`
 }
 let options=[]
 function answer(i){
@@ -777,6 +802,7 @@ function fitLayout(){
   el.style.setProperty('font-size',size==='auto'?'':size,el.dataset.priority)
   delete el.dataset.fitted
  }
+ positionKanaGroups()
  const header=main.querySelector('header')
  if(!header)return
  const title=header.querySelector('h1'),tools=header.querySelector('.tools')
@@ -807,7 +833,9 @@ function render(){
  main.classList.toggle('vocab',vocab)
  main.dataset.page=writing?'writing':['study','chart','quiz'][mode]
  main.classList.toggle('listening',listening&&!writing)
- main.innerHTML=`<header>${brand()}<div class="tools">${mode===2?practicePicker():''}<button class="settings-trigger" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="settings" onclick="openSettings()">${icon('gear')}</button></div></header>`+[study,chart,quiz][mode]()
+ const kanaChart=mode===1&&!vocab
+ main.classList.toggle('kana-chart',kanaChart)
+ main.innerHTML=`<header>${brand()}<div class="tools">${kanaChart?kanaOption(kanaDecks[6],6):''}${mode===2?practicePicker():''}<button class="settings-trigger" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="settings" onclick="openSettings()">${icon('gear')}</button></div></header>`+[study,chart,quiz][mode]()
  if(mode===2&&step<q.length)records.put('activeQuiz',JSON.stringify({key:storageKey,q,step,score,choice,options,listening,fullQuiz}))
  else if(records.get('activeQuiz')!==null)records.put('activeQuiz',null)
  showSidebar()
@@ -819,11 +847,12 @@ function render(){
  const tabs=[
   ['Học chữ','cards','switchDeck(false)'],
   ['Từ vựng','book','switchDeck(true)'],
-  [vocab?'Tra từ':'Bảng chữ','chart','openMode(1)'],
+  ['Tra từ','lookup','switchDeck(true,1)'],
+  ['Bảng chữ','chart','switchDeck(false,1)'],
   ['Kiểm tra','quiz','openTestSetup()']
  ]
- const active=mode?mode+1:Number(vocab)
- nav.innerHTML=tabs.map(([label,key,action],i)=>`<button class="${active===i?'active':''}" onclick="${active===i&&i!==3?'':action}"><span>${icon(key)}</span>${label}</button>`).join('')
+ const active=mode===2?4:mode===1?(vocab?2:3):Number(vocab)
+ nav.innerHTML=tabs.map(([label,key,action],i)=>`<button class="${active===i?'active':''}" onclick="${active===i&&i!==4?'':action}"><span>${icon(key)}</span>${label}</button>`).join('')
 }
 restoreQuiz()
 restoreWriting()

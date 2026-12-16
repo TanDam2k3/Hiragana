@@ -181,21 +181,52 @@ function writingPad(){
   <div class="pen-title"><strong>${penWords()?romanize(text):penReading(item)}</strong>
   ${penCategory()===0?`<button class="pick-letter" onclick="openPenPicker()">Chọn chữ ${icon('chart')}</button>`:''}<small>${writeIndex+1} / ${penIds.length}</small></div>
   ${text.length>1?`<div class="pen-chars" role="group" aria-label="Vị trí chữ">${chars}</div>`:''}</section>
- <div class="paper"><div class="pad"><span class="trace" aria-hidden="true" lang="ja" hidden></span>
+ <div class="pen-work"><div class="paper"><div class="pad"><span class="trace" aria-hidden="true" lang="ja" hidden></span>
  <canvas width="1024" height="1024" aria-label="Ô tập viết, chữ thứ ${character+1}"></canvas></div></div>
+ <output id="pen-result" aria-live="polite"></output></div>
  <div class="pen-buttons">
   <button id="guide" aria-pressed="false" onclick="toggleGuide()"><svg viewBox="0 0 24 24"><path d="M9 18c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/></svg><span>Gợi ý</span></button>
   <button id="undo" onclick="undoInk()">Hoàn tác</button>
   <button id="erase" onclick="clearInk()">Xóa hết</button>
  </div>
  <div class="pen-next"><button onclick="advancePen(-1)">Quay lại</button>
+ <button id="grade" onclick="gradeWriting()">Chấm bài</button>
  <button class="primary" onclick="advancePen(1)">${character+1<text.length?'Chữ tiếp':writeIndex+1===penIds.length?'Về đầu':penCategory()===0?'Chữ tiếp':'Thẻ tiếp'} ${icon('right')}</button></div>`
+}
+function resetGrade(){
+ const result=main.querySelector('#pen-result')
+ result.textContent=''
+ result.removeAttribute('data-state')
+ for(const button of main.querySelectorAll('.pen-chars [data-state]'))button.removeAttribute('data-state')
+}
+function gradeWriting(){
+ const text=penData[penIds[writeIndex]][0]
+ const results=[...text].map((letter,i)=>handwriting.check(letter,ink[i]))
+ const wrong=results.findIndex((error,i)=>error&&ink[i]?.length)
+ const focus=wrong>=0?wrong:results.findIndex(Boolean)
+ if(focus>=0&&focus!==character)selectCharacter(focus)
+ const output=main.querySelector('#pen-result')
+ main.querySelectorAll('.pen-chars button').forEach((button,i)=>{
+  button.dataset.state=!ink[i]?.length?'empty':results[i]?'wrong':'right'
+ })
+ const count=results.filter(error=>!error).length
+ output.dataset.state=wrong>=0?'wrong':focus>=0?'empty':'right'
+ if(focus<0)output.textContent=text.length===1?'✓ Đúng rồi!':'✓ Đúng cả '+text.length+' chữ!'
+ else if(text.length===1)output.textContent=results[focus]
+ else output.textContent=wrong>=0?'Chữ '+(focus+1)+' · '+results[focus]:count+' / '+text.length+' đúng · Viết chữ '+(focus+1)
 }
 function toggleGuide(){
  guide=!guide
  const trace=main.querySelector('.trace')
  trace.textContent=guide?penData[penIds[writeIndex]][0][character]:''
  trace.hidden=!guide
+ // Show the same pen paths used for grading, including separated strokes.
+ if(guide){
+  const letter=trace.textContent
+  const scale='ゃゅょっ'.includes(letter)?'translate(23 25) scale(.7)':''
+  trace.innerHTML=letter+'<svg viewBox="0 0 109 109"><g transform="'+scale+'">'+
+   handwriting.paths(letter).map(d=>'<path d="'+d+'"/>').join('')+'</g></svg>'
+ }
  const button=main.querySelector('#guide')
  button.setAttribute('aria-pressed',guide)
  button.querySelector('span').textContent=guide?'Ẩn mẫu':'Gợi ý'
@@ -210,8 +241,8 @@ function advancePen(dir){
  ink=[]
  selectCharacter(dir>0?0:penData[penIds[writeIndex]][0].length-1)
 }
-function undoInk(){ink[character]?.pop();paintInk();saveWriting()}
-function clearInk(){ink[character]=[];paintInk();saveWriting()}
+function undoInk(){resetGrade();ink[character]?.pop();paintInk();saveWriting()}
+function clearInk(){resetGrade();ink[character]=[];paintInk();saveWriting()}
 function paintInk(){
  const canvas=main.querySelector('.pad canvas'),ctx=canvas.getContext('2d')
  const strokes=ink[character]||[]
@@ -243,6 +274,7 @@ function bindInk(){
  }
  canvas.onpointerdown=e=>{
   if(pointer!==null||e.button!==0)return
+  resetGrade()
   pointer=e.pointerId
   canvas.setPointerCapture(pointer)
   stroke=[]

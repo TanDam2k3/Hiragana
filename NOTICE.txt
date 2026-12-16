@@ -1,3 +1,5 @@
 Hình ghép và chỉnh sửa từ Twemoji © Twitter, Inc. và cộng tác viên, CC BY 4.0.
 https://github.com/jdecked/twemoji
 https://creativecommons.org/licenses/by/4.0/
+// KanjiVG © 2009/2010/2011 Ulrich Apel. https://kanjivg.tagaini.net/
+// Extracted stroke paths, CC BY-SA 3.0 https://creativecommons.org/licenses/by-sa/3.0/
