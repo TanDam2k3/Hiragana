@@ -553,30 +553,9 @@ function kanaGrid(list){
 function kanaOption(deck,i){
  return `<button aria-pressed="${deck===letters}" onclick="chooseLetters(${i})">${deck.name}</button>`
 }
-function positionKanaGroups(){
- const row=main.querySelector('.kana-options')
- if(!row)return
- const more=row.nextElementSibling
- more.hidden=innerWidth>610&&row.scrollWidth<=row.parentElement.clientWidth
- const active=row.querySelector('[aria-pressed=true]')
- if(active)row.scrollLeft=active.matches(':nth-child(n+4)')?row.scrollWidth:0
- function updateEdges(){
-  row.style.setProperty('--start',row.scrollLeft>1&&innerWidth>610?'18px':'0px')
-  const end=row.scrollWidth-row.clientWidth-row.scrollLeft<=1
-  row.style.setProperty('--end',end||innerWidth<=610?'0px':'22px')
-  more.classList.toggle('at-end',end)
-  more.setAttribute('aria-label',end?'Xem nhóm trước':'Xem nhóm tiếp theo')
- }
- more.onclick=()=>row.scrollTo({left:more.classList.contains('at-end')?0:row.scrollWidth,behavior:motionAllowed()?'smooth':'auto'})
- row.onscroll=updateEdges
- updateEdges()
-}
-function kanaGroups(){
- return `<div class="kana-strip"><div class="kana-options" role="group" aria-label="Chọn nhóm chữ và âm">${kanaDecks.slice(0,6).map(kanaOption).join('')}</div><button hidden class="kana-more">${icon('right')}</button></div>`
-}
 function chart(){
  let list=ids.filter(i=>!filter||(filter===1?!s.known.includes(i):s.stars.includes(i)))
- return `${vocab?'<h2>'+(group?'Từ vựng · '+wordGroups[group]:'Tra từ vựng')+'</h2>':kanaGroups()}<div class="filters">${['Tất cả','Cần ôn','Đã đánh dấu'].map((t,j)=>`<button class="${j===filter?'selected':''}" onclick="filter=${j};render()">${t}</button>`).join('')}</div>
+ return `${vocab?'<h2>'+(group?'Từ vựng · '+wordGroups[group]:'Tra từ vựng')+'</h2>':''}<div class="filters">${['Tất cả','Cần ôn','Đã đánh dấu'].map((t,j)=>`<button class="${j===filter?'selected':''}" onclick="filter=${j};render()">${t}</button>`).join('')}</div>
  ${vocab?`${group>1?'':topicPicker(list)}
  <div class="wordlist">${list.filter(i=>!topic||data[i][2]===topic).map(i=>`<button ${s.known.includes(i)?'disabled':''} onclick="select(${i})"><img loading="lazy" src="${pictures['w'+i]}" alt=""><span lang="ja">${data[i][0]}</span><small>${data[i][1]}</small><b>${s.stars.includes(i)?'★':''}${s.known.includes(i)?'✓':''}</b></button>`).join('')||'<p>Không có từ nào trong mục này.</p>'}</div>`:''}
  ${vocab?'':'<div class="kana-list">'+kanaGrid(list)+'</div>'}`
@@ -802,7 +781,6 @@ function fitLayout(){
   el.style.setProperty('font-size',size==='auto'?'':size,el.dataset.priority)
   delete el.dataset.fitted
  }
- positionKanaGroups()
  const header=main.querySelector('header')
  if(!header)return
  const title=header.querySelector('h1'),tools=header.querySelector('.tools')

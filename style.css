@@ -696,7 +696,7 @@ main:is([data-page=quiz],[data-page=writing]) header.compact .deck-trigger stron
 .no-motion *,.no-motion *::before,.no-motion *::after{animation:none!important;transition:none!important}
 @media(max-width:350px){.settings-content{padding-inline:10px}.settings-group button{font-size:14px;gap:7px;padding-inline:9px}}
 /* Keep settings reachable while browsing long lists. */
-main[data-page=chart] header{position:sticky;top:var(--top);z-index:2;background:linear-gradient(105deg,#fff9f4,#ffe6dd);margin-inline:calc(-1 * var(--gutter));padding-inline:var(--gutter)}
+main[data-page=chart] header{position:sticky;top:0;margin-top:calc(-1 * var(--top));padding-top:calc(var(--top) + clamp(6px,1.55vh,20px));z-index:2;background:linear-gradient(105deg,#fff9f4,#ffe6dd);margin-inline:calc(-1 * var(--gutter));padding-inline:var(--gutter)}
 main[data-page=chart] :is(.grid,.wordlist,.filters) button{scroll-margin-top:90px}
 @media(max-height:610px){
  #settings .row{padding-top:3px}
@@ -834,38 +834,12 @@ main[data-page=chart] :is(.grid,.wordlist,.filters) button{scroll-margin-top:90p
  #pen-result{font-size:12px}
 }
 
-/* Keep all six kana groups visible without a second title row. */
-.kana-chart header{padding-block:6px}
+/* The header dropdown selects the kana group. */
+main.kana-chart[data-page=chart] header{padding-block:calc(var(--top) + 4px) 4px}
 .kana-chart header .logo{width:36px;height:36px;border-radius:12px}
 .kana-chart h1{font-size:20px;gap:7px}
 .kana-chart .tools button[aria-pressed]{width:auto;padding-inline:12px;font-size:13px;font-weight:850}
-.kana-strip{display:flex;align-items:center}
-.kana-more[hidden]{display:none}
-.kana-more{flex:0 0 40px;color:#354477}
-.kana-more svg{width:30px;height:30px;padding:6px;background:#fff9;border-radius:50%;stroke-width:2.5}
-.kana-more.at-end svg{transform:rotate(180deg)}
-.kana-options{
- flex:1;min-width:0;display:flex;gap:6px;overflow-x:auto;overscroll-behavior-x:contain;scrollbar-width:none;
- --start:0px;--end:0px;
- mask-image:linear-gradient(to right,transparent,#000 var(--start),#000 calc(100% - var(--end)),transparent);
-}
-.kana-options::-webkit-scrollbar{display:none}
-.kana-options button{
- position:relative;isolation:isolate;flex:1 0 auto;white-space:nowrap;padding:0 13px;
- font-size:13px;font-weight:850;border-radius:18px;color:#444d70;
-}
-@media(max-width:610px){
- .kana-options{scroll-snap-type:x mandatory}
- .kana-options button{flex:0 0 calc((100% - 12px)/3);padding:0;font-size:clamp(12px,3.5vw,14px)}
- .kana-options button:nth-child(3n+1){scroll-snap-align:start}
-}
-.kana-options button::before{
- content:"";position:absolute;inset:5px 0;z-index:-1;border-radius:inherit;
- border:1px solid #ecdcd9;background:#ffffffc9;
-}
-.kana-chart .tools button[aria-pressed=true],.kana-options button[aria-pressed=true]::before{background:#354477;border-color:#354477;color:white}
-.kana-options button[aria-pressed=true]{color:white}
-.kana-options button:focus-visible{outline-offset:-3px}
+.kana-chart .tools button[aria-pressed=true]{background:#354477;border-color:#354477;color:white}
 .kana-chart .filters{background:none;padding:0;margin:3px 0 8px;border-radius:0;border-bottom:1px solid #ead9d8}
 .kana-chart .filters button{color:#68657e;position:relative}
 .kana-chart .filters .selected{background:none;box-shadow:none;color:#af304e}
