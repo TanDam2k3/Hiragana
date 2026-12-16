@@ -128,7 +128,7 @@ function makeStudio(ctx){
   const i=verbs.findIndex(v=>v[1]===c.face||conjugate6(v[1],v[3]).includes(c.face))
   const example=course5.grammar.find(g=>g.parts.includes(c.face))
   page('Tra từ',dictionary,()=>'<div class="hub-panel hub-face">'+picture(id)+jp(c.face)+'<small>'+c.detail+' · '+c.answer+'</small></div>'+audio(id)+
-   (example?note(jp(example.text)+' · '+example.vi)+listen(example.text):note('「'+jp(c.face)+'」はどういういみですか。<br>“'+jp(c.face)+'” có nghĩa là gì?'))+
+   ctx.seven.context(id)+(example?note(jp(example.text)+' · '+example.vi)+listen(example.text):'')+
    mainBtn('Thêm vào bộ từ',()=>mySets(id))+(i<0?'':wide('Chia động từ',()=>verbPage(i)))+
    '<h3>'+topic+'</h3>'+list(groups.words.filter(k=>k!==id&&words[+k.slice(1)][2]===topic).slice(0,4),k=>row('→',jp(get(k).face),get(k).answer,()=>wordPage(k))))
  }

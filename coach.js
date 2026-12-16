@@ -29,27 +29,39 @@ function makeCoach(ctx){
   if(tasks.length)return drill(tasks,home)
   ctx.review([])
  }
+ const seven=ctx.seven=makeSeven(ctx)
  const studio=makeStudio(ctx),playroom=makePlayroom(ctx)
  function plan(){
-  const goal=state().goal,scale=minutes()/5,items=[]
-  const queue=dueTasks(),errors=L.errors().filter(e=>e.open).sort((a,b)=>b.count-a.count)
-  for(const t of [...errors,...queue]){
-   if(!items.some(q=>q.id===t.id&&q.skill===t.skill)&&(!db.cards[t.id]?.practice?.[t.skill]||db.cards[t.id].practice[t.skill].next<=day()))items.push({skill:t.skill,id:t.id})
-   if(items.length>=scale)break
+  const goal=state().goal,scale=minutes()/5,items=[],now=day()
+  const queue=dueTasks(),errors=L.errors().filter(e=>e.open)
+  const last=Math.max(0,...Object.keys(db.days).filter(k=>db.days[k].total&&+k<now).map(Number))
+  const returning=last&&now-last>=7&&!db.days[now]?.total
+  const hard=t=>{
+   const p=db.cards[t.id]?.practice?.[t.skill]
+   return t.rank+(db.errors[t.skill+':'+t.id]?.open?10:0)+(p?.hints||0)+(p?.ms>7000?2:0)
   }
-  const range=[groups.hiragana,groups.kata,groups.dialog,groups.kanji,groups.dialog][goal]
-  const newIds=[...new Set([...range,...groups.words])].filter(id=>!db.cards[id]?.practice?.read?.step&&(!db.cards[id]?.level||db.cards[id].practice))
-  const fresh=(newIds.length?newIds:shuffle(range)).slice(0,scale+1)
+  queue.sort((a,b)=>(returning?-1:1)*(hard(b)-hard(a)))
+  for(const t of queue){
+   if(!items.some(q=>q.id===t.id))items.push({skill:t.skill,id:t.id})
+   if(items.length>=(returning?4:scale*3-1))break
+  }
+  const range=[seven.path(),groups.kata,groups.dialog,groups.kanji,groups.dialog][goal]
+  const blocked=new Set([...errors,...queue].map(t=>t.id))
+  const newIds=[...new Set([...range,...groups.words])].filter(id=>!db.cards[id]&&!blocked.has(id))
+  const fresh=newIds.slice(0,returning?1:errors.length>=4||queue.some(t=>hard(t)>5)?Math.min(2,scale):scale+1)
+  if(!fresh.length&&!items.length)items.push({id:range[0],skill:'read'})
   for(const id of fresh)items.push({id,skill:'self'})
   for(const id of fresh)items.push({id,skill:'read'})
-  const target=errors.find(e=>e.skill==='write')?.id||fresh.find(x=>/^[hkj]/.test(x))||groups.hiragana[day()%46]
-  items.push({id:target,skill:'write'})
+  const target=fresh.find(x=>/^[hkj]/.test(x))||groups.hiragana[now%46]
+  if(!returning&&!items.some(t=>t.skill==='write'||t.id===target&&db.cards[target]))items.push({id:target,skill:'write'})
   for(const id of fresh.slice(0,scale))items.push({id,skill:'listen'})
+  if(!returning&&fresh.length&&(goal>1||seven.current()>=7)){
   const g=course5.grammar.findIndex((_,i)=>!state().done['cg'+i]&&!state().done['g'+i])
   items.push({id:fresh[0],skill:'grammar',i:g<0?day()%36:g})
   if(scale>1)items.push({id:fresh[0],skill:'speak'})
   const order=goal===4?[9,8,11,10]:sixData.scenes.map((_,i)=>i)
   items.push({id:fresh[0],skill:'scene',i:order.find(i=>!state().done['branch'+i])??order[day()%order.length]})
+  }
   for(const id of shuffle(fresh).slice(0,Math.min(3,scale)))items.push({id,skill:'read'})
   return {day:day(),at:0,hit:0,items}
  }
@@ -85,11 +97,11 @@ function makeCoach(ctx){
   const s=state().run6,active=s?.day===day(),busy=active&&s.at<s.items.length
   const due=dueTasks(),weak=L.errors().filter(e=>e.open),next=busy?s.items[s.at]:null
   const title=next?({scene:'Giao tiếp',grammar:'Ngữ pháp'}[next.skill]||skillNames[next.skill])+' · '+(s.at+1)+'/'+s.items.length:
-   ['Hiragana','Katakana','Giao tiếp','Luyện N5','Đi làm'][state().goal]
+   [seven.stageTitle(),'Katakana','Giao tiếp','Luyện N5','Đi làm'][state().goal]
   return `<section class="coach-six"><div><small>BUỔI HỌC · ${minutes()} PHÚT</small><h3>${title}</h3></div>
   <span lang="ja">${['あ','ア','話','学','仕'][state().goal]}</span>
   ${mainBtn(busy?'Tiếp tục buổi học':active?'Học thêm một buổi':'Bắt đầu học hôm nay',start)}</section>`+
-  buttons(btn('Thời lượng · '+minutes()+' phút',preferencesPage),btn('Lộ trình',ctx.route))+
+  seven.preview()+buttons(btn('Thời lượng · '+minutes()+' phút',preferencesPage),btn('Lộ trình',ctx.route))+
   row('復',due.length+' mục đến hạn ôn',due[0]?skillNames[due[0].skill]+' · '+jp(get(due[0].id).face):'Ôn tự do',reviewDue)+
   row('筆',weak.length+' lỗi cần sửa',weak.length?'Xem lại theo kỹ năng':'Thử viết từ trí nhớ',weak.length?()=>notebook():studio.letters)+reportLink()
  }
@@ -120,5 +132,5 @@ function makeCoach(ctx){
  }
  const learnLinks=()=>row('筆','Xưởng luyện chữ','Từng nét · Liên tưởng · Tự viết',studio.letters)+row('辞','Từ điển cá nhân','Tra từ, chia động từ và tạo bộ thẻ',studio.dictionary)+row('文','Phòng ghép câu','Phân tích · Biến đổi · Dịch hai chiều',studio.sentences)
  const practiceLinks=()=>row('声','Phát âm cho người Việt','Khẩu hình, nhịp và cao độ',studio.pronounce)+row('会','Đóng vai theo tình huống','12 cuộc thoại · Chọn, gõ hoặc nói',studio.scenes)+row('遊','Trò chơi ôn tập','8 trò chơi từ bài đã học',playroom.menu)
- return {minutes,duration,hero,reviewDue,plan,start,run,report,reportLink,learnLinks,practiceLinks,...studio,playroom}
+ return {seven,minutes,duration,hero,reviewDue,plan,start,run,report,reportLink,learnLinks,practiceLinks,...studio,playroom}
 }

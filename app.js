@@ -496,6 +496,12 @@ function study(){
  <div class="stage">${cardFace(s.deck[s.pos],back)}</div>
  <div class="actions"><button onclick="move(1,false)">Ôn lại</button><button onclick="move(1,true)">Đã nhớ</button></div>`
 }
+// Keep the actual kana searchable while matching the two strokes on the writing pad.
+function studyKana(text){
+ if(!text.includes('り'))return text
+ const paths=handwriting.paths('り').map(d=>`<path d="${d}"/>`).join('')
+ return text.replaceAll('り',`<span class="study-ri"><span>り</span><svg aria-hidden="true" viewBox="0 0 109 109">${paths}</svg></span>`)
+}
 function cardFace(i,back){
  const [kana,rom,word,reading,...meaning]=data[i]
  const columns=origin.get(data[i])?.deck.columns
@@ -505,7 +511,7 @@ function cardFace(i,back){
  }).join(''):''
  return `<div class="wrap"><button class="card ${back?'illustrated':''}" onclick="flipCard()">
  ${back?picture(i):''}
- ${beats?back?`<span class="term" lang="ja">${kana}</span><strong class="reading">${rom}</strong><small>${meaning.join(' ')}</small><span class="beats" lang="ja">${beats}</span>`:wordFace(kana):vocab?wordFace(kana,back?rom:null,word):back?`<span class="pair"><span lang="ja">${kana}</span><strong class="answer">${rom}</strong></span><span class="example" lang="ja">${word}</span><small>${reading.replace(/-/g,' ')} · ${meaning.join(' ')}</small>${i===44?'<small>Trợ từ を đọc là “o”</small>':''}`:`<span class="glyph" lang="ja">${kana}</span>`}
+ ${beats?back?`<span class="term" lang="ja">${kana}</span><strong class="reading">${rom}</strong><small>${meaning.join(' ')}</small><span class="beats" lang="ja">${beats}</span>`:wordFace(kana):vocab?wordFace(kana,back?rom:null,word):back?`<span class="pair"><span lang="ja">${studyKana(kana)}</span><strong class="answer">${rom}</strong></span><span class="example" lang="ja">${studyKana(word)}</span><small>${reading.replace(/-/g,' ')} · ${meaning.join(' ')}</small>${i===44?'<small>Trợ từ を đọc là “o”</small>':''}`:`<span class="glyph" lang="ja">${studyKana(kana)}</span>`}
  ${back?(vocab?'':`<span class="memory">${kanaTip(i)}</span>`):`<span class="hint">${icon('flip')} Chạm để lật thẻ</span>${art}<span class="petals" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`}</button>
  <div class="row cardtop"><div class="cardtools">${back?`<button class="listen normal ${activeSound&&activeSound.playbackRate===1?'playing':''}" onclick="pronounce()" aria-label="Nghe lại">${icon('speaker')}<span>Nghe lại</span></button>
  <button class="listen slow ${activeSound&&activeSound.playbackRate<1?'playing':''}" onclick="pronounce(true)" aria-label="Nghe chậm">${icon('slow')}<span>Nghe chậm</span></button>`:''}<button onclick="star()" class="star ${s.stars.includes(i)?'on':''}" aria-label="Đánh dấu" aria-pressed="${s.stars.includes(i)}">${icon('star')}</button></div></div></div>`
@@ -580,7 +586,7 @@ function kanaGrid(list){
   if(!sections.has(deck))sections.set(deck,[])
   const column=!filter&&deck.cards===alphabet?({36:3,37:5,44:5,45:1}[index]||'auto'):'auto'
   const known=s.known.includes(i)
-  sections.get(deck).push(`<button ${known?'class="known"':''} onclick="select(${i})" style="grid-column:${column}"><span lang="ja">${data[i][0]}</span><small>${data[i][1]}</small>${s.stars.includes(i)?'<b>★</b>':''}</button>`)
+  sections.get(deck).push(`<button ${known?'class="known"':''} onclick="select(${i})" style="grid-column:${column}"><span lang="ja">${studyKana(data[i][0])}</span><small>${data[i][1]}</small>${s.stars.includes(i)?'<b>★</b>':''}</button>`)
  }
  return [...sections].map(([deck,buttons])=>`${letters.cards===allCards?'<h3>'+deck.name+'</h3>':''}<div class="grid cols-${deck.columns||5}">${buttons.join('')}</div>`).join('')
 }
@@ -644,7 +650,7 @@ function quiz(){
   options=shuffle([i,...shuffle([...candidates.values()]).slice(0,3)])
  }
  if(writing)return writingPad()
- const prompt=listening?listeningPanel():`<div class="panel question">${art}${vocab||origin.get(data[i])?.deck.columns===2?wordFace(data[i][0]):`<span class="glyph" lang="ja">${data[i][0]}</span>`}</div>`
+ const prompt=listening?listeningPanel():`<div class="panel question">${art}${vocab||origin.get(data[i])?.deck.columns===2?wordFace(data[i][0]):`<span class="glyph" lang="ja">${studyKana(data[i][0])}</span>`}</div>`
  const feedback=choice===i?'Chính xác!':'Đáp án đúng là '+data[i][1]
  return progress(listening?'Nghe và chọn':vocab?'Chọn nghĩa tiếng Việt':'Chọn cách đọc',step+1,q.length)+prompt+`
  <div class="choices">${options.map(j=>`<button class="${choice===null?'':j===i?'right':j===choice?'wrong':''}" onclick="answer(${j})">${listening?`<span lang="ja">${data[j][0]}</span>`:data[j][1]}</button>`).join('')}</div>

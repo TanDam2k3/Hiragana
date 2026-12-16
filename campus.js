@@ -7,19 +7,24 @@ const campus=(()=>{
  // Menu destinations use their own defaults. Only direct button handlers need the pressed element.
  const row=(symbol,title,hint,fn)=>btn(`<i>${symbol}</i><span><b>${title}</b><small>${hint}</small></span>${icon('right')}`,()=>fn(),'hub-row')
  const mainBtn=(text,fn)=>btn(text,fn,'hub-action')
+ const scroll7=new Map()
  const jp=s=>`<span lang="ja">${esc(s)}</span>`
  function clean(){
   dispose?.();dispose=null
+  academy.coach.seven.stop()
   stopSound();voice.reset()
   actions=[]
  }
  function page(title,up,content){
+  const heading=box.querySelector('h2').textContent
+  const menus=['Hôm nay','Học tập','Thực hành','Kiểm tra','Cá nhân','12 chặng học','Thư viện đọc','Tình huống']
+  if(menus.includes(heading))scroll7.set(heading,area.scrollTop)
   clean();parent=up
   box.querySelector('h2').textContent=title
   box.querySelector('.hub-back').hidden=!up
   area.innerHTML=content()
-  area.scrollTop=0
   academy.syncTabs(title)
+  area.scrollTop=scroll7.get(title)||0
   if(!box.open)box.showModal()
  }
  function backHub(){
@@ -66,7 +71,7 @@ const campus=(()=>{
    const total=groups.hiragana.slice(0,46).filter(id=>db.cards[id]?.level>0).length
    return `<div class="hub-summary"><b>🔥 ${L.streak()} ngày liên tiếp</b><span>${minutes} / ${academy.coach.minutes()} phút</span></div>
    <progress max="${academy.coach.minutes()*60}" value="${Math.min(log.seconds,academy.coach.minutes()*60)}" aria-label="Thời gian học hôm nay"></progress>
-   ${academy.coach.hero()}<details class="more-six"><summary>Lộ trình và học tự do</summary><div class="hub-hero"><div><small>${done?'Hoàn thành lộ trình':`BÀI ${n+1} / ${L.plan.length}`}</small><h3>${preview}</h3><div lang="ja">${chars}</div></div>
+   ${academy.coach.hero()}${academy.coach.seven.links(0)}<details class="more-six"><summary>Lộ trình và học tự do</summary><div class="hub-hero"><div><small>${done?'Hoàn thành lộ trình':`BÀI ${n+1} / ${L.plan.length}`}</small><h3>${preview}</h3><div lang="ja">${chars}</div></div>
     ${btn(done?'Ôn lại':db.sessions[n]?'Tiếp tục bài':'Vào học ngay',()=>done?review(groups.hiragana):lesson(n),'hero-start')}
     ${btn('Lộ trình',route,'hero-route')}</div>
    ${academy.today()}
@@ -313,18 +318,19 @@ const campus=(()=>{
    }
    const title=session?session.title:skillNames[skill]+' · '+(state.at+1)+' / '+state.items.length
    let locked=false
+   const began=performance.now()
    function mark(ok,wrong='',hint=false){
     if(locked)return
     locked=true
     if(!ok)state.wrong.push(task)
-    L.record(id,skill,ok,wrong,null,hint)
+    L.record(id,skill,ok,wrong,null,hint,performance.now()-began)
     state.at++
     if(session)session.answer(ok,hint)
     if(state.at===state.items.length)commitResult();else persist()
     stopSound()
     cue(ok?'correct':'wrong')
     const feedback=area.querySelector('.hub-feedback')
-    feedback.innerHTML=`<p class="${ok?'hub-good':'hub-bad'}">${ok?'Đúng rồi!':'Ôn lại'} · ${jp(c.face)} — ${esc(c.answer)}</p>${mainBtn(state.at===state.items.length?(session?'Tiếp tục':'Xem kết quả'):'Tiếp theo',session?session.next:run)}`
+    feedback.innerHTML=`<p class="${ok?'hub-good':'hub-bad'}">${ok?'Đúng rồi!':'Ôn lại'} · ${jp(c.face)} — ${esc(c.answer)}</p>${ok?"":academy.coach.seven.explain(id,skill,wrong)}${mainBtn(state.at===state.items.length?(session?'Tiếp tục':'Xem kết quả'):'Tiếp theo',session?session.next:run)}`
     area.scrollTop=area.scrollHeight
    }
    if(skill==='self'){

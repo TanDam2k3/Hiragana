@@ -108,11 +108,11 @@ const learning=(()=>{
  const map=x=>x&&typeof x==='object'&&!Array.isArray(x)
  const validators={
   cards:(id,c)=>catalog.has(id)&&count(c?.level)&&c.level<=5&&count(c.due)&&(!Object.hasOwn(c,'practice')||map(c.practice)&&Object.entries(c.practice).every(([s,p])=>
-   Object.hasOwn(skillNames,s)&&
+   Object.hasOwn(skillNames,s)&&(p?.ms===undefined||count(p.ms))&&
    (s!=='write'||/^[hwkj]/.test(id))&&(s!=='talk'||id.startsWith('c'))&&
    (s!=='pair'||id.startsWith('h')&&contrasts.some(([v])=>[...v].includes(catalog.get(id).face)))&&['next','last','start','step','hits','tries','miss','hints'].every(f=>count(p?.[f]))&&p.hits<=p.tries&&p.step<=5)),
   errors:(key,e)=>catalog.has(e?.id)&&Object.hasOwn(skillNames,e.skill)&&key===e.skill+':'+e.id&&
-   count(e.count)&&count(e.when)&&typeof e.open==='boolean'&&typeof e.wrong==='string'&&
+   (e.recall===undefined||count(e.recall))&&count(e.count)&&count(e.when)&&typeof e.open==='boolean'&&typeof e.wrong==='string'&&
    (e.skill!=='pair'||catalog.get(e.id).group==='hiragana'&&contrasts.some(([letters])=>letters.includes(catalog.get(e.id).face)))&&
    (e.skill!=='talk'||catalog.get(e.id).group==='dialog')&&
    (e.skill!=='write'||['hiragana','words','kata','kanji'].includes(catalog.get(e.id).group)),
@@ -202,12 +202,13 @@ const learning=(()=>{
  window.addEventListener('pagehide',tick)
  document.addEventListener('visibilitychange',()=>{if(document.hidden){tick();active=0}})
  // An answer can be graded objectively or self-rated after revealing a card.
- function record(id,skill,ok,wrong='',rating=null,hint=false){
+ function record(id,skill,ok,wrong='',rating=null,hint=false,elapsed=0){
   if(!catalog.has(id))return
   refresh()
   const card=db.cards[id]??={level:0,due:day()}
   const now=day(),skills=card.practice??={}
   const p=skills[skill]??={step:0,next:now,start:now,last:0,hits:0,tries:0,miss:0,hints:0}
+  if(elapsed>0&&elapsed<90000)p.ms=Math.round(((p.ms||elapsed)+elapsed)/2)
   p.tries++
   if(ok)p.hits++
   if(hint)p.hints++
@@ -227,8 +228,12 @@ const learning=(()=>{
   const token=skill+':'+id
   if(!ok){
    const err=db.errors[token]??={id,skill,count:0}
-   err.count++;err.open=true;err.when=Date.now();err.wrong=wrong
-  }else if(!hint&&db.errors[token])db.errors[token].open=false
+   delete err.recall;err.count++;err.open=true;err.when=Date.now();err.wrong=wrong
+  }else if(!hint&&db.errors[token]?.open){
+   const e=db.errors[token]
+   if(Number.isSafeInteger(e.recall)&&e.recall<now)e.open=false
+   else e.recall=now
+  }
   const log=today()
   if(ok&&!hint)log.correct=(log.correct||0)+1
   if(p.tries===1)log.newSkills=(log.newSkills||0)+1
