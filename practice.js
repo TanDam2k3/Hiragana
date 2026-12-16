@@ -149,6 +149,12 @@ function saveWriting(){
  const raw=JSON.stringify(draft)
  records.put('activeWriting',raw.length<=250000?raw:JSON.stringify({...draft,ink:[],graded:false}))
 }
+function validInk(d,count){
+ const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)
+ const valid=a=>a===null||Array.isArray(a)&&a.every(line=>Array.isArray(line)&&line.length&&line.every(point))
+ return Number.isInteger(d.character)&&d.character>=0&&d.character<count&&
+    Array.isArray(d.ink)&&d.ink.length<=count&&d.ink.every(valid)
+}
 function restoreWriting(){
  const raw=records.get('activeWriting')
  if(!raw||raw.length>250000)return
@@ -166,10 +172,7 @@ function restoreWriting(){
     d.order.includes(d.id)&&d.order.every(id=>pool.has(id)))penIds=d.order
  else if(!penFull)penIds=[d.id,...shuffle(penIds.filter(id=>id!==d.id)).slice(0,countIds-1)]
  const count=penData[d.id][0].length
- const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)
- const valid=a=>a===null||Array.isArray(a)&&a.every(line=>Array.isArray(line)&&line.length&&line.every(point))
- if(!Number.isInteger(d.character)||d.character<0||d.character>=count||
-    !Array.isArray(d.ink)||d.ink.length>count||!d.ink.every(valid))return
+ if(!validInk(d,count))return
  if(mode!==2){mode=2;q=shuffle(s.deck.length?s.deck:ids).slice(0,10)}
  writing=true;writeIndex=penIds.indexOf(d.id);character=d.character;ink=d.ink
  if(d.helped===true)hintedDraft.add(ink)

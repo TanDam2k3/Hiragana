@@ -23,7 +23,12 @@ function makeCoach(ctx){
   }
   return tasks.sort((a,b)=>b.rank-a.rank)
  }
- const reviewDue=()=>drill(dueTasks().slice(0,15),home)
+ function reviewDue(){
+  L.refresh()
+  const tasks=dueTasks().slice(0,15)
+  if(tasks.length)return drill(tasks,home)
+  ctx.review([])
+ }
  const studio=makeStudio(ctx),playroom=makePlayroom(ctx)
  function plan(){
   const goal=state().goal,scale=minutes()/5,items=[]

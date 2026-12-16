@@ -8,22 +8,40 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
  const text=x=>typeof x==='string'&&x.length<500
  const safeProfile=p=>Array.isArray(p)&&p.length===6&&/^[ぁ-んァ-ヶー・]{1,24}$/.test(p[0])&&natural(p[1])&&p[1]>=1&&p[1]<=100&&profile.every((list,i)=>natural(p[i+2])&&p[i+2]<list.length-1)
  const safeExam=e=>['daily','placement','n5'].includes(e?.kind)&&text(e.label)&&natural(e.until)&&
-  Array.isArray(e.questions)&&e.questions.length>0&&e.questions.length<=55&&natural(e.at)&&e.at<=e.questions.length&&
-  Array.isArray(e.answers)&&e.answers.length===e.at&&e.answers.every(a=>a===null||text(a))&&
-  e.questions.every(q=>text(q?.prompt)&&text(q.correct)&&text(q.section)&&text(q.explain)&&
-   natural(q.minutes)&&q.minutes<=40&&natural(q.part)&&(!q.id||!!get(q.id))&&(!q.audio||text(q.audio))&&
-   Array.isArray(q.options)&&q.options.length>=2&&q.options.length<=4&&q.options.every(text)&&q.options.includes(q.correct))
+  Array.isArray(e.questions)&&e.questions.length===({daily:5,placement:12,n5:55})[e.kind]&&natural(e.at)&&e.at<=e.questions.length&&
+  Array.isArray(e.answers)&&e.answers.length===e.at&&e.answers.every((a,i)=>a===null||text(a)&&Array.isArray(e.questions[i]?.options)&&e.questions[i].options.includes(a))&&
+  e.questions.every((q,i)=>text(q?.prompt)&&text(q.correct)&&text(q.section)&&text(q.explain)&&
+   q.part===(e.kind==='n5'?Math.floor(i/20):0)&&q.minutes===(e.kind==='n5'?[20,40,30][q.part]:0)&&
+   (q.id==null||typeof q.id==='string'&&!!get(q.id))&&(q.audio==null||text(q.audio)&&q.audio===get(q.id)?.audio)&&
+   Array.isArray(q.options)&&q.options.length>=2&&q.options.length<=4&&q.options.every(x=>text(x)&&x.trim())&&new Set(q.options).size===q.options.length&&q.options.includes(q.correct))
  const valid=x=>x?.v===1&&validCoach(x)&&Number.isInteger(x.goal)&&!!goals[x.goal]&&['done','mistakes','saved','days'].every(k=>map(x[k]))&&
   Object.values(x.mistakes).every(natural)&&Object.values(x.days).every(day=>natural(day?.count)&&natural(day.hits))&&
-  Object.keys(x.saved).every(k=>/^\d+-\d+$/.test(k))&&(!x.profile||safeProfile(x.profile))&&(!x.exam||safeExam(x.exam))&&
+  Object.keys(x.saved).every(k=>{
+   const [i,j]=k.split('-')
+   return /^\d+-\d+$/.test(k)&&!!stories[i]?.tokens[j]?.[1]&&x.saved[k]===true
+  })&&(!x.profile||safeProfile(x.profile))&&(!x.exam||safeExam(x.exam))&&
   Array.isArray(x.history)&&x.history.every(h=>text(h?.label)&&natural(h.score)&&natural(h.size))
  let state=records.read('academy5',valid,()=>null)||{v:1,goal:0,done:{},mistakes:{},saved:{},days:{},history:[],romaji:'auto'}
- const save=()=>records.write('academy5',state)
- window.addEventListener('storage',e=>{
-  if(e.key!=='academy5')return
-  const latest=records.parse(records.get('academy5'))
-  if(valid(latest)){state=latest;theme()}
- })
+ let lastSaved=records.get('academy5')
+ function save(){
+  records.write('academy5',state)
+  lastSaved=records.get('academy5')
+ }
+ // A background WebView can miss storage events even when the new value is readable.
+ function refreshAcademy(){
+  const raw=records.get('academy5')
+  if(raw===lastSaved)return
+  lastSaved=raw
+  const latest=records.parse(raw)
+  if(valid(latest)){
+   const changed=JSON.stringify(latest.exam)!==JSON.stringify(state.exam)
+   if(!changed&&state.exam)latest.exam=state.exam
+   state=latest;theme()
+   if(changed&&box.open&&area.querySelector('#countdown'))tests()
+  }
+ }
+ window.addEventListener('storage',e=>{if(e.key==='academy5')refreshAcademy()})
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAcademy()})
  const status='<small class="hub-status" role="status"></small>'
  const note=s=>`<p class="hub-note">${s}</p>`
  const buttons=(...list)=>'<div class="hub-buttons">'+list.join('')+'</div>'
@@ -48,7 +66,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   document.documentElement.classList.toggle('large-text',!!state.large)
  }
  theme()
- const coach=makeCoach({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route,drill,play,audio,cleanup,
+ const coach=makeCoach({area,box,L,review,btn,row,mainBtn,jp,esc,page,home,lesson,route,drill,play,audio,cleanup,
   state:()=>state,save,saveDay,listen:text=>listen(text),buttons,note,wide,status,feedback,show,speakClip,learn,practiceMenu,personal,grammarPage,preferencesPage,notebook})
  const tabNames=['Hôm nay','Học tập','Thực hành','Kiểm tra','Cá nhân']
  const tabActions=[home,learn,practiceMenu,tests,personal]
@@ -136,7 +154,10 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   }
   a.onended=()=>end(false);a.onerror=()=>end(true);a.play().catch(()=>end(true))
  }
- const listen=text=>buttons(btn('Nghe mẫu',()=>speakClip(text)),btn('Nghe chậm',()=>speakClip(text,true)))+status
+ const listen=text=>{
+  const hear=slow=>{if(!soundEnabled)toggleSound();speakClip(text,slow)}
+  return buttons(btn(soundEnabled?'Nghe mẫu':'Bật âm thanh và nghe',()=>hear(false)),btn(soundEnabled?'Nghe chậm':'Bật và nghe chậm',()=>hear(true)))+status
+ }
  function catalog(practical){
   const list=practical?topics:grammar
   page(practical?'Tiếng Nhật hằng ngày':'Ngữ pháp N5',learn,()=>list.map((x,i)=>row(state.done[(practical?'t':'g')+i]?'✓':i+1,x.title,practical?x.items.length+' ví dụ':x.text,()=>practical?topicPage(i):grammarPage(i))).join(''))
@@ -399,6 +420,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
  }
 
  function tests(){
+  refreshAcademy()
   page('Kiểm tra',home,()=> (state.exam?mainBtn('Tiếp tục · '+esc(state.exam.label),()=>runExam(state.exam)):'')+
    row('初','Kiểm tra đầu vào','12 câu · Gợi ý điểm bắt đầu',()=>exam('placement'))+
    row('N5','Thi thử N5','3 phần có đồng hồ · 90 phút',()=>exam('n5'))+
@@ -441,6 +463,8 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
  function runExam(e){
   const qs=e.questions
   const result=()=>{
+   refreshAcademy()
+   if(state.exam!==e)return tests()
    const wrong=qs.filter((q,j)=>q.correct!==e.answers[j])
    const score=qs.length-wrong.length
    const label=e.label
@@ -456,6 +480,8 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
     wrong.map(q=>'<div class="hub-panel">'+esc(q.prompt)+'<br><b>'+esc(q.correct)+'</b><p>'+esc(q.explain)+'</p></div>').join('')+wide('Về Hôm nay',home))
   }
   function step(){
+   refreshAcademy()
+   if(state.exam!==e)return tests()
    while(qs[e.at]?.minutes&&Date.now()>=e.until){
     const part=qs[e.at].part
     while(qs[e.at]?.part===part)e.answers[e.at++]=null
@@ -466,11 +492,17 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    const q=qs[e.at]
    let locked=false
    function answer(value){
+    refreshAcademy()
+    if(state.exam!==e)return tests()
     if(locked)return
     locked=true
     if(!q.minutes||Date.now()<e.until){
      recordQuestion(q,q.correct===value,value)
-     e.answers[e.at++]=value;save()
+     e.answers[e.at++]=value
+     // Finishing early starts a full new section. Timeouts instead advance from the old deadline.
+     const next=qs[e.at]
+     if(next&&next.part!==q.part)e.until=Date.now()+next.minutes*60000
+     save()
     }
     step()
    }
@@ -478,6 +510,8 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    <h3>${esc(q.prompt)}</h3>${q.audio?listen(q.audio):''}<div class="hub-choices">${q.options.map(x=>btn(esc(x),()=>answer(x))).join('')}</div>${wide('Nộp bài sớm',()=>{if(confirm('Nộp ngay? Câu chưa làm sẽ tính sai.'))result()})}`)
    if(q.minutes){
     function tick(){
+     refreshAcademy()
+     if(state.exam!==e)return
      const t=Math.ceil((e.until-Date.now())/1000)
      if(t<=0){step();return}
      area.querySelector('#countdown').textContent=Math.floor(t/60)+':'+String(t%60).padStart(2,'0')
@@ -516,10 +550,11 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   const [h,m]=time.split(':').map(Number)
   start.setHours(h,m,0,0)
   if(start<Date.now())start.setDate(start.getDate()+1)
-  if(android){location.href='hiragana://calendar?start='+start.getTime();return}
+  const minutes=coach.minutes()
+  if(android){location.href='hiragana://calendar?start='+start.getTime()+'&minutes='+minutes;return}
   const stamp=d=>d.toISOString().replace(/[-:]/g,'').slice(0,15)+'Z'
   const local=new Date(+start-start.getTimezoneOffset()*60000)
-  download('Hiragana.ics','text/calendar',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Hiragana//VN//VI','BEGIN:VEVENT','UID:study-'+time.replace(':','')+'@hiragana.local','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(local).slice(0,-1),'DURATION:PT15M','RRULE:FREQ=DAILY','SUMMARY:Học tiếng Nhật 15 phút','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Đến giờ học Hiragana','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n'))
+  download('Hiragana.ics','text/calendar',['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Hiragana//VN//VI','BEGIN:VEVENT','UID:study-'+time.replace(':','')+'@hiragana.local','DTSTAMP:'+stamp(new Date()),'DTSTART:'+stamp(local).slice(0,-1),'DURATION:PT'+minutes+'M','RRULE:FREQ=DAILY','SUMMARY:Học tiếng Nhật '+minutes+' phút','BEGIN:VALARM','TRIGGER:PT0M','ACTION:DISPLAY','DESCRIPTION:Đến giờ học Hiragana','END:VALARM','END:VEVENT','END:VCALENDAR',''].join('\r\n'))
  }
  function download(name,type,text){
   const link=document.createElement('a')
@@ -539,8 +574,27 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   const data=obj.data
   for(const k of keys)if(data[k]!==null&&typeof data[k]!=='string')throw Error()
   if(!L.valid(records.parse(data.study4)))throw Error()
-  for(const k of ['activeQuiz','activeWriting','practiceDay']){
-   if(data[k]!==null&&!map(records.parse(data[k])))throw Error()
+  const unique=(a,check)=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(check)
+  const deckSize=key=>key==='words1'?words.length:kanaDecks.find(d=>d.key===key)?.cards.length
+  if(data.practiceDay!==null){
+   const d=records.parse(data.practiceDay)
+   if(typeof d?.date!=='string'||!unique(d.cards,id=>dailyIds.has(id)))throw Error()
+  }
+  if(data.activeQuiz!==null){
+   const q=records.parse(data.activeQuiz),size=deckSize(q?.key)
+   const allowed=id=>natural(id)&&id<size
+   if(!size||!unique(q.q,allowed)||!natural(q.step)||q.step>=q.q.length||
+      !unique(q.options,allowed)||q.options.length!==4||!q.options.includes(q.q[q.step])||
+      (q.choice!==null&&!q.options.includes(q.choice))||!natural(q.score)||q.score>q.step+Number(q.choice===q.q[q.step]))throw Error()
+  }
+  if(data.activeWriting!==null){
+   const w=records.parse(data.activeWriting)
+   if(!deckSize(w?.key)||!natural(w.id)||!natural(w.source)||data.activeWriting.length>250000)throw Error()
+   const kana=kanaDecks[w.source]?.cards
+   const pool=kana?kana.map((_,i)=>i):groupIds[w.source-kanaDecks.length]
+   if(!pool?.includes(w.id)||!unique(w.order,id=>pool.includes(id))||!w.order.includes(w.id)||
+      w.order.length!==(w.penFull===false?Math.min(10,pool.length):pool.length)||
+      !validInk(w,(kana||words)[w.id][0].length))throw Error()
   }
   if(data.academy5){
    const a=records.parse(data.academy5)
@@ -549,7 +603,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   for(const deck of [...kanaDecks,{key:'words1',cards:words}]){
    if(!data[deck.key])continue
    const s=JSON.parse(data[deck.key]),size=deck.cards.length
-   if(![s.known,s.deck,s.stars].every(a=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(i=>Number.isInteger(i)&&i>=0&&i<size))||new Set([...s.known,...s.deck]).size!==size)throw Error()
+   if(!natural(s.pos)||s.pos>=Math.max(1,s.deck.length)||s.known.length+s.deck.length!==size||![s.known,s.deck,s.stars].every(a=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(i=>Number.isInteger(i)&&i>=0&&i<size))||new Set([...s.known,...s.deck]).size!==size)throw Error()
   }
   return data
  }
