@@ -18,6 +18,7 @@ const campus=(()=>{
   box.querySelector('.hub-back').hidden=!up
   area.innerHTML=content()
   area.scrollTop=0
+  academy.syncTabs(title)
   if(!box.open)box.showModal()
  }
  function backHub(){
@@ -31,13 +32,13 @@ const campus=(()=>{
   const pressed=e.target.closest('[data-act]')
   if(pressed&&!pressed.disabled)actions[+pressed.dataset.act]?.(pressed)
  }
- function play(id,slow=false){
+ function play(id,slow=false,done){
   const c=get(id)
   if(!soundEnabled){area.querySelector('.hub-status').textContent='Âm thanh đang tắt. Bật trong Cài đặt để nghe.';return}
   voice.stop()
   stopSound()
   const k=c.audio
-  const clip=courseSounds[k]||syllableAudio[k]||numberSounds[k]||pronunciations[k]
+  const clip=courseSounds[k]||syllableAudio[k]||numberSounds[k]||pronunciations[k]||academySounds[k]
   const a=new Audio('data:audio/mpeg;base64,'+clip)
   activeSound=a
   a.playbackRate=slow ? .7 : 1
@@ -46,6 +47,7 @@ const campus=(()=>{
    stopSound()
    const status=area.querySelector('.hub-status')
    if(status)status.textContent=failed?'Không phát được âm thanh. Thử lại.':''
+   done?.(failed)
   }
   a.onended=()=>finish(false)
   a.onerror=()=>finish(true)
@@ -61,11 +63,12 @@ const campus=(()=>{
    const preview=done?'Ôn tổng hợp':L.plan[n].title
    const chars=done?'おめでとう':L.plan[n].items.slice(0,5).map(id=>get(id).face).join('  ')
    const total=groups.hiragana.slice(0,46).filter(id=>db.cards[id]?.level>0).length
-   return `<div class="hub-summary"><b>🔥 ${L.streak()} ngày liên tiếp</b><span>${minutes} / 10 phút</span></div>
-   <progress max="600" value="${Math.min(log.seconds,600)}" aria-label="Thời gian học hôm nay"></progress>
-   <div class="hub-hero"><div><small>${done?'Hoàn thành 30 bài':`BÀI ${n+1} / 30`}</small><h3>${preview}</h3><div lang="ja">${chars}</div></div>
+   return `<div class="hub-summary"><b>🔥 ${L.streak()} ngày liên tiếp</b><span>${minutes} / 15 phút</span></div>
+   <progress max="900" value="${Math.min(log.seconds,900)}" aria-label="Thời gian học hôm nay"></progress>
+   <div class="hub-hero"><div><small>${done?'Hoàn thành lộ trình':`BÀI ${n+1} / ${L.plan.length}`}</small><h3>${preview}</h3><div lang="ja">${chars}</div></div>
     ${btn(done?'Ôn lại':db.sessions[n]?'Tiếp tục bài':'Vào học ngay',()=>done?review(groups.hiragana):lesson(n),'hero-start')}
     ${btn('Lộ trình',route,'hero-route')}</div>
+   ${academy.today()}
    <div class="hub-summary"><b>Hiragana cơ bản</b><span>${total} / 46 chữ nhớ được</span></div>
    <progress max="46" value="${total}"></progress>
    <div class="hub-tiles">
@@ -77,33 +80,33 @@ const campus=(()=>{
    ${weak?row('!', 'Ôn ngay · '+jp(get(weak.id).face),skillNames[weak.skill]+' · Đã sai '+weak.count+' lần',()=>drill([weak],home)):''}
    ${row('↗','Tiến bộ của bạn',log.total+' lượt luyện hôm nay',stats)}
    ${row('ぬ','Chữ dễ nhầm','So sánh nét và nghe từng chữ',pairs)}
-   ${row('話','Hội thoại & phát âm','8 chủ đề · Thu và nghe lại giọng',talks)}
+   ${row('話','Hội thoại & phát âm','Giao tiếp cơ bản · Tự giới thiệu · Đóng vai',talks)}
    ${row('ア','Katakana','46 chữ cơ bản · 58 âm mở rộng',()=>library('kata'))}
-   ${row('山','Kanji đầu tiên','40 chữ qua từ quen thuộc',()=>library('kanji'))}
+   ${row('山','Kanji đầu tiên','100 chữ qua từ quen thuộc',()=>library('kanji'))}
    ${row('あ','Học thẻ tự do','Chữ, từ vựng và bài kiểm tra',()=>box.close())}
    <label class="hub-pref"><input type="checkbox" ${records.get('openToday')!=='off'?'checked':''}>Mở Hôm nay khi vào app</label>`
   })
   area.querySelector('input').onchange=e=>records.put('openToday',e.target.checked?'on':'off')
  }
- const todaySet=()=>[...new Set([...L.errors().filter(e=>e.open&&e.skill==='listen').map(e=>e.id),...L.plan[Math.min(29,L.pending())].items])].slice(0,5)
+ const todaySet=()=>[...new Set([...L.errors().filter(e=>e.open&&e.skill==='listen').map(e=>e.id),...L.plan[Math.min(L.plan.length-1,L.pending())].items])].slice(0,5)
  const writingSet=()=>[...new Set([...L.errors().filter(e=>e.open&&e.skill==='write').map(e=>e.id),...todaySet().filter(id=>['hiragana','words'].includes(get(id).group)),...groups.hiragana.slice(0,5)])].slice(0,5)
  function route(){
-  page('Lộ trình 30 bài',home,()=>`<p>Mỗi ngày thử một bài. Đúng ít nhất 80% để qua bài. Nếu chưa đạt, chỉ cần luyện lại phần sai. Bạn có thể chọn bài khác bất cứ lúc nào.</p>`+
-   L.plan.map((l,i)=>row(db.passed[i]?'✓':i+1,l.title,db.passed[i]?'Đã qua':db.sessions[i]?'Đang học':l.items.length+' thẻ',()=>lesson(i))).join(''))
+  page('Lộ trình '+L.plan.length+' bài',home,()=>`<p>Mỗi ngày thử một bài. Đúng ít nhất 80% để qua bài. Nếu chưa đạt, chỉ cần luyện lại phần sai. Bạn có thể chọn bài khác bất cứ lúc nào.</p>`+
+   academy.chapters())
  }
  function lesson(n){
   const l=L.plan[n]
   page('Bài '+(n+1)+' · '+l.title,route,()=>{
    const start=()=>drill(l.items.map((id,i)=>({id,skill:i%2&&soundEnabled?'listen':'read'})),()=>lesson(n),n)
    const theory=[1,2,2,2,2,2,2,2,2,2,4,4,5,5,5,6,7,10,10,11][n]??9
-   return `<p>${l.tip}</p><div class="hub-buttons">${btn('Xem lý thuyết',()=>{openTheory();showChapter(theory)})}${btn('Nghe & nhắc lại',()=>speak(l.items,0,()=>lesson(n)))}</div>
+   return `<p>${l.tip}</p><div class="hub-buttons">${n>=130?btn('Mở bảng chữ',()=>library(n<141?'kata':'kanji')):btn('Xem lý thuyết',()=>{openTheory();showChapter(theory)})}${btn('Nghe & nhắc lại',()=>speak(l.items,0,()=>lesson(n)))}</div>
    <small class="hub-status" role="status"></small>
-   ${l.items.map(id=>{const c=get(id);return row(jp(c.face),c.answer,c.detail||'Chạm để nghe',()=>play(id))}).join('')}
+   ${l.items.map(id=>{const c=get(id);return row(jp(c.face),c.answer,academy.detail(id)||'Chạm để nghe',()=>play(id))}).join('')}
    ${mainBtn(db.sessions[n]?'Tiếp tục luyện':'Kiểm tra bài này',start)}
-   ${n<17?btn('Viết từng chữ',()=>drill(l.items.map(id=>({id,skill:'write'})),()=>lesson(n)),'hub-wide'):''}
+   ${(n<17||n>=20&&n<130)?btn('Viết từng chữ',()=>drill(l.items.map(id=>({id,skill:'write'})),()=>lesson(n)),'hub-wide'):''}
    ${n>=17&&n<=19?btn('Mở Số & tuổi',openNumbers,'hub-wide'):''}
    ${n>=20&&n<28?btn('Hội thoại · '+conversations[n-20][0],()=>conversation(n-20,0),'hub-wide'):''}
-   ${n>=28?btn(n===28?'Làm quen Katakana':'Làm quen Kanji',()=>library(n===28?'kata':'kanji'),'hub-wide'):''}`
+   ${n>=28&&n<30?btn(n===28?'Làm quen Katakana':'Làm quen Kanji',()=>library(n===28?'kata':'kanji'),'hub-wide'):''}`
   })
  }
  function stats(){
@@ -141,7 +144,7 @@ const campus=(()=>{
    page('Ôn tập · '+list.length+' thẻ',home,()=>`<p>Tự đọc hoặc đoán nghĩa trước khi xem đáp án.</p>
     <div class="hub-panel hub-face">${jp(c.face)}</div>${audio(id)}
     ${mainBtn('Xem đáp án',b=>{
-     b.outerHTML=`<div class="hub-panel"><b>${c.answer}</b> · ${c.detail}</div><div class="hub-tiles">${['Quên · ôn lại','Khó · 1 ngày','Nhớ · 3 ngày','Tốt · 7 ngày','Vững · 14 ngày','Rất vững · 30 ngày'].map((label,i)=>btn(label,()=>{
+     b.outerHTML=`<div class="hub-panel"><b>${c.answer}</b> · ${academy.detail(id)}</div><div class="hub-tiles">${['Quên · ôn lại','Khó · 1 ngày','Nhớ · 3 ngày','Tốt · 7 ngày','Vững · 14 ngày','Rất vững · 30 ngày'].map((label,i)=>btn(label,()=>{
       L.record(id,'self',i>0,'Tự đánh giá',i)
       list.shift()
       if(!i)list.splice(2,0,id)
@@ -153,14 +156,14 @@ const campus=(()=>{
  }
  function library(group){
   const kata=group==='kata',pool=groups[group]
-  const chunks=kata?[[0,46,'Cơ bản'],[46,71,'Âm có dấu'],[71,104,'Âm ghép']]:[[0,8,'Cơ thể và tự nhiên'],[8,17,'Thiên nhiên'],[17,24,'Đời sống'],[24,30,'Vị trí và kích thước'],[30,40,'Số đếm']]
+  const chunks=kata?[[0,46,'Cơ bản'],[46,71,'Âm có dấu'],[71,104,'Âm ghép']]:[[0,8,'Cơ thể và tự nhiên'],[8,17,'Thiên nhiên'],[17,24,'Đời sống'],[24,30,'Vị trí và kích thước'],[30,40,'Số đếm'],...[ 'Gia đình','Trường học','Đi lại','Thời gian','Số và màu','Động từ'].map((v,i)=>[40+10*i,50+10*i,v])]
   function section(start,end,name){
    const ids=pool.slice(start,end)
    page(name,()=>library(group),()=>`<div class="hub-buttons">${btn('Học thẻ',()=>review(ids))}${btn('Kiểm tra',()=>drill(shuffle(ids).slice(0,10).map(id=>({id,skill:'read'})),()=>section(start,end,name)))}</div>
     <p>Chạm từng ô để nghe mẫu.</p><small class="hub-status" role="status"></small>
     <div class="hub-grid">${ids.map(id=>{
      const c=get(id)
-     return btn(`${jp(c.face)}<b>${c.answer}</b><small>${c.detail}</small>`,()=>play(id))
+     return btn(`${jp(c.face)}<b>${c.answer}</b><small>${academy.detail(id)}</small>`,()=>play(id))
     }).join('')}</div>`)
   }
   page(kata?'Katakana':'Kanji đầu tiên',home,()=>`<p>${kata?'Katakana thường dùng để ghi từ mượn. ア có cùng âm a với あ. Ví dụ カメラ (kamera) là máy ảnh. Dấu ー kéo dài âm trước nó, như コーヒー (cà phê).':'Kanji gợi nghĩa và có thể có nhiều cách đọc. Mỗi ô giới thiệu một cách dùng. Ví dụ 山 đọc là やま khi đứng riêng, nghĩa là núi.'}</p>`+
@@ -183,22 +186,83 @@ const campus=(()=>{
   ${btn('Tập viết từng chữ',()=>drill(ids.map(id=>({id,skill:'write'})),()=>compare(i)),'hub-wide')}`)
  }
  function talks(){
-  page('Hội thoại & phát âm',home,()=>`<p>Chọn một chủ đề. Nghe câu mẫu, chạm vào từng từ rồi thu giọng của bạn để so sánh.</p>`+conversations.map(([name,...lines],i)=>row(i+1,name,lines.length+' câu · '+lines[0][0],()=>conversation(i,0))).join(''))
+  const groups=[['phrases','Câu giao tiếp cơ bản','話'],['intro','Tự giới thiệu','私'],['dialog','Hội thoại hai vai','会']]
+  const section=([kind,title,symbol])=>'<h3>'+title+'</h3>'+[...speakingLessons].filter(([,m])=>m.kind===kind).map(([i,m])=>{
+   const [name,...lines]=conversations[i]
+   return row(symbol,name,lines.length+' câu · '+(m.roles.join(' và ')||lines[0][0]),()=>kind==='phrases'?conversation(i,0):scriptPage(i))
+  }).join('')
+  page('Hội thoại & phát âm',home,()=>groups.map(section).join('')+'<h3>Ôn theo chủ đề</h3>'+
+   conversations.map(([name,...lines],i)=>speakingLessons.has(i)?'':row(i+1,name,lines.length+' câu · '+lines[0][0],()=>conversation(i,0))).join(''))
  }
- function conversation(i,j){
+ function scriptPage(i,role=-1){
+  const [name,...lines]=conversations[i],{roles,tip}=speakingLessons.get(i)
+  const intro=!roles.length
+  const id=j=>'c'+i+'-'+j
+  const up=()=>scriptPage(i,role)
+  function sentence(text,rom){
+   const split=text.replace(/^(はじめまして|ゆきです|いいですね|はい)(?=.)/,'$1。').replace(/^(すみません|せんせい|じゃあ)(?=.)/,'$1、')
+   return jp(split+(rom.endsWith('?')?'？':'。'))
+  }
+  const passage=()=>'<details class="hub-panel intro-text"><summary>Đọc liền cả bài</summary><p>'+lines.map(([text,,rom])=>sentence(text,rom)).join(' ')+'</p><strong>'+lines.map(l=>esc(l[2])).join(' ')+'</strong><p>'+lines.map(l=>esc(l[3])).join(' ')+'</p></details>'
+  let playing=false
+  function stop(){
+   playing=false
+   stopSound()
+   const control=area.querySelector('.play-script')
+   if(control)control.textContent='Nghe cả bài'
+   area.querySelector('.speaking-now')?.classList.remove('speaking-now')
+  }
+  function listen(j){
+   if(j===lines.length||!soundEnabled||document.hidden||!box.open){
+    stop()
+    if(!soundEnabled)area.querySelector('.hub-status').textContent='Bật âm thanh trong Cài đặt để nghe.'
+    return
+   }
+   playing=true
+   area.querySelector('.play-script').textContent='Dừng nghe'
+   area.querySelector('.speaking-now')?.classList.remove('speaking-now')
+   const bubble=area.querySelectorAll('.talk-line')[j]
+   bubble.classList.add('speaking-now')
+   if(bubble.getBoundingClientRect().bottom>area.getBoundingClientRect().bottom||bubble.getBoundingClientRect().top<area.getBoundingClientRect().top+56)bubble.scrollIntoView({block:'center'})
+   play(id(j),false,failed=>failed?stop():listen(j+1))
+  }
+  page(name,talks,()=>'<p>'+tip+'</p>'+
+   '<div class="hub-buttons talk-control">'+(role<0?btn('Nghe cả bài',()=>playing?stop():listen(0),'play-script')+btn('Tập nói',()=>scriptPage(i,0),'picked'):
+   btn('Xem mẫu',()=>scriptPage(i))+(intro?'':roles.map((r,k)=>btn(r,()=>scriptPage(i,k),role===k?'picked':'')).join('')))+'</div>'+
+   '<small class="hub-status" role="status"></small>'+
+   (intro&&role<0?passage():'')+
+   (role<0?'':'<p class="hub-note">'+(intro?'Tự giới thiệu theo từng gợi ý bằng thông tin của bạn.':'Bạn đóng vai '+roles[role]+'. Nghe vai kia, tự đáp rồi mở câu mẫu.')+'</p>')+
+   lines.map(([jpText,,rom,vi],j)=>{
+    const hidden=role>=0&&(intro||j%2===role)
+    return '<section class="talk-line '+(!intro&&j%2?'reply':'')+'"><small>'+(intro?'Câu '+(j+1):roles[j%2])+'</small>'+
+     '<div '+(hidden?'hidden':'')+'>'+sentence(jpText,rom)+'<strong>'+esc(rom)+'</strong></div><p>'+esc(vi)+'</p>'+
+     '<footer>'+btn(hidden?'Xem câu mẫu':'Nghe',b=>{
+      stop()
+      const block=b.closest('section').querySelector('div')
+      if(block.hidden){block.hidden=false;b.textContent='Nghe'}
+      play(id(j))
+     },'blue')+btn('Học câu này',()=>conversation(i,j,up))+'</footer></section>'
+   }).join('')+mainBtn('Luyện nói từng câu',()=>speak(lines.map((_,j)=>id(j)),0,up))+
+   btn('Kiểm tra nghĩa',()=>drill(lines.map((_,j)=>({id:id(j),skill:'talk'})),up),'hub-wide'))
+  const pause=()=>{if(document.hidden)stop()}
+  document.addEventListener('visibilitychange',pause)
+  dispose=()=>{document.removeEventListener('visibilitychange',pause);stop()}
+ }
+ function conversation(i,j,up=talks){
   const [name,...lines]=conversations[i],line=lines[j],id='c'+i+'-'+j
-  page(name,talks,()=>`<div class="hub-buttons">${lines.map((l,k)=>btn(String(k+1),()=>conversation(i,k),k===j?'picked':'')).join('')}</div>
-  <div class="hub-panel"><div class="sentence">${line.slice(5).map(piece=>{
+  const meta=speakingLessons.get(i)
+  page(name,up,()=>`<div class="hub-buttons">${lines.map((l,k)=>btn(String(k+1),()=>conversation(i,k,up),k===j?'picked':'')).join('')}</div>
+  <div class="hub-panel">${meta?.roles.length?'<b>'+meta.roles[j%2]+'</b>':''}<div class="sentence">${line.slice(5).map(piece=>{
    const [w,meaning]=piece.split('|')
    return btn(jp(w),b=>{
     for(const el of b.parentElement.children)el.classList.toggle('picked',el===b)
     area.querySelector('.gloss').textContent=w+' · '+meaning
    })
   }).join('')}</div><p class="gloss" role="status">Chạm một từ để xem nghĩa</p><strong>${line[2]}</strong><p>${line[3]}</p></div>
-  ${audio(id)}<p class="hub-note">${line[4]}</p>
+  ${audio(id)}<p class="hub-note">${line[4]}</p>${meta?.kind==='phrases'&&j===0?'<p>'+meta.tip+'</p>':''}
   ${voice.markup()}
-  ${mainBtn(j+1<lines.length?'Câu tiếp theo':'Kiểm tra chủ đề',()=>j+1<lines.length?conversation(i,j+1):drill(lines.map((_,k)=>({id:'c'+i+'-'+k,skill:'talk'})),()=>conversation(i,0)))}
-  ${btn('Luyện nói từng câu',()=>speak(lines.map((_,k)=>'c'+i+'-'+k),0,talks),'hub-wide')}`)
+  ${mainBtn(j+1<lines.length?'Câu tiếp theo':'Kiểm tra chủ đề',()=>j+1<lines.length?conversation(i,j+1,up):drill(lines.map((_,k)=>({id:'c'+i+'-'+k,skill:'talk'})),()=>conversation(i,0,up)))}
+  ${btn('Luyện nói từng câu',()=>speak(lines.map((_,k)=>'c'+i+'-'+k),0,up),'hub-wide')}`)
   voice.bind(area)
  }
  function speak(ids,i,up){
@@ -264,7 +328,7 @@ const campus=(()=>{
    if(skill==='self'){
     page('Tự ôn · '+(state.at+1)+' / '+state.items.length,up,()=>`<div class="hub-panel hub-face">${jp(c.face)}</div>${audio(id)}
      ${mainBtn('Xem đáp án',b=>{
-      b.outerHTML=`<div class="hub-panel"><b>${c.answer}</b> · ${c.detail}</div><div class="hub-buttons">${btn('Còn quên',()=>mark(false,'Tự đánh giá'),'rose')}${btn('Đã nhớ',()=>mark(true),'mint')}</div>`
+      b.outerHTML=`<div class="hub-panel"><b>${c.answer}</b> · ${academy.detail(id)}</div><div class="hub-buttons">${btn('Còn quên',()=>mark(false,'Tự đánh giá'),'rose')}${btn('Đã nhớ',()=>mark(true),'mint')}</div>`
      })}<div class="hub-feedback"></div>`)
     return
    }
@@ -282,7 +346,8 @@ const campus=(()=>{
    const label=x=>reverse?x.face:x.answer
    const sameSound=x=>romanize(x.audio).replace(/wo/g,'o').replace(/ou/g,'oo').replace(/ei/g,'ee')
    const pairList=pair?task.pool||[...contrasts.find(a=>a[0].includes(c.face))[0]].map(letterId):null
-   const candidates=pairList||(routeMode&&L.plan[n].items.length>=4?L.plan[n].items:groups[c.group])
+   const topicPool=skill==='talk'?groups.dialog.filter(key=>key.split('-')[0]===id.split('-')[0]):null
+   const candidates=pairList||topicPool||(routeMode&&L.plan[n].items.length>=4?L.plan[n].items:groups[c.group])
    const pool=shuffle(candidates)
    const choices=[id],seen=new Set([label(c)])
    for(const candidate of pool){
@@ -307,7 +372,9 @@ const campus=(()=>{
   }
   run()
  }
- return {home,back:backHub,box,notebook,drill,lesson,review,stats,pairs,talks,library}
+ const academy=createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route,library,drill,review,talks,stats,notebook,pairs,play,audio,cleanup:fn=>{dispose=fn}})
+ return {academy,home,back:backHub,box,notebook,drill,lesson,review,stats,pairs,talks,library}
 })()
 
+render()
 if(!mode&&records.get('openToday')!=='off')campus.home()

@@ -56,7 +56,7 @@ const learning=(()=>{
 八 はち tám
 九 きゅう chín
 十 じゅう mười`.split('\n')
- kanji.forEach((line,i)=>{
+ kanji.concat(course5.extra).forEach((line,i)=>{
   const [face,k,...meaning]=line.split(' ')
   add('j'+i,'kanji',face,meaning.join(' '),k,k+' · '+romanize(k))
  })
@@ -81,6 +81,15 @@ const learning=(()=>{
  for(let i=0;i<10;i++){
   const topic=words[i*25][2]
   lesson('Từ vựng · '+topic,groups.words.slice(i*25,i*25+8),'Đọc từ trước khi xem nghĩa. Thử đặt một câu với từ vừa học.')
+ }
+ // Keep legacy lesson and card IDs stable on upgrade.
+ for(const [group,title] of [['words','Từ'],['kata','Katakana'],['kanji','Kanji']]){
+  const list=groups[group]
+  for(let i=0;i<list.length;i+=10){
+   const end=Math.min(i+10,list.length)
+   const label=group==='words'?[...new Set(words.slice(i,end).map(w=>w[2]))].join(' và '):title
+   lesson(label+' · '+(i+1)+'–'+end,list.slice(i,end),group==='words'?'Nhìn từ đoán nghĩa, rồi đổi chiều và tự nói tiếng Nhật.':group==='kata'?'So âm với Hiragana, rồi che phiên âm và đọc lại.':'Nhớ cả cách đọc và nghĩa trong ví dụ, rồi tự tra một từ ghép.')
+  }
  }
  const day=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000}
  const contrasts=[
@@ -222,5 +231,5 @@ const learning=(()=>{
   const i=plan.findIndex((l,i)=>!db.passed[i])
   return i<0?plan.length:i
  }
- return {contrasts,db,refresh,save,shortRound,day,today,streak,tick,record,due,errors,pending,plan,skillNames,key,groups,get:id=>catalog.get(id)}
+ return {valid,contrasts,db,refresh,save,shortRound,day,today,streak,tick,record,due,errors,pending,plan,skillNames,key,groups,get:id=>catalog.get(id)}
 })()

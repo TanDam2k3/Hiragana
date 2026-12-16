@@ -312,8 +312,8 @@ window.goBack=()=>{
  const menu=document.querySelector('#topic-menu[open]')
  if(numberLesson.open)numberLesson.close()
  else if(theoryBox.open)backTheory()
- else if(campus.box.open)campus.back()
  else if(tipsBox.open)tipsBox.close()
+ else if(campus.box.open)campus.back()
 
  else if(testSetup.open)testSetup.close()
  else if(resetBox.open)resetBox.close()
@@ -432,7 +432,7 @@ function highlightSound(kana,category){
 function wordFace(kana,meaning,category){
  const size=Math.min(76,76/kana.length)
  return `<span class="term" lang="ja" style="font-size:min(${size}vw,${size*4.8}px,13vh)">${meaning?highlightSound(kana,category):kana}</span>`+
- (meaning?`<strong class="reading">${romanize(kana)}</strong><span class="meaning">${meaning}</span>`:'')
+ (meaning?`<strong class="reading">${campus.academy.reveal('w'+words.findIndex(w=>w[0]===kana),romanize(kana))}</strong><span class="meaning">${meaning}</span>`:'' )
 }
 function picture(i){
  const alt=vocab?words[i][1]:data[i].slice(4).join(' ')
@@ -873,4 +873,4 @@ function render(){
 }
 restoreQuiz()
 restoreWriting()
-render()
+// campus.js renders after the learning preferences are loaded.

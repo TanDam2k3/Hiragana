@@ -71,3 +71,14 @@ button.daily{min-height:0;padding:0;white-space:nowrap;position:relative;font-we
 .pen-arrow{stroke:#c0354c;stroke-width:2}
 @media(max-width:540px),(max-height:550px){#campus{border-radius:0}}
 @media(max-width:355px){.campus-body{padding-inline:12px}.hub-tiles button,.hub-buttons button,.hub-summary{font-size:13px}}
+.talk-control{position:sticky;top:0;background:#fff5ef;z-index:1;padding:6px 0}
+.talk-line{background:white;border:1px solid #e8dfe1;border-radius:5px 19px 19px;margin:12px 5% 12px 0;padding:12px;color:#2e3e71}
+.talk-line.reply{margin:12px 0 12px 5%;background:#eef3ff;border-radius:19px 5px 19px 19px}
+.talk-line.speaking-now{outline:2px solid #267a65}
+.talk-line small{font-weight:900;color:#a12b46}
+.talk-line [lang]{display:block;font-size:21px;line-height:1.55;margin:4px 0}
+.talk-line strong{color:#536080;font-size:14px}
+.talk-line footer{display:flex;gap:8px;flex-wrap:wrap}
+.talk-line footer button{background:#f2eef4;color:#394674;padding:8px 11px;min-height:40px;font-size:14px}
+.intro-text summary{cursor:pointer;font-weight:900}
+.intro-text [lang]{font-size:19px;line-height:1.8}
