@@ -7,6 +7,9 @@
 <p>Tiến độ “Đã nhớ” sẽ về 0/46. Bạn sẽ bắt đầu một lượt học mới.</p>
 <label><input type="checkbox">Xóa cả dấu sao</label>
 <div class="actions"><button autofocus onclick="resetBox.close()">Hủy</button><button onclick="clearProgress()">Xóa tiến độ</button></div></dialog>
+<dialog id="pen-picker" aria-labelledby="pen-heading">
+<div class="row"><h2 id="pen-heading">Chọn chữ</h2><button aria-label="Đóng" onclick="penBox.close()">×</button></div>
+<div class="pen-list"></div></dialog>
 <dialog id="practice-box" aria-label="Kiểu luyện tập"></dialog>
 <dialog id="decks" aria-labelledby="deck-title">
 <div class="row"><h2 id="deck-title">Chọn bộ học</h2><button aria-label="Đóng" onclick="deckBox.close()">×</button></div>
@@ -19,7 +22,7 @@
 <h3>Học thẻ</h3>
 <div class="settings-group" id="study-options"></div>
 <h3>Ứng dụng</h3>
-<a id="check-version" hidden href="hiragana://update"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Kiểm tra phiên bản <small>v3.8</small></a>
-<small id="offline-state" role="status">Đang lưu bộ thẻ ngoại tuyến…</small><div class="web-info">Hiragana <small>v3.8</small></div>
+<a id="check-version" hidden href="hiragana://update"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Kiểm tra phiên bản <small>v3.9</small></a>
+<small id="offline-state" role="status">Đang lưu bộ thẻ ngoại tuyến…</small><div class="web-info">Hiragana <small>v3.9</small></div>
 </div></dialog>
 <script src="pronunciations.js"></script><script src="mark-sounds.js"></script><script src="syllables.js"></script><script src="syllable-sounds.js"></script><script src="hints.js"></script><script src="words.js"></script><script src="effects.js"></script><script src="motion.js"></script><script src="practice.js"></script><script src="settings.js"></script><script src="pictures.js"></script><script src="app.js"></script><script src="offline.js"></script></html>

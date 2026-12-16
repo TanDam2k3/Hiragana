@@ -59,16 +59,76 @@ function nextQuestion(){
  if(listening)playQuestion()
 }
 
-// Normalized coordinates preserve the ink when rotating the device.
+// Writing uses its own collection, leaving the active quiz and study deck alone.
 let writeIndex=0,character=0,guide=false,ink=[]
+let penGroup=0,penIds=[],penData=[],penLines=new Map()
+const penWords=()=>penGroup>=kanaDecks.length
+const penCategory=()=>penWords()?2:penGroup<3?0:1
+const penName=()=>penWords()?wordGroups[penGroup-kanaDecks.length]:kanaDecks[penGroup].name
+const penBox=document.getElementById('pen-picker')
+function penSource(g){
+ penGroup=g
+ penData=penWords()?words:kanaDecks[g].cards
+ penIds=penWords()?groupIds[g-kanaDecks.length]:penData.map((_,i)=>i)
+}
+function studySource(){return vocab?kanaDecks.length+group:kanaDecks.indexOf(letters)}
 function beginWriting(){
- writeIndex=Math.max(0,ids.indexOf(s.deck[s.pos]))
+ penLines.clear()
+ // Start with individual letters even if the learner came from vocabulary.
+ penSource(vocab?0:studySource())
+ writeIndex=vocab?0:Math.max(0,penIds.indexOf(s.deck[s.pos]))
  guide=false;character=0;ink=[]
 }
-// Save only the active card. A hint is never restored with the ink.
+function switchPen(g,index){
+ if(penBox.open)penBox.close()
+ if(g===penGroup&&(index===undefined||index===writeIndex))return
+ penLines.delete(penGroup)
+ penLines.set(penGroup,{writeIndex,character,ink})
+ penSource(g)
+ const previous=penLines.get(g)
+ if(previous&&(index===undefined||index===previous.writeIndex)){
+  ;({writeIndex,character,ink}=previous)
+ }else{
+  writeIndex=index??(g===studySource()?Math.max(0,penIds.indexOf(s.deck[s.pos])):0)
+  character=0;ink=[]
+ }
+ guide=false
+ render()
+}
+function penTab(kind){
+ if(kind===penCategory())return
+ const options=[...penLines.keys()].reverse()
+ const last=options.find(i=>kind===0?i<3:kind===1?i>=3&&i<kanaDecks.length:i>=kanaDecks.length)
+ switchPen(last??[0,3,kanaDecks.length+group][kind])
+}
+function openPenPicker(){
+ const category=penCategory()
+ const entries=category===0?kanaDecks.slice(0,3):category===1?kanaDecks.slice(3):wordGroups
+ penBox.querySelector('h2').textContent=['Chọn chữ','Chọn bộ âm','Chọn nhóm từ'][category]
+ penBox.querySelector('.pen-list').innerHTML=entries.map((item,i)=>{
+  const g=i+[0,3,kanaDecks.length][category]
+  if(category!==0){
+   const label=category===1?item.name:item
+   const count=category===1?item.cards.length:groupIds[i].length
+   return `<button class="pen-deck" aria-pressed="${g===penGroup}" onclick="switchPen(${g})">${label}<small>${count} thẻ</small></button>`
+  }
+  return `<h3>${item.name} · ${item.cards.length}</h3><div class="pen-grid">${item.cards.map((card,j)=>
+   `<button aria-pressed="${g===penGroup&&j===writeIndex}" onclick="switchPen(${g},${j})">${penReading(card)}</button>`).join('')}</div>`
+ }).join('')
+ penBox.showModal()
+ const active=penBox.querySelector('[aria-pressed=true]')
+ active.focus({preventScroll:true})
+ active.scrollIntoView({block:'nearest'})
+}
+function penReading(card){
+ const row={'じ':'Z','ず':'Z','ぢ':'D','づ':'D'}[card[0]]
+ return row?card[1]+' · '+row:card[1]
+}
+penBox.onclick=e=>{if(e.target===penBox)penBox.close()}
+// A hint is never restored with the ink.
 function saveWriting(){
  if(!writing)return
- const draft={key:storageKey,group:vocab?group:null,id:ids[writeIndex],character,ink}
+ const draft={key:storageKey,group:vocab?group:null,source:penGroup,id:penIds[writeIndex],character,ink}
  const raw=JSON.stringify(draft)
  records.put('activeWriting',raw.length<=250000?raw:JSON.stringify({...draft,ink:[]}))
 }
@@ -76,20 +136,26 @@ function restoreWriting(){
  const raw=records.get('activeWriting')
  if(!raw||raw.length>250000)return
  const d=records.parse(raw)
- if(d?.key!==storageKey||d.group!==(vocab?group:null)||!ids.includes(d.id))return
- const count=data[d.id][0].length
+ if(d?.key!==storageKey||d.group!==(vocab?group:null))return
+ const source=d.source??studySource()
+ if(!Number.isInteger(source)||source<0||source>=kanaDecks.length+wordGroups.length)return
+ penSource(source)
+ if(!penIds.includes(d.id))return
+ const count=penData[d.id][0].length
  const point=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)
  const valid=a=>a===null||Array.isArray(a)&&a.every(line=>Array.isArray(line)&&line.length&&line.every(point))
  if(!Number.isInteger(d.character)||d.character<0||d.character>=count||
     !Array.isArray(d.ink)||d.ink.length>count||!d.ink.every(valid))return
  if(mode!==2){mode=2;q=shuffle(s.deck.length?s.deck:ids).slice(0,10)}
- writing=true;writeIndex=ids.indexOf(d.id);character=d.character;ink=d.ink
+ writing=true;writeIndex=penIds.indexOf(d.id);character=d.character;ink=d.ink
 }
 function writingPad(){
- const item=data[ids[writeIndex]],text=item[0]
+ const item=penData[penIds[writeIndex]],text=item[0]
  const chars=[...text].map((_,i)=>`<button aria-label="Chữ thứ ${i+1}" aria-pressed="${i===character}" onclick="selectCharacter(${i})">${i+1}</button>`).join('')
  return `<section class="pen-tools">
-  <div class="pen-title"><strong>${vocab?romanize(text):item[1]}</strong><small>Thẻ ${writeIndex+1} / ${ids.length}</small></div>
+  <div class="pen-modes" role="group" aria-label="Nội dung luyện viết">${['Từng chữ',penGroup===6?'Tổng hợp':'Cụm âm','Từ vựng'].map((label,i)=>`<button aria-pressed="${i===penCategory()}" onclick="penTab(${i})">${label}</button>`).join('')}</div>
+  <div class="pen-title"><strong>${penWords()?romanize(text):penReading(item)}</strong>
+  ${penCategory()===0?`<button class="pick-letter" onclick="openPenPicker()">Chọn chữ ${icon('chart')}</button>`:''}<small>${writeIndex+1} / ${penIds.length}</small></div>
   ${text.length>1?`<div class="pen-chars" role="group" aria-label="Vị trí chữ">${chars}</div>`:''}</section>
  <div class="paper"><div class="pad"><span class="trace" aria-hidden="true" lang="ja" hidden></span>
  <canvas width="1024" height="1024" aria-label="Ô tập viết, chữ thứ ${character+1}"></canvas></div></div>
@@ -99,12 +165,12 @@ function writingPad(){
   <button id="erase" onclick="clearInk()">Xóa hết</button>
  </div>
  <div class="pen-next"><button onclick="advancePen(-1)">Quay lại</button>
- <button class="primary" onclick="advancePen(1)">${character+1<text.length?'Chữ tiếp':writeIndex+1===ids.length?'Về đầu':'Thẻ tiếp'} ${icon('right')}</button></div>`
+ <button class="primary" onclick="advancePen(1)">${character+1<text.length?'Chữ tiếp':writeIndex+1===penIds.length?'Về đầu':penCategory()===0?'Chữ tiếp':'Thẻ tiếp'} ${icon('right')}</button></div>`
 }
 function toggleGuide(){
  guide=!guide
  const trace=main.querySelector('.trace')
- trace.textContent=guide?data[ids[writeIndex]][0][character]:''
+ trace.textContent=guide?penData[penIds[writeIndex]][0][character]:''
  trace.hidden=!guide
  const button=main.querySelector('#guide')
  button.setAttribute('aria-pressed',guide)
@@ -115,10 +181,10 @@ function selectCharacter(i){
 }
 function advancePen(dir){
  const next=character+dir
- if(next>=0&&next<data[ids[writeIndex]][0].length){selectCharacter(next);return}
- writeIndex=(writeIndex+dir+ids.length)%ids.length
+ if(next>=0&&next<penData[penIds[writeIndex]][0].length){selectCharacter(next);return}
+ writeIndex=(writeIndex+dir+penIds.length)%penIds.length
  ink=[]
- selectCharacter(dir>0?0:data[ids[writeIndex]][0].length-1)
+ selectCharacter(dir>0?0:penData[penIds[writeIndex]][0].length-1)
 }
 function undoInk(){ink[character]?.pop();paintInk();saveWriting()}
 function clearInk(){ink[character]=[];paintInk();saveWriting()}

@@ -702,3 +702,37 @@ main[data-page=chart] :is(.grid,.wordlist,.filters) button{scroll-margin-top:90p
  #settings .settings-group button{min-height:46px;padding-block:6px}
  #settings .settings-content{padding-bottom:10px}
 }
+
+.pen-modes{display:flex;gap:3px;padding:3px;border-radius:15px;background:#efe3e4;margin-bottom:6px}
+.pen-modes button{flex:1;min-height:38px;font-size:14px;border-radius:12px;white-space:nowrap}
+.pen-modes [aria-pressed=true]{background:#fff;color:#a9324b;box-shadow:0 2px 5px #6b465017}
+.pen-title .pick-letter{background:#ffffffbf;color:#354579;font-size:14px;border-radius:12px;min-height:38px;padding:0 12px;gap:6px}
+.pick-letter svg{width:16px}
+#pen-picker{padding:0;width:min(94%,440px);max-height:90vh;max-height:90dvh;background:#fff9f6;overflow:hidden}
+#pen-picker[open]{display:flex;flex-direction:column}
+#pen-picker .row{padding:6px 12px 2px 18px}
+#pen-picker h2{margin:0;font-size:21px}
+#pen-picker .row button{width:44px;font-size:25px}
+.pen-list{padding:0 14px 16px;overflow:auto;overscroll-behavior:contain}
+.pen-list h3{font-size:14px;color:#a63248;margin:12px 2px 7px}
+.pen-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+.pen-list button{background:white;border-radius:12px;border:1px solid #efdfda;font-size:15px}
+.pen-list button[aria-pressed=true]{color:white;background:#314476;border-color:#314476}
+.pen-list button[aria-pressed=true] small{color:white}
+.pen-deck{width:100%;justify-content:space-between;padding:0 14px;margin-top:6px}
+@media(max-width:360px),(orientation:landscape) and (max-width:740px){
+ .pen-modes button,.pen-title .pick-letter,.pen-list button{font-size:13px}
+ .pen-title .pick-letter{padding:0 7px;gap:3px}
+}
+@media(max-height:600px){
+ .pen-modes{margin-bottom:2px}
+ .pen-modes button,.pen-title .pick-letter{min-height:32px}
+}
+@media(orientation:landscape) and (max-height:325px){
+ .pen-modes{padding:2px}
+ .pen-modes button,.pen-title .pick-letter{min-height:27px;font-size:12px}
+ .pen-title{margin:0}
+}
+/* Match the vowel columns on the basic kana chart. */
+.pen-grid button:nth-child(37){grid-column:3}
+.pen-grid button:nth-child(38),.pen-grid button:nth-child(45){grid-column:5}

@@ -175,6 +175,7 @@ function deckOptions(){
  }).join('')
 }
 function openDecks(){
+ if(writing){openPenPicker();return}
  deckBox.classList.toggle('vocab',vocab)
  deckBox.querySelector('h2').textContent=vocab?'Chọn nhóm từ vựng':'Chọn bộ học'
  deckBox.querySelector('.deck-picker').innerHTML=deckOptions()
@@ -183,8 +184,8 @@ function openDecks(){
 }
 function brand(){
  const name='<strong>Hiragana</strong>'
- const label=vocab?wordGroups[group]+' · '+ids.length+' từ':letters.name+' · '+ids.length+' thẻ'
- return `<h1><img class="logo" src="avatar.png" alt=""><button class="deck-trigger" aria-haspopup="dialog" aria-controls="decks" onclick="openDecks()">${name}<span>${label} ${icon('right')}</span></button></h1>`
+ const label=writing?penName()+' · '+penIds.length+(penWords()?' từ':penCategory()===0?' chữ':' thẻ'):vocab?wordGroups[group]+' · '+ids.length+' từ':letters.name+' · '+ids.length+' thẻ'
+ return `<h1><img class="logo" src="avatar.png" alt=""><button class="deck-trigger" aria-haspopup="dialog" aria-controls="${writing?'pen-picker':'decks'}" onclick="openDecks()">${name}<span>${label} ${icon('right')}</span></button></h1>`
 }
 function kanaTip(i){
  const {deck,index}=origin.get(data[i])
@@ -282,6 +283,7 @@ window.goBack=()=>{
  const menu=document.querySelector('#topic-menu[open]')
  if(resetBox.open)resetBox.close()
  else if(settingsBox.open)settingsBox.close()
+ else if(penBox.open)penBox.close()
  else if(practiceBox.open)practiceBox.close()
  else if(deckBox.open)deckBox.close()
  else if(menu)menu.close()
