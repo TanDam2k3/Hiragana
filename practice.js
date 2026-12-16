@@ -145,7 +145,7 @@ penBox.onclick=e=>{if(e.target===penBox)penBox.close()}
 // A hint is never restored with the ink.
 function saveWriting(){
  if(!writing)return
- const draft={key:storageKey,group:vocab?group:null,source:penGroup,penFull,order:penIds,id:penIds[writeIndex],character,ink,graded:checkedDraft.has(ink)}
+ const draft={key:storageKey,group:vocab?group:null,source:penGroup,penFull,order:penIds,id:penIds[writeIndex],character,ink,helped:hintedDraft.has(ink),graded:checkedDraft.has(ink)}
  const raw=JSON.stringify(draft)
  records.put('activeWriting',raw.length<=250000?raw:JSON.stringify({...draft,ink:[],graded:false}))
 }
@@ -172,6 +172,7 @@ function restoreWriting(){
     !Array.isArray(d.ink)||d.ink.length>count||!d.ink.every(valid))return
  if(mode!==2){mode=2;q=shuffle(s.deck.length?s.deck:ids).slice(0,10)}
  writing=true;writeIndex=penIds.indexOf(d.id);character=d.character;ink=d.ink
+ if(d.helped===true)hintedDraft.add(ink)
  if(d.graded===true)checkedDraft.add(ink)
 }
 function writingPad(){
@@ -194,7 +195,7 @@ function writingPad(){
  <button id="grade" onclick="gradeWriting()">Chấm bài</button>
  <button class="primary" onclick="advancePen(1)">${character+1<text.length?'Chữ tiếp':writeIndex+1===penIds.length?'Về đầu':penCategory()===0?'Chữ tiếp':'Thẻ tiếp'} ${icon('right')}</button></div>`
 }
-const checkedDraft=new WeakSet()
+const checkedDraft=new WeakSet(),hintedDraft=new WeakSet()
 function resetGrade(){
  checkedDraft.delete(ink)
  const result=main.querySelector('#pen-result')
@@ -215,7 +216,7 @@ function gradeWriting(){
  if(wrong>=0||focus<0){
   const item=penData[penIds[writeIndex]]
   if(!checkedDraft.has(ink)){
-   learning.record(learning.key(item),'write',focus<0,wrong>=0?'Chữ '+(wrong+1)+' · '+results[wrong]:'')
+   learning.record(learning.key(item),'write',focus<0,wrong>=0?'Chữ '+(wrong+1)+' · '+results[wrong]:'',null,hintedDraft.has(ink))
    checkedDraft.add(ink)
    saveWriting()
   }
@@ -228,6 +229,7 @@ function gradeWriting(){
 }
 function toggleGuide(){
  guide=!guide
+ if(guide){hintedDraft.add(ink);saveWriting()}
  const trace=main.querySelector('.trace')
  trace.textContent=guide?penData[penIds[writeIndex]][0][character]:''
  trace.hidden=!guide

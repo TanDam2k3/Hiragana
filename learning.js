@@ -107,11 +107,15 @@ const learning=(()=>{
  const count=n=>Number.isSafeInteger(n)&&n>=0
  const map=x=>x&&typeof x==='object'&&!Array.isArray(x)
  const validators={
-  cards:(id,c)=>catalog.has(id)&&count(c?.level)&&c.level<=5&&count(c.due),
+  cards:(id,c)=>catalog.has(id)&&count(c?.level)&&c.level<=5&&count(c.due)&&(!Object.hasOwn(c,'practice')||map(c.practice)&&Object.entries(c.practice).every(([s,p])=>
+   Object.hasOwn(skillNames,s)&&
+   (s!=='write'||/^[hwkj]/.test(id))&&(s!=='talk'||id.startsWith('c'))&&
+   (s!=='pair'||id.startsWith('h')&&contrasts.some(([v])=>[...v].includes(catalog.get(id).face)))&&['next','last','start','step','hits','tries','miss','hints'].every(f=>count(p?.[f]))&&p.hits<=p.tries&&p.step<=5)),
   errors:(key,e)=>catalog.has(e?.id)&&Object.hasOwn(skillNames,e.skill)&&key===e.skill+':'+e.id&&
    count(e.count)&&count(e.when)&&typeof e.open==='boolean'&&typeof e.wrong==='string'&&
    (e.skill!=='pair'||catalog.get(e.id).group==='hiragana'&&contrasts.some(([letters])=>letters.includes(catalog.get(e.id).face)))&&
-   (e.skill!=='write'||['hiragana','words'].includes(catalog.get(e.id).group)),
+   (e.skill!=='talk'||catalog.get(e.id).group==='dialog')&&
+   (e.skill!=='write'||['hiragana','words','kata','kanji'].includes(catalog.get(e.id).group)),
   skills:(k,x)=>Object.hasOwn(skillNames,k)&&count(x?.hits)&&count(x.tries)&&x.hits<=x.tries,
   days:(k,x)=>/^\d+$/.test(k)&&count(x?.seconds)&&count(x.total)&&Object.values(x).every(count),
   passed:(k,x)=>Array.isArray(plan[k]?.items)&&x===true,
@@ -198,21 +202,37 @@ const learning=(()=>{
  window.addEventListener('pagehide',tick)
  document.addEventListener('visibilitychange',()=>{if(document.hidden){tick();active=0}})
  // An answer can be graded objectively or self-rated after revealing a card.
- function record(id,skill,ok,wrong='',rating=null){
+ function record(id,skill,ok,wrong='',rating=null,hint=false){
   if(!catalog.has(id))return
   refresh()
   const card=db.cards[id]??={level:0,due:day()}
-  const level=rating??(ok?Math.min(5,(card.level||0)+1):0)
-  const delay=[0,1,3,7,14,30][level]
-  card.level=level;card.due=day()+delay
+  const now=day(),skills=card.practice??={}
+  const p=skills[skill]??={step:0,next:now,start:now,last:0,hits:0,tries:0,miss:0,hints:0}
+  p.tries++
+  if(ok)p.hits++
+  if(hint)p.hints++
+  if(!ok){p.miss++;p.step=0;p.next=now}
+  else if(hint){p.next=Math.min(now+1,Math.max(now,p.next))}
+  else if(now>=p.next||p.last>now){
+   p.step=Math.min(5,p.step+1)
+   // First recalls on day 1 and day 7. Repeating early never earns an extra step.
+   p.next=now+[0,1,6,Math.max(3,7-p.miss),Math.max(7,14-p.miss),Math.max(14,30-2*p.miss)][p.step]
+  }
+  if(rating!==null)p.next=now+[0,1,3,7,14,30][rating]
+  p.last=now
+  card.level=Math.max(...Object.values(skills).map(x=>x.step))
+  card.due=Math.min(...Object.values(skills).map(x=>x.next))
   const stat=db.skills[skill]??={hits:0,tries:0}
   stat.tries++;if(ok)stat.hits++
   const token=skill+':'+id
   if(!ok){
    const err=db.errors[token]??={id,skill,count:0}
    err.count++;err.open=true;err.when=Date.now();err.wrong=wrong
-  }else if(db.errors[token])db.errors[token].open=false
+  }else if(!hint&&db.errors[token])db.errors[token].open=false
   const log=today()
+  if(ok&&!hint)log.correct=(log.correct||0)+1
+  if(p.tries===1)log.newSkills=(log.newSkills||0)+1
+  if(!ok)log.missed=(log.missed||0)+1
   log.total++;log[skill]=(log[skill]||0)+1
   save()
  }

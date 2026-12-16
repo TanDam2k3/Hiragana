@@ -6,6 +6,7 @@ const handwriting=(()=>{
  const samples=24
  function paths(letter){
   const [base,mark]=(small[letter]||letter).normalize('NFD')
+  if(typeof sixPaths!=='undefined'&&sixPaths[letter])return sixPaths[letter]
   return kanaPaths[base].concat(marks[mark]||[])
  }
  function model(letter){
@@ -119,6 +120,7 @@ const handwriting=(()=>{
   const error=distance(input,target)
   if(letter==='ね'&&!input.loop&&error<.25)return 'Khép vòng nhỏ ở đuôi bên phải của ね'
   if(!(error<.215))return 'Xem lại hình và thứ tự nét'
+  if(typeof sixPaths!=='undefined'&&sixPaths[letter])return ''
   // Avoid accepting a similar kana (e.g. め for ぬ) just because it is close.
   const [base,mark]=(small[letter]||letter).normalize('NFD')
   for(const other in kanaPaths){
@@ -127,5 +129,13 @@ const handwriting=(()=>{
   }
   return ''
  }
- return {check,paths}
+ function feedback(letter,lines){
+  const error=check(letter,lines)
+  if(!error||!error.startsWith('Xem lại'))return error
+  const a=normalize(lines),b=model(letter)
+  const scores=a.strokes.map((s,i)=>align(s.features,b.strokes[i].features)+.065*Math.abs(Math.log(s.length/b.strokes[i].length)))
+  const i=scores.indexOf(Math.max(...scores)),ratio=a.strokes[i].length/b.strokes[i].length
+  return 'Nét '+(i+1)+' · '+(ratio<.68?'Hơi ngắn so với thân chữ':ratio>1.5?'Hơi dài so với thân chữ':'So lại hướng đi và đường cong với mẫu')+'. Bạn có thể tự đối chiếu.'
+ }
+ return {check,paths,feedback}
 })()

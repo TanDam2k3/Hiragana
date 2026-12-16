@@ -46,23 +46,34 @@ function checkTrace(svg,index,points){
  const far=(a,b)=>a.some(p=>!b.some(q=>distance(p,q)<tolerance))
  return far(input,target)||far(target,input)?'Tô sát đường đứt hơn':''
 }
-function mountTrainer(host,text,done){
- let part=0,stage=0,lines=[],tracing=true
+function mountTrainer(host,text,done,mode=0,label){
+ let part=0,stage=0,lines=[],tracing=mode===0,faded=mode===1,helped=mode!==2
  function draw(){
   const letter=text[part]
-  host.innerHTML=`<div class="hub-summary"><b>${romanize(text)} · ${part+1}/${text.length}</b><button class="toggle-trace">${tracing?'Tự viết':'Tô theo mẫu'}</button></div>
+  host.innerHTML=`<div class="hub-summary"><b>${label||romanize(text)} · ${part+1}/${text.length}</b><button class="toggle-trace">${tracing?'Tự viết':'Tô theo mẫu'}</button></div>
    <div class="trainer-pad">${penModel(letter)}<canvas width="1024" height="1024" aria-label="Tập viết từng nét"></canvas></div>
    <p role="status">${tracing?'Nét 1 · Đi theo mũi tên':'Viết từ trí nhớ rồi chấm bài'}</p>
    <div class="hub-buttons"><button class="demo">Xem nét</button><button class="rub">Viết lại</button><button class="judge">Chấm bài</button></div>`
   const svg=host.querySelector('svg'),canvas=host.querySelector('canvas'),ctx=canvas.getContext('2d'),status=host.querySelector('p')
-  svg.style.visibility=tracing?'visible':'hidden'
+  if(label!==undefined&&host.closest('.campus-body')?.querySelector('.six-mode')){
+   host.querySelector('.toggle-trace').hidden=true
+   host.querySelector('.demo').hidden=!tracing
+  }
+  svg.style.visibility=tracing||faded?'visible':'hidden'
+  svg.style.opacity=faded?'.45':'1'
+  if(tracing)for(const [i,path] of [...svg.querySelectorAll('.pen-dash')].entries()){
+   const pt=path.getPointAtLength(0),n=document.createElementNS(svg.namespaceURI,'text')
+   n.setAttribute('x',Math.max(2,Math.min(99,pt.x-5)));n.setAttribute('y',Math.max(7,pt.y-2))
+   n.setAttribute('fill','#a6294a');n.setAttribute('stroke','none');n.setAttribute('font-size','6');n.textContent=i+1
+   path.parentNode.append(n)
+  }
   const count=handwriting.paths(letter).length
   if(tracing)animateStroke(svg,stage)
   function restart(){stage=0;lines=[];draw()}
-  host.querySelector('.toggle-trace').onclick=()=>{tracing=!tracing;restart()}
+  host.querySelector('.toggle-trace').onclick=()=>{faded=false;tracing=!tracing;helped||=tracing;restart()}
   host.querySelector('.rub').onclick=restart
   host.querySelector('.demo').onclick=()=>{
-   if(!tracing){tracing=true;restart();return}
+   if(!tracing){helped=true;faded=false;tracing=true;restart();return}
    animateStroke(svg,stage%count)
   }
   function paint(){
@@ -97,12 +108,13 @@ function mountTrainer(host,text,done){
   }
   host.querySelector('.judge').onclick=()=>{
    if(!lines.length){status.textContent='Hãy viết trước khi chấm.';return}
-   const error=handwriting.check(letter,lines)
+   if(pointer!=null)return
+   const error=handwriting.feedback(letter,lines)
    if(error||part===text.length-1){
     for(const b of host.querySelectorAll('button'))b.disabled=true
     canvas.style.pointerEvents='none'
     status.textContent=error||'Hoàn thành'
-    done(!error,error?'Chữ '+(part+1)+' · '+error:'')
+    done(!error,error?'Chữ '+(part+1)+' · '+error:'',helped)
    }else{part++;restart()}
   }
  }

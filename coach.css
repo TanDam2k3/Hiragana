@@ -1,0 +1,22 @@
+.coach-six{display:grid;grid-template-columns:1fr auto;align-items:center;margin:10px 0 12px;border-radius:24px;padding:18px;background:linear-gradient(125deg,#22345d,#455692);color:#fff;box-shadow:0 6px 12px #283a6b18}
+#campus .coach-six small{color:#f9dac9;font-weight:900;letter-spacing:1px}
+#campus .coach-six h3{font-size:23px;color:#fff;margin:5px 0}
+.coach-six>span{font:56px serif;color:#ffdacc;transform:rotate(8deg)}
+#campus .coach-six .hub-action{grid-column:1/-1;background:#fff3eb;color:#22345d;margin:14px 0 0;border-radius:15px}
+.six-grid,.six-odd,.six-pairs,.six-chips{display:grid;gap:7px;margin:10px 0;grid-template-columns:repeat(4,minmax(0,1fr))}
+.six-pairs{grid-template-columns:1fr 1fr}
+.six-pairs button{min-height:60px;overflow-wrap:anywhere;line-height:1.2}
+.six-pairs button:disabled{opacity:.55}
+.six-odd{grid-template-columns:repeat(3,1fr)}
+.six-chips{display:flex;flex-wrap:wrap}
+.six-grid button,.six-chips button,.six-odd button{background:#fffdfa;border:1px solid #e9dddb;font-size:19px;min-height:56px;padding:6px;color:#293761;line-height:1.25;overflow-wrap:anywhere}
+.six-odd button{font-size:33px;min-height:78px}
+.six-chips button:disabled{opacity:.4}
+.vignette{display:block;margin:0 auto 8px;width:104px;height:82px;object-fit:contain}
+.six-log{padding:7px 12px;background:#8899bf20;border-radius:12px}
+.more-six{margin-top:12px}
+.more-six>summary{padding:12px;border-top:1px solid #bbb8c948}
+#campus .coach-six+.hub-buttons button{font-size:14px}
+#campus .entry{max-width:100%;min-width:0}
+.night .six-grid button,.night .six-chips button,.night .six-odd button{background:#232f46;color:white;border-color:#3e5273}
+@media(max-width:355px){.six-grid{grid-template-columns:repeat(3,minmax(0,1fr))}.coach-six{padding:13px}}

@@ -13,7 +13,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   e.questions.every(q=>text(q?.prompt)&&text(q.correct)&&text(q.section)&&text(q.explain)&&
    natural(q.minutes)&&q.minutes<=40&&natural(q.part)&&(!q.id||!!get(q.id))&&(!q.audio||text(q.audio))&&
    Array.isArray(q.options)&&q.options.length>=2&&q.options.length<=4&&q.options.every(text)&&q.options.includes(q.correct))
- const valid=x=>x?.v===1&&Number.isInteger(x.goal)&&!!goals[x.goal]&&['done','mistakes','saved','days'].every(k=>map(x[k]))&&
+ const valid=x=>x?.v===1&&validCoach(x)&&Number.isInteger(x.goal)&&!!goals[x.goal]&&['done','mistakes','saved','days'].every(k=>map(x[k]))&&
   Object.values(x.mistakes).every(natural)&&Object.values(x.days).every(day=>natural(day?.count)&&natural(day.hits))&&
   Object.keys(x.saved).every(k=>/^\d+-\d+$/.test(k))&&(!x.profile||safeProfile(x.profile))&&(!x.exam||safeExam(x.exam))&&
   Array.isArray(x.history)&&x.history.every(h=>text(h?.label)&&natural(h.score)&&natural(h.size))
@@ -48,6 +48,8 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   document.documentElement.classList.toggle('large-text',!!state.large)
  }
  theme()
+ const coach=makeCoach({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route,drill,play,audio,cleanup,
+  state:()=>state,save,saveDay,listen:text=>listen(text),buttons,note,wide,status,feedback,show,speakClip,learn,practiceMenu,personal,grammarPage,preferencesPage,notebook})
  const tabNames=['Hôm nay','Học tập','Thực hành','Kiểm tra','Cá nhân']
  const tabActions=[home,learn,practiceMenu,tests,personal]
  const tabs=box.querySelector('#academy-tabs')
@@ -60,7 +62,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
  }
  function openFree(fn){box.close();fn()}
  function learn(){
-  page('Học tập',home,()=>row('道','Lộ trình '+L.plan.length+' bài','1.000 từ · 104 Katakana · 100 Kanji',route)+
+  page('Học tập',home,()=>coach.learnLinks()+row('道','Lộ trình '+L.plan.length+' bài','1.000 từ · 104 Katakana · 100 Kanji',route)+
    row('文','Ngữ pháp N5','36 mẫu câu · Ghép câu và sửa lỗi',()=>catalog(false))+
    row('時','Tiếng Nhật hằng ngày','12 chủ đề · Từ giờ giấc đến trợ từ',()=>catalog(true))+
    row('数','Số đếm và tuổi','Số 0–10.000 · Tuổi 1–100',openNumbers)+
@@ -72,7 +74,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    buttons(btn('Lý thuyết',openTheory),btn('Mẹo học',openStudyTips)))
  }
  function practiceMenu(){
-  page('Thực hành',home,()=>row('話','Phản xạ hội thoại','11 tình huống · Chọn lời đáp',dialogs)+
+  page('Thực hành',home,()=>coach.practiceLinks()+row('話','Phản xạ hội thoại','11 tình huống · Chọn lời đáp',dialogs)+
    row('私','Bài giới thiệu của tôi','Tạo bài theo thông tin cá nhân',intro)+
    row('耳','Nghe chép chính tả','4 mức độ · Bàn phím kana',dictation)+
    row('文','Ghép câu','Xếp từ và trợ từ đúng vị trí',()=>assemble(nextGrammar()))+
@@ -106,12 +108,12 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
  function today(){
   const [name,action]=recommendation()
   const day=state.days[L.day()]||{},reviewed=L.today().self
-  const tasks=[['Ôn thẻ',reviewed,()=>review((L.due().length?L.due():groups.hiragana).slice(0,5))],
+  const tasks=[['Ôn thẻ',reviewed,coach.reviewDue],
    ['5 từ',day.words,()=>dailyWords()],['Ngữ pháp',day.grammar,()=>grammarPage(nextGrammar())],
    ['Nghe nói',day.talk||L.today().listen||L.today().speak,()=>scenario(state.goal===4?9:L.day()%scenarios.length)],['Tự kiểm tra',day.test,()=>exam('daily')]]
-  return `<div class="daily-plan"><div class="hub-summary">${btn(goals[state.goal]+' ›',preferencesPage)}<b>${tasks.filter(x=>x[1]).length}/5 · 15 phút</b></div>
+  return `<div class="daily-plan"><div class="hub-summary">${btn(goals[state.goal]+' ›',preferencesPage)}<b>${tasks.filter(x=>x[1]).length}/5 · ${coach.minutes()} phút</b></div>
   <div class="daily-steps">${tasks.map(([label,done,fn],i)=>btn('<b>'+(done?'✓':i+1)+'</b>'+label,fn,done?'mint':'')).join('')}</div>
-  <small>Khoảng 3 phút mỗi mục</small>${wide('Gợi ý · '+name,action)}</div>`
+  <small>Hoạt động tự chọn</small>${wide('Gợi ý · '+name,action)}</div>`
  }
  function dailyWords(){
   const pool=groups.words.filter(k=>!db.cards[k]?.level)
@@ -122,7 +124,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   const message=area.querySelector('.hub-status')
   if(!soundEnabled){if(message)message.textContent='Âm thanh đang tắt. Bật trong Cài đặt để nghe.';return}
   voice.stop();stopSound()
-  const clip=academySounds[text]||numberSounds[text]||courseSounds[text]||pronunciations[text]
+  const clip=sixSounds[text]||academySounds[text]||numberSounds[text]||courseSounds[text]||pronunciations[text]
   if(!clip){if(message)message.textContent='Chưa có âm thanh cho mục này.';return}
   const a=activeSound=new Audio('data:audio/mpeg;base64,'+clip)
   a.playbackRate=slow ? .75 : 1
@@ -196,7 +198,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   const g=grammar[i]
   page(g.title,()=>catalog(false),()=>`<p>${g.rule}</p><div class="hub-panel"><div class="jp-model">${jp(g.text)}。</div>${g.vi}</div>${listen(g.text)}
   <h3>Tách câu</h3>${g.parts.map((w,j)=>`<div class="hub-summary"><b>${jp(w)}</b><span>${i===33&&j===2?'răng':particle[w]||courseGloss[w]||'cụm từ'}</span></div>`).join('')}
-  ${note(g.tip)}${mainBtn('Thử ghép câu',()=>assemble(i))}${wide('Bài tiếp theo',()=>grammarPage((i+1)%grammar.length))}`)
+  ${note(g.tip)}${wide('Chạm để phân tích câu',()=>coach.analyze(i))}${mainBtn('Thử ghép câu',()=>assemble(i))}${wide('Bài tiếp theo',()=>grammarPage((i+1)%grammar.length))}`)
  }
  function assemble(i){
   const g=grammar[i],bank=shuffle(g.parts.map((_,k)=>k)),chosen=[]
@@ -489,7 +491,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
  function personal(){
   const total=Object.values(db.days).reduce((n,x)=>n+x.total,0)
   const badges=[['Khởi động',total,1],['Đều đặn',L.streak(),3],['Nhớ mặt chữ',groups.hiragana.slice(0,46).filter(k=>db.cards[k]?.level).length,46],['Ghép câu',grammar.filter((_,i)=>state.done['g'+i]).length,10],['Mọt sách',stories.filter((_,i)=>state.done['r'+i]).length,6],['Thi thử',Number(!!state.done['exam-n5']),1]]
-  page('Cá nhân',home,()=>row('◎','Mục tiêu và giao diện',goals[state.goal]+' · Nhắc học, chữ và màu',preferencesPage)+
+  page('Cá nhân',home,()=>coach.reportLink()+row('◎','Mục tiêu và giao diện',goals[state.goal]+' · Nhắc học, chữ và màu',preferencesPage)+
    row('↗','Tiến độ theo kỹ năng',total+' lượt học',stats)+row('!','Sổ lỗi sai','Luyện lại từng mục',()=>notebook())+
    row('↓','Sao lưu và khôi phục','Chuyển tiến độ bằng tệp JSON',backup)+
    row('⚙','Cài đặt ứng dụng','Âm thanh, cập nhật và bộ thẻ',()=>openFree(openSettings))+
@@ -501,7 +503,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
  const android=location.href.startsWith('file:///android_asset/')
  function preferencesPage(){
   page('Mục tiêu và giao diện',personal,()=>'<h3>Tôi muốn học để…</h3>'+goals.map((g,i)=>btn(g,()=>{state.goal=i;save();preferencesPage()},'hub-wide '+(state.goal===i?'picked':''))).join('')+
-   wide('Kiểm tra đầu vào',()=>exam('placement'))+'<h3>Romaji</h3>'+note('Tự động ẩn phiên âm từ đã nhớ ở mức 2 trở lên trong lộ trình. Luôn giữ đáp án của bài tập.')+
+   coach.duration()+wide('Kiểm tra đầu vào',()=>exam('placement'))+'<h3>Romaji</h3>'+note('Tự động ẩn phiên âm từ đã nhớ ở mức 2 trở lên trong lộ trình. Luôn giữ đáp án của bài tập.')+
    buttons(...['auto','on','off'].map((k,i)=>btn(['Tự động','Hiện','Ẩn'][i],()=>{state.romaji=k;save();preferencesPage()},state.romaji===k?'picked':'')))+
    buttons(...['dark','large'].map((k,i)=>btn(['Chế độ tối','Chữ lớn'][i],()=>{state[k]=!state[k];theme();save();preferencesPage()},state[k]?'picked':'')))+
    '<h3>Nhắc học mỗi ngày</h3><p>Chọn giờ và xác nhận sự kiện lặp lại trong lịch của thiết bị. Quản lý hoặc xóa lời nhắc trong Lịch.</p><input class="entry" type="time" value="20:00">'+
@@ -586,5 +588,5 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    e.target.value=''
   }
  }
- return {today,syncTabs,detail,reveal,chapters,learn,practiceMenu,tests,personal,preferencesPage,lookup,grammarPage,topicPage,assemble,scenario,dictate,story,intro,exam,exportText,parseBackup,importText,backup}
+ return {coach,today,syncTabs,detail,reveal,chapters,learn,practiceMenu,tests,personal,preferencesPage,lookup,grammarPage,topicPage,assemble,scenario,dictate,story,intro,exam,exportText,parseBackup,importText,backup}
 }
