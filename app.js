@@ -149,7 +149,7 @@ function wordOptions(){
   <span class="sample" lang="ja">${samples[g]}</span><span>${name}<small>Đã nhớ ${part.filter(i=>known.has(i)).length} / ${part.length} từ</small></span><span class="radio"></span></button>`
  }).join('')
 }
-let vocab,data,ids,s,storageKey
+let vocab,data,ids,s,storageKey,deckSnapshot
 let letters=kanaDecks.find(deck=>deck.key===records.get('letterDeck'))||kanaDecks[0]
 function chooseLetters(index){
  if(letters===kanaDecks[index])return
@@ -207,6 +207,7 @@ function loadDeck(useWords){
  storageKey=vocab?'words1':letters.key
  records.put('activeDeck',storageKey)
  s=records.deck(storageKey,ids.length)||{deck:ids.slice(),pos:0,stars:[],known:[]}
+ deckSnapshot=records.get(storageKey)
  if(typeof s.random!=='boolean')s.random=s.deck.some((id,i)=>id!==i)
  // Older versions kept mastered cards in the saved deck.
  const nextActive=s.deck.slice(s.pos).concat(s.deck.slice(0,s.pos)).find(i=>!s.known.includes(i))
@@ -225,8 +226,34 @@ function loadDeck(useWords){
  }
 }
 // A group is a view over the same 1,000 IDs. Keep other groups in place.
+// Merge changes made in another tab relative to the last deck we saw.
+function reconcileDeck(){
+ if(records.get(storageKey)===deckSnapshot)return
+ const latest=records.deck(storageKey,data.length)
+ if(!latest)return
+ const before=records.parse(deckSnapshot)
+ const active=new Set(ids)
+ for(const field of ['stars','known']){
+  const previous=new Set(before?.[field]||[]),local=new Set(s[field])
+  const merged=new Set(latest[field].filter(i=>active.has(i)))
+  for(const i of previous)if(!local.has(i))merged.delete(i)
+  for(const i of local)if(!previous.has(i))merged.add(i)
+  s[field]=[...merged]
+ }
+ const known=new Set(s.known),current=s.deck[s.pos]
+ s.deck=s.deck.filter(i=>!known.has(i))
+ const remaining=new Set(s.deck)
+ for(const id of ids)if(!known.has(id)&&!remaining.has(id))s.deck.push(id)
+ s.pos=Math.max(0,s.deck.indexOf(current))
+ if(vocab)wordState=group?latest:s
+}
 function saveStudy(){
- if(!vocab||!group){records.write(storageKey,s);return}
+ reconcileDeck()
+ if(!vocab||!group){
+  records.write(storageKey,s)
+  deckSnapshot=records.get(storageKey)
+  return
+ }
  const active=new Set(ids)
  const outside=i=>!active.has(i)
  let n=0
@@ -240,6 +267,7 @@ function saveStudy(){
  wordState={...wordState,deck,pos:Math.max(0,deck.indexOf(s.deck[s.pos]??current)),random:s.random,
   stars:wordState.stars.filter(outside).concat(s.stars),known:wordState.known.filter(outside).concat(s.known)}
  records.write(storageKey,wordState)
+ deckSnapshot=records.get(storageKey)
 }
 loadDeck(records.get('activeDeck')==='words1')
 function switchDeck(useWords,page=0){
@@ -596,7 +624,8 @@ function restoreQuiz(){
     (x.listening!==undefined&&typeof x.listening!=='boolean')||
     new Set(x.options.map(i=>x.listening?soundKey(i):data[i][1])).size!==4||
     !Number.isInteger(x.score)||x.score<Number(x.choice===x.q[x.step])||x.score>x.step+Number(x.choice===x.q[x.step]))return
- quizMissed=Array.isArray(x.missed)?x.missed.filter(e=>e&&/^[hw]\d+$/.test(e.id)&&['read','listen'].includes(e.skill)):[]
+ const answered=new Set(x.q.slice(0,x.step+Number(x.choice!==null)).map(i=>vocab?'w'+i:'h'+allCards.indexOf(data[i])))
+ quizMissed=Array.isArray(x.missed)?x.missed.filter(e=>e&&e.skill===(x.listening?'listen':'read')&&answered.delete(e.id)):[]
  fullQuiz=x.fullQuiz===true
  listening=x.listening===true
  ;({q,step,score,choice,options}=x)

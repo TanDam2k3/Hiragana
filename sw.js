@@ -1,9 +1,24 @@
-const CACHE='hiragana-mobile-777865338b8124f7'
+const CACHE='hiragana-mobile-d5ae1e01d765ec15'
 const files=["NOTICE.txt", "Nunito-license.txt", "app.html", "app.js", "avatar.png", "campus.css", "campus.js", "conversations.js", "course-sounds.js", "effects.js", "handwriting.js", "hints.js", "icon180.png", "icon192.png", "icon512.png", "index.html", "kana-paths.js", "learning.js", "manifest.webmanifest", "mark-sounds.js", "motion.js", "number-lesson.js", "number-sounds.js", "numbers.js", "nunito-latin-wght-normal.woff2", "nunito-vietnamese-wght-normal.woff2", "offline.js", "pictures.js", "practice.js", "pronunciations.js", "settings.js", "spring.webp", "storage.js", "study-tips.js", "style.css", "syllable-sounds.js", "syllables.js", "theory.js", "trainer.js", "voice.js", "words.js"]
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(CACHE)
- for(let i=0;i<files.length;i+=2){
-  await cache.addAll(files.slice(i,i+2).map(file=>new Request(new URL(file,self.registration.scope),{cache:'reload'})))
+ try{
+  for(let i=0;i<files.length;i+=2){
+   const batch=files.slice(i,i+2)
+   for(let attempt=0;;attempt++){
+    try{
+     await cache.addAll(batch.map(file=>new Request(new URL(file,self.registration.scope),{cache:'reload'})))
+     break
+    }catch(error){
+     if(attempt>=2||error.name==='QuotaExceededError')throw error
+     await new Promise(resolve=>setTimeout(resolve,300*(attempt+1)))
+    }
+   }
+  }
+ }catch(error){
+  // A failed update must leave the currently active version intact.
+  await caches.delete(CACHE)
+  throw error
  }
  await self.skipWaiting()
 })()))

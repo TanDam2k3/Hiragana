@@ -145,9 +145,9 @@ penBox.onclick=e=>{if(e.target===penBox)penBox.close()}
 // A hint is never restored with the ink.
 function saveWriting(){
  if(!writing)return
- const draft={key:storageKey,group:vocab?group:null,source:penGroup,penFull,order:penIds,id:penIds[writeIndex],character,ink}
+ const draft={key:storageKey,group:vocab?group:null,source:penGroup,penFull,order:penIds,id:penIds[writeIndex],character,ink,graded:checkedDraft.has(ink)}
  const raw=JSON.stringify(draft)
- records.put('activeWriting',raw.length<=250000?raw:JSON.stringify({...draft,ink:[]}))
+ records.put('activeWriting',raw.length<=250000?raw:JSON.stringify({...draft,ink:[],graded:false}))
 }
 function restoreWriting(){
  const raw=records.get('activeWriting')
@@ -172,6 +172,7 @@ function restoreWriting(){
     !Array.isArray(d.ink)||d.ink.length>count||!d.ink.every(valid))return
  if(mode!==2){mode=2;q=shuffle(s.deck.length?s.deck:ids).slice(0,10)}
  writing=true;writeIndex=penIds.indexOf(d.id);character=d.character;ink=d.ink
+ if(d.graded===true)checkedDraft.add(ink)
 }
 function writingPad(){
  const item=penData[penIds[writeIndex]],text=item[0]
@@ -216,6 +217,7 @@ function gradeWriting(){
   if(!checkedDraft.has(ink)){
    learning.record(learning.key(item),'write',focus<0,wrong>=0?'Chữ '+(wrong+1)+' · '+results[wrong]:'')
    checkedDraft.add(ink)
+   saveWriting()
   }
  }
  const count=results.filter(error=>!error).length
@@ -285,7 +287,6 @@ function bindInk(){
  }
  canvas.onpointerdown=e=>{
   if(pointer!==null||e.button!==0)return
-  resetGrade()
   pointer=e.pointerId
   canvas.setPointerCapture(pointer)
   stroke=[]
@@ -300,15 +301,16 @@ function bindInk(){
   if(guide){
    const index=ink[character].length-1
    const error=checkTrace(main.querySelector('.pen-model'),index,stroke)
+   if(!error)resetGrade()
    const out=main.querySelector('#pen-result')
    out.textContent='Nét '+(index+1)+' · '+(error||'Đúng hướng')
    out.dataset.state=error?'wrong':'right'
-   if(error)ink[character].pop()
+   if(error){ink[character].pop();paintInk()}
    refreshTrace()
-  }
+  }else resetGrade()
   saveWriting()
  }
- canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(e.pointerId===pointer){pointer=null;saveWriting()}}
+ canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(e.pointerId===pointer){pointer=null;ink[character].pop();paintInk();saveWriting()}}
  paintInk()
 }
 

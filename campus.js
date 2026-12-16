@@ -166,16 +166,7 @@ const campus=(()=>{
   page(kata?'Katakana':'Kanji đầu tiên',home,()=>`<p>${kata?'Katakana thường dùng để ghi từ mượn. ア có cùng âm a với あ. Ví dụ カメラ (kamera) là máy ảnh. Dấu ー kéo dài âm trước nó, như コーヒー (cà phê).':'Kanji gợi nghĩa và có thể có nhiều cách đọc. Mỗi ô giới thiệu một cách dùng. Ví dụ 山 đọc là やま khi đứng riêng, nghĩa là núi.'}</p>`+
   chunks.map(([a,b,name])=>row(pool[a]?jp(get(pool[a]).face):'',name,(b-a)+' thẻ · '+pool.slice(a,b).filter(id=>db.cards[id]?.level).length+' đã nhớ',()=>section(a,b,name))).join(''))
  }
- const contrasts=[
-  ['あお','あ có vòng lớn ở giữa. お có nét ngắn tách rời bên phải.',[2,2]],
-  ['ぬめ','Tìm vòng nhỏ ở đuôi ぬ. Đuôi め mở.',[1,1]],
-  ['ねれわ','Nhìn nét cuối. ね có vòng nhỏ, れ kéo đuôi ra, わ ôm cong vào trong.',[1,1,1]],
-  ['はほ','ほ có thêm nét ngang phía trên bên phải.',[1,1]],
-  ['るろ','る có vòng nhỏ ở cuối, ろ không có vòng.',[0,0]],
-  ['さき','さ có một nét ngang, き có hai.',[0,1]],
-  ['しつ','し đi xuống rồi móc lên. つ đi ngang rồi cong về trái.',[0,0]],
-  ['ちら','ち có nét ngang dài trên đầu, ら có một nét ngắn nghiêng.',[0,0]]
- ]
+ const contrasts=L.contrasts
  const letterId=k=>L.key(alphabet.find(a=>a[0]===k))
  function pairs(){
   page('Chữ dễ nhầm',home,()=>contrasts.map(([letters,hint],i)=>row(i+1,jp([...letters].join('   ')),hint,()=>compare(i))).join(''))
@@ -228,10 +219,11 @@ const campus=(()=>{
   const validTask=t=>get(t?.id)&&['read','listen'].includes(t.skill)
   const state=old&&Array.isArray(old.items)&&old.items.length&&old.items.every(validTask)&&
    Number.isInteger(old.at)&&old.at>=0&&old.at<=old.items.length&&Array.isArray(old.wrong)&&old.wrong.every(validTask)?old:{items:tasks.map(({id,skill,pool})=>({id,skill,pool})),at:0,wrong:[],retest:false}
-  const persist=()=>{if(routeMode){db.sessions[n]=state;L.save()}}
+  const persist=()=>{if(routeMode){L.refresh();db.sessions[n]=state;L.save()}}
   function commitResult(){
    const missed=state.wrong,passed=routeMode&&(state.retest?!missed.length:missed.length<=state.items.length*.2)
    if(routeMode){
+    L.refresh()
     if(passed){db.passed[n]=true;delete db.sessions[n]}
     else db.sessions[n]={items:missed,at:0,wrong:[],retest:true}
     L.save()

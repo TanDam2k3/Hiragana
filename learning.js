@@ -83,9 +83,59 @@ const learning=(()=>{
   lesson('Từ vựng · '+topic,groups.words.slice(i*25,i*25+8),'Đọc từ trước khi xem nghĩa. Thử đặt một câu với từ vừa học.')
  }
  const day=()=>{const d=new Date();return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/86400000}
- const valid=x=>x?.v===1&&['cards','errors','skills','days','passed','sessions'].every(k=>x[k]&&typeof x[k]==='object'&&!Array.isArray(x[k]))
- const db=records.read('study4',valid,()=>null)||{v:1,cards:{},errors:{},skills:{},days:{},passed:{},sessions:{}}
- const save=()=>records.write('study4',db)
+ const contrasts=[
+  ['あお','あ có vòng lớn ở giữa. お có nét ngắn tách rời bên phải.',[2,2]],
+  ['ぬめ','Tìm vòng nhỏ ở đuôi ぬ. Đuôi め mở.',[1,1]],
+  ['ねれわ','Nhìn nét cuối. ね có vòng nhỏ, れ kéo đuôi ra, わ ôm cong vào trong.',[1,1,1]],
+  ['はほ','ほ có thêm nét ngang phía trên bên phải.',[1,1]],
+  ['るろ','る có vòng nhỏ ở cuối, ろ không có vòng.',[0,0]],
+  ['さき','さ có một nét ngang, き có hai.',[0,1]],
+  ['しつ','し đi xuống rồi móc lên. つ đi ngang rồi cong về trái.',[0,0]],
+  ['ちら','ち có nét ngang dài trên đầu, ら có một nét ngắn nghiêng.',[0,0]]
+ ]
+ // Validate nested records before trusting the primary copy. Salvage intact
+ // entries when both copies are damaged.
+ const count=n=>Number.isSafeInteger(n)&&n>=0
+ const map=x=>x&&typeof x==='object'&&!Array.isArray(x)
+ const validators={
+  cards:(id,c)=>catalog.has(id)&&count(c?.level)&&c.level<=5&&count(c.due),
+  errors:(key,e)=>catalog.has(e?.id)&&Object.hasOwn(skillNames,e.skill)&&key===e.skill+':'+e.id&&
+   count(e.count)&&count(e.when)&&typeof e.open==='boolean'&&typeof e.wrong==='string'&&
+   (e.skill!=='pair'||catalog.get(e.id).group==='hiragana'&&contrasts.some(([letters])=>letters.includes(catalog.get(e.id).face)))&&
+   (e.skill!=='write'||['hiragana','words'].includes(catalog.get(e.id).group)),
+  skills:(k,x)=>Object.hasOwn(skillNames,k)&&count(x?.hits)&&count(x.tries)&&x.hits<=x.tries,
+  days:(k,x)=>/^\d+$/.test(k)&&count(x?.seconds)&&count(x.total)&&Object.values(x).every(count),
+  passed:(k,x)=>Array.isArray(plan[k]?.items)&&x===true,
+  sessions:(k,x)=>{
+   const ids=plan[k]?.items
+   const task=t=>ids.includes(t?.id)&&['read','listen'].includes(t.skill)
+   return Array.isArray(ids)&&Array.isArray(x?.items)&&x.items.length>0&&x.items.length<=ids.length&&
+    x.items.every(task)&&count(x.at)&&x.at<=x.items.length&&Array.isArray(x.wrong)&&
+    x.wrong.length<=x.at&&x.wrong.every(task)&&typeof x.retest==='boolean'
+  }
+ }
+ const sections=Object.keys(validators)
+ const valid=x=>x?.v===1&&sections.every(k=>map(x[k])&&Object.entries(x[k]).every(([id,item])=>validators[k](id,item)))
+ function repair(x){
+  const result={v:1,imported:x?.imported===true}
+  for(const k of sections)result[k]=Object.fromEntries(Object.entries(map(x?.[k])?x[k]:{}).filter(([id,item])=>validators[k](id,item)))
+  return result
+ }
+ const db=records.read('study4',valid,repair)||repair(null)
+ // Another tab can finish a review while this tab is idle.
+ let snapshot=records.get('study4')
+ function refresh(){
+  const raw=records.get('study4')
+  if(snapshot===raw)return
+  const latest=records.read('study4',valid,repair)
+  if(latest)Object.assign(db,latest)
+  snapshot=records.get('study4')
+ }
+ function save(){
+  records.write('study4',db)
+  snapshot=records.get('study4')
+ }
+ window.addEventListener('storage',e=>{if(e.key==='study4')refresh()})
  const key=item=>refs.get(item)
  if(!db.imported){
   let count=0
@@ -113,8 +163,20 @@ const learning=(()=>{
  function tick(){
   const now=Date.now()
   if(active){
+   if(now<last)last=now
    const seconds=Math.min(60,Math.floor((now-last)/1000))
-   if(seconds>=1){today().seconds+=seconds;last=now;save()}
+   if(seconds>=1){
+    refresh()
+    const midnight=new Date(now).setHours(0,0,0,0)
+    const current=Math.min(seconds,Math.floor((now-midnight)/1000))
+    today().seconds+=current
+    if(current<seconds){
+     const previous=db.days[day()-1]??={seconds:0,total:0}
+     previous.seconds+=seconds-current
+    }
+    last=now-(now-last)%1000
+    save()
+   }
   }
   if(document.hidden)active=0
  }
@@ -129,6 +191,7 @@ const learning=(()=>{
  // An answer can be graded objectively or self-rated after revealing a card.
  function record(id,skill,ok,wrong='',rating=null){
   if(!catalog.has(id))return
+  refresh()
   const card=db.cards[id]??={level:0,due:day()}
   const level=rating??(ok?Math.min(5,(card.level||0)+1):0)
   const delay=[0,1,3,7,14,30][level]
@@ -159,5 +222,5 @@ const learning=(()=>{
   const i=plan.findIndex((l,i)=>!db.passed[i])
   return i<0?plan.length:i
  }
- return {db,save,shortRound,day,today,streak,tick,record,due,errors,pending,plan,skillNames,key,groups,get:id=>catalog.get(id)}
+ return {contrasts,db,refresh,save,shortRound,day,today,streak,tick,record,due,errors,pending,plan,skillNames,key,groups,get:id=>catalog.get(id)}
 })()
