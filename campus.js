@@ -4,7 +4,8 @@ const campus=(()=>{
  let actions=[],parent=null,dispose=null
  const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
  const btn=(label,fn,cls='',extra='')=>`<button class="${cls}" data-act="${actions.push(fn)-1}" ${extra}>${label}</button>`
- const row=(symbol,title,hint,fn)=>btn(`<i>${symbol}</i><span><b>${title}</b><small>${hint}</small></span>${icon('right')}`,fn,'hub-row')
+ // Menu destinations use their own defaults. Only direct button handlers need the pressed element.
+ const row=(symbol,title,hint,fn)=>btn(`<i>${symbol}</i><span><b>${title}</b><small>${hint}</small></span>${icon('right')}`,()=>fn(),'hub-row')
  const mainBtn=(text,fn)=>btn(text,fn,'hub-action')
  const jp=s=>`<span lang="ja">${esc(s)}</span>`
  function clean(){
