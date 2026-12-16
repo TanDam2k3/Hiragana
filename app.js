@@ -283,7 +283,10 @@ function openMode(m,keepRound=false){
 }
 window.goBack=()=>{
  const menu=document.querySelector('#topic-menu[open]')
- if(testSetup.open)testSetup.close()
+ if(theoryBox.open)backTheory()
+ else if(tipsBox.open)tipsBox.close()
+ else if(numberLesson.open)numberLesson.close()
+ else if(testSetup.open)testSetup.close()
  else if(resetBox.open)resetBox.close()
  else if(settingsBox.open)settingsBox.close()
  else if(penBox.open)penBox.close()
@@ -555,7 +558,7 @@ function kanaOption(deck,i){
 }
 function chart(){
  let list=ids.filter(i=>!filter||(filter===1?!s.known.includes(i):s.stars.includes(i)))
- return `${vocab?'<h2>'+(group?'Từ vựng · '+wordGroups[group]:'Tra từ vựng')+'</h2>':''}<div class="filters">${['Tất cả','Cần ôn','Đã đánh dấu'].map((t,j)=>`<button class="${j===filter?'selected':''}" onclick="filter=${j};render()">${t}</button>`).join('')}</div>
+ return `${vocab?`<div class="row lookup-title"><h2>${group?wordGroups[group]:'Tra từ vựng'}</h2><button id="open-numbers" aria-haspopup="dialog" aria-controls="numbers" onclick="openNumbers()">Số &amp; tuổi ${icon('right')}</button></div>`:''}<div class="filters">${['Tất cả','Cần ôn','Đã đánh dấu'].map((t,j)=>`<button class="${j===filter?'selected':''}" onclick="filter=${j};render()">${t}</button>`).join('')}</div>
  ${vocab?`${group>1?'':topicPicker(list)}
  <div class="wordlist">${list.filter(i=>!topic||data[i][2]===topic).map(i=>`<button ${s.known.includes(i)?'disabled':''} onclick="select(${i})"><img loading="lazy" src="${pictures['w'+i]}" alt=""><span lang="ja">${data[i][0]}</span><small>${data[i][1]}</small><b>${s.stars.includes(i)?'★':''}${s.known.includes(i)?'✓':''}</b></button>`).join('')||'<p>Không có từ nào trong mục này.</p>'}</div>`:''}
  ${vocab?'':'<div class="kana-list">'+kanaGrid(list)+'</div>'}`
@@ -784,7 +787,7 @@ function fitLayout(){
  const header=main.querySelector('header')
  if(!header)return
  const title=header.querySelector('h1'),tools=header.querySelector('.tools')
- header.classList.toggle('compact',header.clientWidth-tools.offsetWidth<(mode===2?140:139))
+ header.classList.toggle('compact',header.clientWidth-tools.offsetWidth<(mode===0?168:mode===2?140:139))
  const available=header.clientWidth-tools.offsetWidth-title.querySelector('img').offsetWidth-18
  for(const el of title.querySelectorAll('strong,.deck-trigger span')){
   const arrow=el.querySelector('svg')?19:0
@@ -813,7 +816,7 @@ function render(){
  main.classList.toggle('listening',listening&&!writing)
  const kanaChart=mode===1&&!vocab
  main.classList.toggle('kana-chart',kanaChart)
- main.innerHTML=`<header>${brand()}<div class="tools">${kanaChart?kanaOption(kanaDecks[6],6):''}${mode===2?practicePicker():''}<button class="settings-trigger" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="settings" onclick="openSettings()">${icon('gear')}</button></div></header>`+[study,chart,quiz][mode]()
+ main.innerHTML=`<header>${brand()}<div class="tools">${kanaChart?kanaOption(kanaDecks[6],6):''}${mode===2?practicePicker():mode===0?'<button class="theory-trigger" aria-controls="theory" aria-haspopup="dialog" onclick="openTheory()">Lý thuyết</button><button class="tips-trigger" aria-label="Mẹo học tập" aria-controls="study-tips" aria-haspopup="dialog" onclick="openStudyTips()">Mẹo</button>':''}<button class="settings-trigger" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="settings" onclick="openSettings()">${icon('gear')}</button></div></header>`+[study,chart,quiz][mode]()
  if(mode===2&&step<q.length)records.put('activeQuiz',JSON.stringify({key:storageKey,q,step,score,choice,options,listening,fullQuiz}))
  else if(records.get('activeQuiz')!==null)records.put('activeQuiz',null)
  showSidebar()

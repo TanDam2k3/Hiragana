@@ -1,5 +1,5 @@
-const CACHE='hiragana-mobile-6fdb9c6fcdd379dc'
-const files=["NOTICE.txt", "Nunito-license.txt", "app.html", "app.js", "avatar.png", "effects.js", "handwriting.js", "hints.js", "icon180.png", "icon192.png", "icon512.png", "index.html", "kana-paths.js", "manifest.webmanifest", "mark-sounds.js", "motion.js", "nunito-latin-wght-normal.woff2", "nunito-vietnamese-wght-normal.woff2", "offline.js", "pictures.js", "practice.js", "pronunciations.js", "settings.js", "spring.webp", "storage.js", "style.css", "syllable-sounds.js", "syllables.js", "words.js"]
+const CACHE='hiragana-mobile-7db54be5f5fb82a1'
+const files=["NOTICE.txt", "Nunito-license.txt", "app.html", "app.js", "avatar.png", "effects.js", "handwriting.js", "hints.js", "icon180.png", "icon192.png", "icon512.png", "index.html", "kana-paths.js", "manifest.webmanifest", "mark-sounds.js", "motion.js", "number-lesson.js", "number-sounds.js", "numbers.js", "nunito-latin-wght-normal.woff2", "nunito-vietnamese-wght-normal.woff2", "offline.js", "pictures.js", "practice.js", "pronunciations.js", "settings.js", "spring.webp", "storage.js", "study-tips.js", "style.css", "syllable-sounds.js", "syllables.js", "theory.js", "words.js"]
 self.addEventListener('install',e=>e.waitUntil((async()=>{
  const cache=await caches.open(CACHE)
  for(let i=0;i<files.length;i+=2){
