@@ -134,11 +134,13 @@ function makeSeven(ctx){
    if(!document.hidden&&box.open)next?.(ok)
   }
   if(!soundEnabled)toggleSound()
+  const card=typeof text==='object'&&text?.id?text:null
+  if(card)text=card.audio
   const key=text.replaceAll(' ','').replace(/。$/,'')
-  const clip=!vi&&(sounds7[key]||pronunciations[key]||academySounds[key]||courseSounds[key]||sixSounds[key]||syllableAudio[key]||numberSounds[key])
+  const clip=!vi&&(L.recording(card)||sounds7[key]||pronunciations[key]||academySounds[key]||courseSounds[key]||sixSounds[key]||syllableAudio[key]||numberSounds[key])
   if(clip){
    const player=activeSound=new Audio('data:audio/mpeg;base64,'+clip)
-   player.playbackRate=rate
+   player.preservesPitch=true;player.playbackRate=rate
    player.onended=()=>finish(true);player.onerror=()=>finish(false)
    player.play().catch(()=>finish(false));return
   }
@@ -149,7 +151,11 @@ function makeSeven(ctx){
   }else if(window.speechSynthesis){
    const u=new SpeechSynthesisUtterance(text)
    u.lang=vi?'vi-VN':'ja-JP';u.rate=rate
-   if(second){const v=speechSynthesis.getVoices().filter(v=>v.lang.startsWith("ja"));if(v[1])u.voice=v[1]}
+   const voices=speechSynthesis.getVoices()
+   const matches=voices.filter(v=>v.lang.toLowerCase().split(/[-_]/)[0]===(vi?'vi':'ja'))
+   matches.sort((a,b)=>Number(b.localService)-Number(a.localService))
+   if(matches.length)u.voice=matches[second&&!vi&&matches.length>1?1:0]
+   else if(voices.length)return finish(false)
    u.onend=()=>finish(true);u.onerror=()=>finish(false);speechSynthesis.speak(u)
   }else finish(false)
  }
@@ -460,7 +466,7 @@ function makeSeven(ctx){
    show(panel((ok?'Đạt':'Thử lại')+' · '+(m===6?jp(situation[3]):jp(c.face)+' · '+esc(c.answer)))+mainBtn('Câu tiếp',()=>react(m)))
   }
   page(modes[m],reactions,()=>panel('<b id="timer7"></b><h3>'+ (m===6?situation[2]:prompt)+'</h3>')+status+
-   ([1,4].includes(m)?wide('Nghe lại',()=>say(c.audio,1,ok=>{if(ok)start()})):'')+
+   ([1,4].includes(m)?wide('Nghe lại',()=>say(c,1,ok=>{if(ok)start()})):'')+
    (m<=2?all(shuffle(choices),k=>wide(esc(label(k)),()=>mark(k===id,label(k)))):
    m===3?field()+mainBtn('Kiểm tra',()=>mark(clean(input().value)===c.face,input().value)):
    m===4?'<div class="trainer"></div>':voice.markup()+wide('Xem mẫu',b=>b.outerHTML=panel(jp(m===6?situation[3]:c.face))+strip(tile('Cần ôn',()=>mark(false)),tile('Đã nói được',()=>mark(true)))))+feedback)
@@ -476,7 +482,7 @@ function makeSeven(ctx){
    }
    timer=setInterval(tick,200);tick()
   }
-  if([1,4].includes(m))say(c.audio,1,ok=>{if(ok)start()});else start()
+  if([1,4].includes(m))say(c,1,ok=>{if(ok)start()});else start()
   cleanup(()=>{live=false;stop();clearInterval(timer)})
  }
  function radio(){
@@ -499,7 +505,7 @@ function makeSeven(ctx){
     if(!active||version!==v)return
     const id=ids[at%ids.length],c=get(id),[s,vi]=example(id)
     out.innerHTML=panel(jp(c.face)+' · '+esc(c.answer)+'<br>'+jp(s)+'<br>'+esc(vi))
-    const seq=Array(+reps).fill([c.audio,false])
+    const seq=Array(+reps).fill([c,false])
     if(mode==='Song ngữ')seq.push([c.answer,true])
     seq.push([s.replace(/[ 「」]/g,''),false])
     if(mode==='Song ngữ')seq.push([vi,true])
@@ -507,7 +513,7 @@ function makeSeven(ctx){
      if(!active||version!==v)return
      if(!seq.length){at++;play();return}
      const [t,isVi]=seq.shift()
-     say(t,+speed,ok=>{if(!ok){pause();return}delay=setTimeout(next,+gap*1000)})
+     say(t,+speed,ok=>{if(!ok){pause();return}delay=setTimeout(next,+gap*1000)},isVi)
     }
     next()
    }

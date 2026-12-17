@@ -671,7 +671,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   setTimeout(()=>URL.revokeObjectURL(link.href),30000)
  }
 
- const keys=[...kanaDecks.map(x=>x.key),'words1','study4','academy5','practiceDay','letterDeck','activeDeck','wordGroup','openToday','motion','autoRead','effects','soundEnabled','theoryChapter','activeQuiz','activeWriting']
+ const keys=[...kanaDecks.map(x=>x.key),'words1','study4','academy5','practiceDay','letterDeck','activeDeck','wordGroup','openToday','motion','autoRead','effects','soundEnabled','theoryChapter','theoryReview','activeQuiz','activeWriting']
  function exportText(){
   const data=Object.fromEntries(keys.map(k=>[k,records.get(k)]))
   data.target9=records.get('target9')
@@ -681,6 +681,8 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   const obj=JSON.parse(text)
   if(text.length>3000000||obj?.app!=='Hiragana'||obj.version!==1||!obj.data)throw Error()
   const data=obj.data
+  if(data.theoryReview===undefined)data.theoryReview=null
+  if(data.theoryReview!==null&&!validTheoryLog(records.parse(data.theoryReview)))throw Error()
   if(data.target9!=null&&!['80','85','90','95'].includes(data.target9))throw Error()
   for(const k of keys)if(data[k]!==null&&typeof data[k]!=='string')throw Error()
   if(!L.valid(records.parse(data.study4)))throw Error()
@@ -737,6 +739,12 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
     }
     if(conflicts&&!confirm(conflicts+' kỹ năng khác nhau giữa hai máy. Ưu tiên lần ôn mới hơn, sau đó số lượt cao hơn. Nếu bằng nhau, giữ máy này. Tiếp tục?'))return
     const combined=mergeEight(local,data)
+    const log=records.parse(local.theoryReview)||{}
+    for(const [key,x] of Object.entries(records.parse(data.theoryReview)||{})){
+     const prev=log[key]
+     if(!prev||prev.day<x.day||prev.day===x.day&&prev.level<x.level)log[key]=x
+    }
+    combined.theoryReview=JSON.stringify(log)
     data=parseBackup(JSON.stringify({app:'Hiragana',version:1,data:combined}))
    }
    if(!confirm(merge?'Ghép kỹ năng, thẻ cá nhân và nhật ký từ bản sao?':'Thay tiến độ trên máy bằng bản sao đã chọn?'))return
@@ -744,7 +752,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    if(data.target9&&!merge)changes.set('target9',data.target9)
    for(const k of keys){
     changes.set(k,data[k])
-    if(['study4','academy5','words1','practiceDay',...kanaDecks.map(d=>d.key)].includes(k))changes.set(k+'.backup',data[k])
+    if(['study4','academy5','words1','practiceDay','theoryReview',...kanaDecks.map(d=>d.key)].includes(k))changes.set(k+'.backup',data[k])
    }
    const old=[...changes.keys()].map(k=>[k,localStorage.getItem(k)])
    const put=([k,v])=>v===null?localStorage.removeItem(k):localStorage.setItem(k,v)

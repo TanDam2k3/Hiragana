@@ -96,9 +96,9 @@ const campus=(()=>{
   if(!soundEnabled){area.querySelector('.hub-status').textContent='Âm thanh đang tắt. Bật trong Cài đặt để nghe.';return}
   voice.stop()
   stopSound()
-  if(c.group==='extended')return academy.coach.seven.say(c.audio,slow?.7:1,ok=>done?.(!ok))
+  if(c.group==='extended')return academy.coach.seven.say(c,slow?.7:1,ok=>done?.(!ok))
   const k=c.audio
-  const clip=courseSounds[k]||syllableAudio[k]||numberSounds[k]||pronunciations[k]||academySounds[k]
+  const clip=L.recording(c)||courseSounds[k]||syllableAudio[k]||numberSounds[k]||pronunciations[k]||academySounds[k]
   const a=new Audio('data:audio/mpeg;base64,'+clip)
   activeSound=a
   a.playbackRate=slow ? .7 : 1

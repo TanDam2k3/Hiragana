@@ -148,7 +148,7 @@ body{background:var(--screen);background-attachment:fixed}
  body:has(#print11)>:not(#print11){display:none!important}
  html:has(#print11),body:has(#print11){overflow:visible!important;height:auto!important;background:white!important;position:static!important}
  #print11{display:block;color:black}#print11 p{display:flex;margin:3mm 0;break-inside:avoid}
- #print11 p>*{width:21mm;height:21mm;text-align:center;border:1px solid #888;font:15mm/21mm sans-serif}
+ #print11 p>*{width:21mm;height:21mm;text-align:center;border:1px solid #888;font:15mm/21mm KanaRi,sans-serif}
  #print11 i{color:#ccc}
 }
 .trainer-pad.zoom11{transform:scale(1.42);transform-origin:center;pointer-events:none}
@@ -246,3 +246,67 @@ main.kana-chart .filters button.selected:after{background:currentColor}
 .pen-work:has(canvas.erasing) #pen-result{display:none}
 .pen-work:has(canvas.erasing) .pen-hint{display:block;color:var(--control)}
 @media(orientation:landscape) and (max-height:500px){.pen-hint{font-size:12px}}
+
+/* Theory, including the independent recall and delayed review screens. */
+#theory .theory-body{line-height:1.6;scroll-padding-block:12px}
+#theory .theory-row{border-color:var(--outline);gap:10px;padding:10px}
+#theory .theory-row span{flex:none}
+#theory .theory-row small{display:block;font-size:13px;color:var(--subtle)}
+#theory .theory-body h4{color:var(--control)}
+#theory .theory-progress{font-size:14px;color:var(--subtle);margin:12px 2px;font-weight:800}
+.theory-progress progress{display:block;width:100%;height:8px;margin-top:5px;accent-color:#21745c}
+#theory .review-now{background:var(--control);color:var(--screen);width:100%;margin:10px 0;min-height:44px}
+#theory :is(.theory-worked,.theory-recall,.lesson-check,.theory-done){padding:12px 14px;border-radius:15px;border:1px solid var(--outline);background:var(--surface);margin:12px 0}
+#theory .theory-worked h4{margin:0 0 5px}
+#theory .theory-worked strong{font-size:1.14em;color:var(--heading);font-weight:850}
+#theory :is(.theory-worked,.theory-recall) p{margin:6px 0 0}
+#theory .theory-recall summary{list-style:none;cursor:pointer}
+.theory-recall summary::-webkit-details-marker{display:none}
+.theory-recall summary b{display:block;color:var(--control)}
+.theory-recall summary span{display:block;text-align:center;border-radius:10px;background:var(--rail);color:var(--control);font-size:14px;font-weight:850;padding:9px;margin-top:9px}
+.theory-recall[open] summary span{display:none}
+#theory .theory-recall[open] p{padding-top:9px;border-top:1px solid var(--outline)}
+#theory .theory-done{background:var(--rail);color:var(--control);font-weight:800}
+#theory .lesson-check>div{flex-wrap:wrap}
+#theory .lesson-check button{flex:1 1 auto;min-height:44px;padding:6px 10px}
+#theory .lesson-check button:disabled{opacity:1}
+#theory .lesson-check button.correct:before{content:"✓ ";}
+#theory .lesson-check button.incorrect:before{content:"× ";}
+#theory .lesson-samples button{border-color:var(--outline)}
+#theory .lesson-samples:not(.vowels){flex-wrap:wrap}
+#theory .lesson-samples:not(.vowels) button{flex:1 1 90px}
+#theory .lesson-samples:not(.vowels) button:has(strong:nth-last-child(4)){min-width:78px}
+.night #theory .lesson-check button:not(.correct,.incorrect){background:var(--rail);color:var(--heading)}
+.night #theory .theory-row{background:var(--surface)!important;color:var(--heading)!important}
+.large-text #theory .theory-body{font-size:17px}
+#theory .stroke-picker label{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
+#theory .stroke-picker select{flex:1;height:46px;min-width:94px;max-width:165px;background:var(--surface);color:var(--heading);border-color:var(--outline)}
+#theory .stroke-picker button{height:46px;flex:none}
+#theory .stroke-picker{color:var(--heading)}
+#theory .lesson-samples:not(.vowels):has(button:nth-child(3)) button{flex-basis:26%}
+#theory .stroke-steps>div{background:var(--surface);color:var(--heading);border:1px solid var(--outline);min-width:0}
+#theory .stroke-steps path:last-of-type{stroke:#ac2948}
+.night #theory .stroke-steps path:last-of-type{stroke:#ff9eb0}
+.night #theory .stroke-steps circle{fill:#ff9eb0}
+#theory .stroke-picker button{color:var(--control);background:var(--rail);border-radius:12px}
+#theory .stroke-picker button.playing{color:var(--screen);background:var(--control)}
+#theory .lesson-nav button:first-child{background:var(--rail);color:var(--control)}
+#theory .lesson-nav button:last-child{background:var(--control);color:var(--screen)}
+
+/* Reading path inside each theory chapter. */
+#theory .theory-aim{font-weight:800;color:var(--control);margin:8px 0 2px}
+#theory .theory-aim+p{margin-top:3px}
+#theory .theory-parts h4{font-size:1.1em;margin:18px 0 8px}
+.theory-parts ol{list-style:none;padding:0;margin:0;counter-reset:part}
+.theory-parts li{counter-increment:part;position:relative;padding:10px 0 10px 34px}
+.theory-parts li+li{border-top:1px solid var(--outline)}
+.theory-parts li:before{content:counter(part);position:absolute;left:0;top:10px;width:25px;line-height:25px;border-radius:50%;text-align:center;font-size:14px;font-weight:850;color:var(--control);background:var(--rail)}
+#theory .theory-parts li p{margin:4px 0 0}
+.theory-parts li strong{font-size:1.05em;color:var(--heading);font-weight:850}
+.theory-more{background:var(--surface);border:1px solid var(--outline);border-radius:14px;margin-block:6px 14px}
+.theory-more summary{display:flex;align-items:center;min-height:46px;gap:12px;padding:10px 12px;font-weight:800;color:var(--control);cursor:pointer}
+.theory-more summary::-webkit-details-marker{display:none}
+.theory-more summary:after{content:"+";margin-left:auto;font-size:20px}
+.theory-more[open] summary:after{content:"−"}
+#theory .theory-more p{margin:0;padding:0 12px 12px}
+#theory .lesson-check button{min-width:0;overflow-wrap:anywhere}

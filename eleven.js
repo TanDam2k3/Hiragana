@@ -71,7 +71,7 @@ function makeEleven(ctx,eight,ten){
   }
   function run(g){
    const write=g.filter(id=>/^[hkj]/.test(id))
-   page('Ngày '+d+' · '+g.length+' mục',menu,()=>note('Chạm để nghe. Thử nhớ nghĩa trước khi mở đáp án.')+all(g,id=>fold(jp(get(id).face),note(esc(get(id).answer))+hear(get(id).audio)))+status+
+   page('Ngày '+d+' · '+g.length+' mục',menu,()=>note('Chạm để nghe. Thử nhớ nghĩa trước khi mở đáp án.')+all(g,id=>fold(jp(get(id).face),note(esc(get(id).answer))+hear(get(id))))+status+
    buttons(btn('Tự nhớ',()=>drill(g.map(id=>({id,skill:'self'})),()=>run(g))),btn('Nghe',()=>drill(g.map(id=>({id,skill:'listen'})),()=>run(g))))+
    (write.length?wide('Tập viết',()=>drill(write.map(id=>({id,skill:'write'})),()=>run(g))):'')+
    wide('Tập đặt câu',()=>build(0,()=>run(g)))+mainBtn('Kiểm tra nhanh',()=>nine.quiz(g.map((id,i)=>nine.question(id,soundEnabled&&i%2)),()=>run(g),score=>{
@@ -116,7 +116,7 @@ function makeEleven(ctx,eight,ten){
   const d=data(),results=search(q),matches=results.slice(offset,offset+12)
   const go=t=>{if(!norm(t)||t.length>60)return;d.history=[t,...d.history.filter(x=>x!==t)].slice(0,20);commit();lookup(t,0,back)}
   page('Tra từ ngoại tuyến',back,()=>field('Kana, Kanji, romaji hoặc nghĩa',q)+mainBtn('Tra từ',()=>go(input()))+status+
-   (q?note(results.length+' kết quả · EN là nghĩa tiếng Anh')+all(matches,({a,b,c,id,v,near})=>fold((near?'Gần đúng · ':'')+esc(a)+' · '+esc(b),note((id?'':'EN · ')+esc(c))+hear(b)+
+   (q?note(results.length+' kết quả · EN là nghĩa tiếng Anh')+all(matches,({a,b,c,id,v,near})=>fold((near?'Gần đúng · ':'')+esc(a)+' · '+esc(b),note((id?'':'EN · ')+esc(c))+hear(get(id)||b)+
    (v?note('Khả năng · Ý chí · Điều kiện')+note(forms(v).slice(10,13).join(' · '))+note(forms(v).slice(0,10).join(' · ')):id?ten.word(id):'')+
    (a.length>100?'':wide(d.star.includes(a)?'Bỏ lưu':'Lưu từ',()=>{d.star=d.star.includes(a)?d.star.filter(x=>x!==a):[a,...d.star].slice(0,500);commit();lookup(q,offset,back)}))+
    all([...new Set([...a])],ch=>{const x=kanji9.find(k=>k[0]===ch);return x?wide(esc(ch)+' · '+esc(x[3])+' · Từ ghép',()=>go(ch)):''})))+
@@ -204,7 +204,7 @@ Cà phê|砂糖を入れますか|Cho đường không?|少しお願いします
   function play(auto=false,repeat=1){
    clearTimeout(timer)
    const seq=++token
-   function say(s,next,vi=false){if(live&&token===seq&&!document.hidden)seven.say(s,speed,ok=>{if(ok&&live&&seq===token)next()},vi,level===3&&index%2)}
+   function say(s,next,vi=false){if(live&&token===seq&&!document.hidden)seven.say(!vi&&s===word?c:s,speed,ok=>{if(ok&&live&&seq===token)next()},vi,level===3&&index%2)}
    const next=()=>{if(!live||token!==seq||document.hidden)return;audio(level,(index+1)%pool.length,speed);area.querySelector('.auto11')?.click()}
    say(word,()=>{
     if(auto)timer=setTimeout(()=>say(vi,()=>say(word,()=>{
@@ -313,13 +313,13 @@ Cà phê|砂糖を入れますか|Cho đường không?|少しお願いします
    finished=true
    const r=eight.data().results
    r.unshift([day(),'N'+n+' · '+(grammar?'Ngữ pháp':skillNames[kind]),score,qs.length]);r.splice(100);commit()
-   page('Kết quả',exam,()=>panel('Đúng '+score+'/'+qs.length+note('Đã trả lời '+i+' câu'))+all(miss.concat(qs.slice(i)),t=>fold(jp(grammar?t.q:t.why),note(esc(t.a))+(grammar?note(esc(t.why)):hear(get(t.id).audio))))+status+
+   page('Kết quả',exam,()=>panel('Đúng '+score+'/'+qs.length+note('Đã trả lời '+i+' câu'))+all(miss.concat(qs.slice(i)),t=>fold(jp(grammar?t.q:t.why),note(esc(t.a))+(grammar?note(esc(t.why)):hear(get(t.id)))))+status+
     (miss.length?mainBtn('Luyện lại lỗi',()=>nine.quiz(grammar?miss.map(({id,...q})=>q):miss,exam)):'')+wide('Đề khác',exam))
   }
   function run(){
    if(i===qs.length||Date.now()>=end)return finish()
    const t=qs[i],start=Date.now(),index=i
-   page('N'+n+' · '+(i+1)+' / '+qs.length,exam,()=>'<b class="time11"></b>'+panel(t.audio?hear(t.audio):jp(t.q))+status+all(shuffle([t.a,t.b]),v=>wide(esc(v),()=>{
+   page('N'+n+' · '+(i+1)+' / '+qs.length,exam,()=>'<b class="time11"></b>'+panel(t.audio?hear(get(t.id)||t.audio):jp(t.q))+status+all(shuffle([t.a,t.b]),v=>wide(esc(v),()=>{
     if(finished||index!==i)return
     if(Date.now()>=end)return finish()
     if(v===t.a)score++;else miss.push(t)

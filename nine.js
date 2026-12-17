@@ -28,7 +28,7 @@ function makeNine(ctx,eight){
   const {title,ids}=batch(d)
   data().resume=d;save()
   if(ids.length>8)return ctx.eleven.parts(d,ids,journey)
-  page('Ngày '+d+' · '+title,journey,()=>note('Chạm để nghe rồi tự nhớ nghĩa. Đạt 80% ở lượt kiểm tra để qua bài.')+all(ids,id=>wide(jp(get(id).face)+' · '+esc(get(id).answer),()=>seven.say(get(id).audio)))+status+mainBtn('Kiểm tra nhanh',()=>quiz(ids.map((id,i)=>question(id,soundEnabled&&i%2)),()=>daily(d),score=>{
+  page('Ngày '+d+' · '+title,journey,()=>note('Chạm để nghe rồi tự nhớ nghĩa. Đạt 80% ở lượt kiểm tra để qua bài.')+all(ids,id=>wide(jp(get(id).face)+' · '+esc(get(id).answer),()=>seven.say(get(id))))+status+mainBtn('Kiểm tra nhanh',()=>quiz(ids.map((id,i)=>question(id,soundEnabled&&i%2)),()=>daily(d),score=>{
    const pass=score*5>=ids.length*4
    saveDay(pass,'day9'+d,'course')
    while(data().at<90&&state().done['day9'+(data().at+1)])data().at++
@@ -48,7 +48,7 @@ function makeNine(ctx,eight){
   const usage=({接尾辞:'Đọc じょう sau danh từ để nói về một phương diện, như 安全上.',名詞:'Tìm trợ từ sau danh từ. Thử dùng từ này làm chủ đề với は.',動詞:'Tìm phần đuôi thay đổi khi chuyển sang thể lịch sự hoặc quá khứ.',形容詞:'Khi bổ nghĩa cho danh từ, giữ đuôi い.',形状詞:'Chú ý な trước danh từ và に khi bổ nghĩa hành động.',副詞:'Tìm hành động hoặc tính chất được bổ nghĩa.',接続詞:'Xem ý phía sau bổ sung hay đối lập với câu trước.',代名詞:'Xác định người hoặc vật được nhắc tới.',連体詞:'Đặt ngay trước danh từ.',接頭辞:'Phần này đứng trước từ chính.',感動詞:'Luyện nói theo tình huống và chú ý sắc thái.'})[pos]
   return ctx.ten.word(id)+fold('Cách dùng và ví dụ',panel(jp(form)+' · '+jp(c.audio)+(state().romaji==='off'||state().romaji!=='on'&&db.cards[id]?.level>=(state().seven?.hide||2)?'':' · '+esc(latin8(c.audio)))+note(esc(usage||''))+(phrase?note('Cụm từ · '+jp(phrase))+hear(phrase):'')+accent+note(esc(label||'Kiểm tra từ loại trong ngữ cảnh'))+note('Nhớ theo âm · '+jp(mora.join('・'))+' → '+meaning))+
    all(examples,([s,n,user])=>panel(jp(s)+hear(s)+note(n?'Tatoeba #'+n+' · '+esc(user)+' · CC BY 2.0 FR':'Câu luyện tập · Hiragana')))+
-   (related.length?note('Gần âm hoặc cùng chữ')+all(related,k=>wide(jp(get(k).face)+' · '+esc(get(k).answer),()=>seven.say(get(k).audio))):'')+wide('Tự kiểm tra',()=>drill([{id,skill:'read'},{id,skill:'listen'}],learn)))
+   (related.length?note('Gần âm hoặc cùng chữ')+all(related,k=>wide(jp(get(k).face)+' · '+esc(get(k).answer),()=>seven.say(get(k)))):'')+wide('Tự kiểm tra',()=>drill([{id,skill:'read'},{id,skill:'listen'}],learn)))
  }
  function components(ch){
   const parts=[...new Set([...(pieces9[ch]||'')])].filter(x=>x!==ch)
@@ -125,7 +125,7 @@ function makeNine(ctx,eight){
     saveDay(ok,'quiz9'+(t.id||t.q),t.kind||'quiz')
     show(panel((ok?'Đúng':'Đáp án · '+esc(t.a))+note(esc(t.why||'')))+mainBtn(i+1===items.length||survival&&!ok?'Kết quả':'Tiếp tục',()=>{if(survival&&!ok)items=items.slice(0,i+1);run(i+1)}))
    }))+feedback)
-   if(t.audio)seven.say(t.audio)
+   if(t.audio)seven.say(get(t.id)||t.audio)
   }
   run(0)
  }

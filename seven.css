@@ -71,7 +71,7 @@
 #campus .result7 .hub-wide small{color:var(--quiet);font-weight:650}
 #campus .result7 .tile7{font-size:13px;padding-inline:8px}
 #campus .list-filter{margin:2px 0 12px}
-#campus .entry,.word-search{border-radius:13px;border:1px solid #c7cedf;background:var(--paper,#fff);color:inherit;padding:10px 12px;font:650 16px/1.35 Nunito,sans-serif;min-height:46px;width:100%;max-width:100%;user-select:text}
+#campus .entry,.word-search{border-radius:13px;border:1px solid #c7cedf;background:var(--paper,#fff);color:inherit;padding:10px 12px;font:650 16px/1.35 KanaRi,Nunito,sans-serif;min-height:46px;width:100%;max-width:100%;user-select:text}
 #campus .entry::placeholder,.word-search::placeholder{color:var(--quiet,#606982);opacity:1}
 .word-search{margin:8px 0;flex:none}
 .wordlist button[hidden],.word-empty[hidden]{display:none!important}

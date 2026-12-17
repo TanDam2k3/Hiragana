@@ -15,7 +15,7 @@ button.daily{min-height:0;padding:0;white-space:nowrap;position:relative;font-we
 .campus-body{flex:1;overflow:auto;overscroll-behavior:contain;padding:0 max(16px,env(safe-area-inset-right)) calc(20px + env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));font-size:15px;line-height:1.45;overflow-wrap:anywhere}
 .campus-body h3{margin:14px 0 8px;font-size:18px}
 .campus-body p{margin:8px 0 13px}
-.campus-body button,.campus-body select,.hub-action{border-radius:14px;font:850 15px/1.28 Nunito,sans-serif}
+.campus-body button,.campus-body select,.hub-action{border-radius:14px;font:850 15px/1.28 KanaRi,Nunito,sans-serif}
 .hub-summary{justify-content:space-between;font-size:14px;padding:6px 0}
 .hub-summary span,.hub-row small{color:#636b86;font-weight:700}
 #campus progress{display:block;border:0;width:100%;height:7px;border-radius:7px;overflow:hidden;background:#eae2e3;accent-color:#209479}
@@ -49,7 +49,7 @@ button.daily{min-height:0;padding:0;white-space:nowrap;position:relative;font-we
 .hub-panel,.voice-box,.hub-good,.hub-bad,.hub-note{padding:14px;border-radius:17px;margin:10px 0}
 .hub-panel progress{margin:5px 0 8px}
 .hub-face{text-align:center;font-size:clamp(25px,8vw,40px);padding:28px 12px}
-.hub-face small{display:block;font:800 15px Nunito,sans-serif;color:#666b82;margin-top:8px}
+.hub-face small{display:block;font:800 15px KanaRi,Nunito,sans-serif;color:#666b82;margin-top:8px}
 .hub-buttons{margin:6px 0}
 .hub-buttons>*{flex:1;min-width:0}
 .hub-choices{align-items:stretch}

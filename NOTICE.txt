@@ -542,3 +542,8 @@ THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 lex11.js uses additional JLPT deck entries (N5–N2), from jamsinclair/open-anki-jlpt-decks under the MIT notice above. English glosses, filtered and deduplicated.
+
+11.2 · Bản thu tiếng Nhật của Kanji alive và Fukujinzuke (Lingua Libre qua Kitsunebi), CC BY 4.0. Xem audio-credits.txt để biết từng bản thu, nguồn và chỉnh sửa.
+
+11.2.1 · KanaRi (U+308A) trong style.css được chuyển từ hai đường nét KanjiVG của Ulrich Apel và cộng tác viên thành đường viền WOFF2. Phông này theo CC BY-SA 3.0.
+https://kanjivg.tagaini.net/ · https://creativecommons.org/licenses/by-sa/3.0/

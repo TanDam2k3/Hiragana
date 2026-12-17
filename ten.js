@@ -204,7 +204,7 @@ function makeTen(ctx,eight){
    b.disabled=true
    const ok=(reverse?[target,c.audio,entry[0]]:[target]).some(t=>norm(t.toLowerCase())===value)
    const finish=pass=>{L.record(id,'read',pass,'Tự nhớ từ');recall(shuffle(ids)[0],!reverse)}
-   show(panel((ok?'Khớp mẫu':'Hãy đối chiếu')+' · '+jp(c.face)+' · '+esc(c.answer)+hear(c.audio))+
+   show(panel((ok?'Khớp mẫu':'Hãy đối chiếu')+' · '+jp(c.face)+' · '+esc(c.answer)+hear(c))+
     (ok?mainBtn('Đúng · Tiếp tục',()=>finish(true)):buttons(btn('Cần ôn',()=>finish(false)),btn('Cùng nghĩa',()=>finish(true)))))
   })+feedback+status)
  }
@@ -267,7 +267,7 @@ function makeTen(ctx,eight){
    show(note('Đối chiếu theo mẫu ngoại tuyến. Các gợi ý chưa xác nhận toàn bộ câu.')+
     all(tips,t=>panel(t))+all(verbs,([a,i])=>row('文',a[0],a[2]+' · Xem cấu trúc',()=>phrase(i)))+
     all(matches,([t,why])=>panel('<b>'+t+'</b>'+note(why)))+
-    all(found,id=>wide(jp(get(id).face)+' · '+esc(get(id).answer),()=>seven.say(get(id).audio)))+
+    all(found,id=>wide(jp(get(id).face)+' · '+esc(get(id).answer),()=>seven.say(get(id))))+
     (!found.length&&!matches.length&&!verbs.length?note('Chưa nhận ra mẫu này. Thử tra một cụm ngắn.'):'' )+
     hear(s)+store(s,'Tự phân tích','Trợ giảng')+wide('Tra từ trong câu',()=>seven.search(false,()=>tutor(up,s),s)))
   })+status+feedback+wide('Gợi ý viết và AI trên máy',nine.tools.tutor)+wide('Tạo hội thoại theo chủ đề',challenge)+wide('Tạo bài đọc',generate)+

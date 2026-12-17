@@ -1,7 +1,7 @@
 .coach-six{display:grid;grid-template-columns:1fr auto;align-items:center;margin:10px 0 12px;border-radius:24px;padding:18px;background:linear-gradient(125deg,#22345d,#455692);color:#fff;box-shadow:0 6px 12px #283a6b18}
 #campus .coach-six small{color:#f9dac9;font-weight:900;letter-spacing:1px}
 #campus .coach-six h3{font-size:23px;color:#fff;margin:5px 0}
-.coach-six>span{font:56px serif;color:#ffdacc;transform:rotate(8deg)}
+.coach-six>span{font:56px KanaRi,serif;color:#ffdacc;transform:rotate(8deg)}
 #campus .coach-six .hub-action{grid-column:1/-1;background:#fff3eb;color:#22345d;margin:14px 0 0;border-radius:15px}
 .six-grid,.six-odd,.six-pairs,.six-chips{display:grid;gap:7px;margin:10px 0;grid-template-columns:repeat(4,minmax(0,1fr))}
 .six-pairs{grid-template-columns:1fr 1fr}

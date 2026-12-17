@@ -161,6 +161,15 @@ const learning=(()=>{
   window.autoBackup9?.()
  }
  window.addEventListener('storage',e=>{if(e.key==='study4')refresh()})
+ // A kana spelling alone cannot distinguish homophones such as 花 and 鼻.
+ function recording(card){
+  if(!card)return
+  const kana=card.group==='hiragana'||card.group==='kata'
+  const entry=jpRecordings[kana?card.audio:card.id]
+  if(!entry||entry[1]!==card.audio)return
+  if(!kana&&card.group!=='words'&&entry[2]!==card.face)return
+  return jpClips[entry[0]]
+ }
  const key=item=>refs.get(item)
  if(!db.imported){
   let count=0
@@ -276,5 +285,5 @@ const learning=(()=>{
   const i=plan.findIndex((l,i)=>!db.passed[i])
   return i<0?plan.length:i
  }
- return {mastery,valid,contrasts,db,refresh,save,shortRound,day,today,streak,tick,record,due,errors,pending,plan,skillNames,key,groups,get:id=>catalog.get(id)}
+ return {recording,mastery,valid,contrasts,db,refresh,save,shortRound,day,today,streak,tick,record,due,errors,pending,plan,skillNames,key,groups,get:id=>catalog.get(id)}
 })()

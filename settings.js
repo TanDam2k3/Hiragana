@@ -25,7 +25,7 @@ function syncSettings(){
 function openSettings(){
  const scope=vocab?'Từ vựng · '+wordGroups[group]:'Hiragana · '+letters.name
  document.getElementById('audio-options').innerHTML=
-  settingRow('sound','speaker','Âm thanh ứng dụng')+
+  settingRow('sound','speaker','Âm thanh ứng dụng','Ưu tiên bản thu người Nhật. Các mục còn lại dùng giọng tổng hợp.')+
   settingRow('autoRead','book','Tự đọc khi lật thẻ')+
   settingRow('effects','wave','Âm thanh hiệu ứng','Lật thẻ, vuốt và trả lời')
  document.getElementById('study-options').innerHTML=
