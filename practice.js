@@ -197,6 +197,7 @@ function writingPad(){
  <output id="pen-result" aria-live="polite"></output></div>
  <div class="pen-buttons">
   <button id="guide" aria-pressed="false" onclick="toggleGuide()"><svg viewBox="0 0 24 24"><path d="M9 18c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/></svg><span>Gợi ý</span></button>
+  ${eraserButton()}
   <button id="undo" onclick="undoInk()">Hoàn tác</button>
   <button id="erase" onclick="clearInk()">Xóa hết</button>
  </div>
@@ -247,7 +248,9 @@ function gradeWriting(){
   }
  }
 }
+let freeCorrection=false
 function toggleGuide(){
+ freeCorrection=false
  guide=!guide
  if(guide){hintedDraft.add(ink);saveWriting()}
  const trace=main.querySelector('.trace')
@@ -274,13 +277,119 @@ function advancePen(dir){
  selectCharacter(dir>0?0:penData[penIds[writeIndex]][0].length-1)
 }
 function refreshTrace(){
- if(guide)animateStroke(main.querySelector('.pen-model'),ink[character]?.length||0)
+ if(guide)animateStroke(main.querySelector('.pen-model'),freeCorrection?Infinity:ink[character]?.length||0)
 }
-function undoInk(){resetGrade();ink[character]?.pop();paintInk();saveWriting();refreshTrace()}
-function clearInk(){resetGrade();ink[character]=[];paintInk();saveWriting();refreshTrace()}
-function paintInk(highlight=-1){
+// Split polylines at the edge of the eraser, including long segments between sparse pen samples.
+function eraseCircle(lines,x,y,r){
+ const out=[],r2=r*r
+ let changed=false
+ for(const line of lines){
+  const inside=([u,v])=>(u-x)**2+(v-y)**2<=r2
+  let part=inside(line[0])?[]:[line[0]],cut=!part.length
+  for(let i=1;i<line.length;i++){
+   const [u,v]=line[i-1],p=line[i],dx=p[0]-u,dy=p[1]-v
+   const len=dx*dx+dy*dy
+   if(!len)continue
+   const t=((x-u)*dx+(y-v)*dy)/len
+   const h2=r2-(u+dx*t-x)**2-(v+dy*t-y)**2
+   if(h2<=0){part.push(p);continue}
+   const h=Math.sqrt(h2/len),a=t-h,b=t+h
+   if(b<=0||a>=1){part.push(p);continue}
+   cut=true
+   if(a>0)part.push([u+a*dx,v+a*dy])
+   if(part.length>1)out.push(part)
+   part=b<1?[[u+b*dx,v+b*dy],p]:[]
+  }
+  if(!cut)out.push(line)
+  else{changed=true;if(part.length>1)out.push(part)}
+ }
+ return changed?out:lines
+}
+
+// One drag is one undo step. Untouched strokes share their original point arrays.
+const erasedInk=new WeakMap()
+function replaceInk(lines,next){
+ const history=erasedInk.get(lines)||[]
+ history.push({before:lines.slice(),length:next.length})
+ if(history.length>20)history.shift()
+ erasedInk.set(lines,history)
+ lines.splice(0,lines.length,...next)
+}
+function undoStroke(lines){
+ const history=erasedInk.get(lines)
+ if(history?.at(-1)?.length===lines.length)lines.splice(0,lines.length,...history.pop().before)
+ else lines.pop()
+}
+function eraserButton(){
+ return '<button type="button" class="ink-eraser" aria-label="Gôm" aria-pressed="false" title="Chạm hoặc kéo để gôm"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 14 14 3a2 2 0 0 1 3 0l4 4a2 2 0 0 1 0 3L10 21H8l-5-5a2 2 0 0 1 0-2ZM8 9l8 8M9 21h12"/></svg>Gôm</button>'
+}
+function bindEraser(canvas,button,read,preview,commit,busy){
+ const cursor=document.createElement('span')
+ cursor.className='eraser-ring';cursor.hidden=true
+ canvas.after(cursor)
+ let active=false,drag=null
+ button.onclick=()=>{
+  if(drag||busy())return
+  active=!active
+  button.setAttribute('aria-pressed',String(active))
+  button.title=active?'Chạm lại để viết':'Chạm hoặc kéo để gôm'
+  canvas.classList.toggle('erasing',active)
+  cursor.hidden=true
+ }
+ function move(e){
+  const rect=canvas.getBoundingClientRect()
+  if(!rect.width||!rect.height)return
+  const x=(e.clientX-rect.left)*1024/rect.width,y=(e.clientY-rect.top)*1024/rect.height
+  const radius=Math.min(96,Math.max(42,14*1024/rect.width))
+  cursor.hidden=false
+  cursor.style.cssText='left:'+x/10.24+'%;top:'+y/10.24+'%;width:'+2*radius/10.24+'%'
+  if(!drag)return
+  const dx=x-(drag.x??x),dy=y-(drag.y??y)
+  const steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/(radius*.6)))
+  for(let i=steps-1;i>=0&&drag.lines.length;i--){
+   const u=x-i*dx/steps,v=y-i*dy/steps
+   if(u>=-radius&&v>=-radius&&u<=1024+radius&&v<=1024+radius)drag.lines=eraseCircle(drag.lines,u,v,radius)
+  }
+  drag.x=x;drag.y=y
+  preview(drag.lines)
+ }
+ function handle(e){
+  if(!active)return
+  e.stopImmediatePropagation()
+  if(e.type==='pointerdown'){
+   if(drag||busy()||e.button!==0)return
+   const lines=read()
+   drag={id:e.pointerId,lines,original:lines}
+   canvas.setPointerCapture(e.pointerId)
+   move(e)
+  }else if(drag&&drag.id===e.pointerId){
+   if(e.type==='pointermove')return move(e)
+   if(e.type==='pointerup')move(e)
+   const {original,lines}=drag
+   cursor.hidden=true;drag=null
+   if(e.type==='pointerup'&&original===read()&&original!==lines){
+    replaceInk(original,lines);commit()
+   }else preview(read())
+  }else if(!drag&&e.type==='pointermove'&&!e.buttons)move(e)
+ }
+ for(const name of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(name,handle,true)
+ canvas.addEventListener('pointerleave',()=>{if(!drag)cursor.hidden=true})
+}
+
+
+function commitInkEdit(){
+ resetGrade();paintInk();saveWriting();refreshTrace()
+}
+function undoInk(){
+ if(!ink[character])return
+ undoStroke(ink[character]);commitInkEdit()
+}
+function clearInk(){
+ if(!ink[character]?.length)return
+ replaceInk(ink[character],[]);commitInkEdit()
+}
+function paintInk(highlight=-1,strokes=ink[character]||[]){
  const canvas=main.querySelector('.pad canvas'),ctx=canvas.getContext('2d')
- const strokes=ink[character]||[]
  ctx.clearRect(0,0,1024,1024)
  ctx.lineWidth=24;ctx.strokeStyle=ctx.fillStyle='#263964'
  ctx.lineCap=ctx.lineJoin='round'
@@ -297,12 +406,17 @@ function paintInk(highlight=-1){
   ctx.lineTo(...rest[rest.length-1])
   ctx.stroke()
  }
- main.querySelector('#undo').disabled=main.querySelector('#erase').disabled=!strokes.length
+ main.querySelector('#undo').disabled=!strokes.length&&!erasedInk.get(strokes)?.length
+ main.querySelector('#erase').disabled=!strokes.length
 }
 function bindInk(){
  guide=false
  const canvas=main.querySelector('.pad canvas')
  let pointer=null,stroke,frame
+ bindEraser(canvas,main.querySelector('.ink-eraser'),()=>ink[character]||[],lines=>paintInk(-1,lines),()=>{
+  freeCorrection=guide
+  commitInkEdit()
+ },()=>pointer!==null)
  function capture(e){
   const r=canvas.getBoundingClientRect()
   stroke.push([Math.round((e.clientX-r.left)*1024/r.width),Math.round((e.clientY-r.top)*1024/r.height)])
@@ -321,7 +435,7 @@ function bindInk(){
  canvas.onpointerup=e=>{
   if(e.pointerId!==pointer)return
   capture(e);pointer=null
-  if(guide){
+  if(guide&&!freeCorrection){
    const index=ink[character].length-1
    const error=checkTrace(main.querySelector('.pen-model'),index,stroke)
    if(!error)resetGrade()

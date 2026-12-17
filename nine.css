@@ -155,3 +155,16 @@ body{background:linear-gradient(#fff9f2,#f5f7fa 310px);background-attachment:fix
 .campus-body :has(>.trainer-pad.zoom11){overflow:hidden}
 .guess11{display:flex;align-items:center;gap:10px;min-height:44px;justify-content:center;font-weight:700}
 .guess11 input{width:20px;height:20px;accent-color:#a63251}
+.pen-buttons button{padding-inline:3px}
+.pen-buttons .ink-eraser,#campus .ink-tools .ink-eraser{display:flex;gap:4px;align-items:center;justify-content:center}
+.ink-eraser svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-linejoin:round;stroke-linecap:round;stroke-width:2}
+.pen-buttons .ink-eraser[aria-pressed=true],#campus .ink-tools .ink-eraser[aria-pressed=true]{background:#a33050!important;color:white!important;border-color:#a33050!important}
+.eraser-ring{position:absolute;aspect-ratio:1;transform:translate(-50%,-50%);border:2px solid #a33050;box-shadow:0 0 0 1px white;background:#ffe9ee55;border-radius:50%;pointer-events:none;z-index:2}
+canvas.erasing{cursor:none}
+#campus .hub-buttons.ink-tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#campus .ink-tools button{min-width:0;padding:6px 2px;font-size:13px}
+#campus .ink-tools .judge{grid-column:1/-1}
+@media(max-width:380px),(orientation:landscape) and (max-height:500px){
+ .pen-buttons #guide svg,.pen-buttons .ink-eraser svg{display:none}
+ .pen-buttons button{font-size:12px}
+}

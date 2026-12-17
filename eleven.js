@@ -276,16 +276,16 @@ Cà phê|砂糖を入れますか|Cho đường không?|少しお願いします
  }
  function ink(){
   const prompts=[['ね','ne','ね'],['り','ri','り'],['みず','nước','みず'],['がっこう','trường học','がっこう'],['おちゃ','trà','おちゃ'],['わたしはがくせいです','Tôi là học sinh','わたしわがくせいです'],['あしたいきます','Ngày mai tôi sẽ đi','あしたいきます']]
-  page('Viết từ trí nhớ',practiceMenu,()=>note('Chọn gợi ý, sau đó viết từng chữ theo thứ tự.')+all(prompts,([s,label,sound])=>fold(label,all(['Tô nét','Mẫu mờ','Nhìn rồi ẩn','Nghe chép','Tự nhớ'],(t,i)=>wide(t,()=>pad(s,label,sound,i,back)))))+wide('Luyện các chữ khác',()=>ctx.drill([{id:G.hiragana[day()%46],skill:'write'}],ink)))
+  page('Viết từ trí nhớ',practiceMenu,()=>note('Chọn gợi ý, sau đó viết từng chữ theo thứ tự.')+all(prompts,([s,label,sound])=>fold(label,all(['Tô nét','Mẫu mờ','Nhìn rồi ẩn','Nghe chép','Tự nhớ'],(t,i)=>wide(t,()=>pad(s,label,sound,i)))))+wide('Luyện các chữ khác',()=>ctx.drill([{id:G.hiragana[day()%46],skill:'write'}],ink)))
  }
  function pad(s,label,sound,i,back=ink){
   let timer
-  page('Tập viết',back,()=>status+(i===3?hear(sound):'')+'<div class="pad11"></div>'+feedback+wide('Viết lại',()=>pad(s,label,sound,i,back)))
+  page('Tập viết',back,()=>status+(i===3?hear(sound):'')+'<div class="pad11"></div>'+feedback)
   const host=area.querySelector('.pad11')
   const start=()=>mountTrainer(host,s,(ok,msg,helped)=>{
    const id=[...G.hiragana,...G.words].find(id=>get(id).face===s)
    if(ok&&id)L.record(id,'write',true,'',null,helped||i===2)
-   show(note(ok?'Hoàn thành · '+s:esc(msg)+' Hãy so lại mẫu trước khi tự đánh giá.')+(ok?'':wide('Chưa chắc · Bỏ qua',back)+wide('Cần ôn thêm',()=>{if(id)L.record(id,'write',false);back()}))+wide('Quay lại bài',back))
+   show(note(ok?'Hoàn thành · '+s:esc(msg)+' Hãy so lại mẫu trước khi tự đánh giá.')+(ok?'':wide('Chưa chắc · Bỏ qua',back)+wide('Cần ôn thêm',()=>{if(id)L.record(id,'write',false);back()}))+wide('Viết lại',()=>pad(s,label,sound,i,back))+wide('Quay lại bài',back))
   },Math.min(i,2),i===3?'Nghe chép':label)
   if(i===2){host.innerHTML=panel(jp(s));timer=setTimeout(start,2200)}else start()
   if(i===3)seven.say(sound)

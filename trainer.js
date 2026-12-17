@@ -61,7 +61,7 @@ function mountTrainer(host,text,done,mode=0,label){
   host.innerHTML=`<div class="hub-summary"><b>${label||romanize(text)} · ${part+1}/${text.length}</b><button class="toggle-trace">${tracing?'Tự viết':'Tô theo mẫu'}</button></div>
    <div class="trainer-pad">${penModel(letter)}<canvas width="1024" height="1024" aria-label="Tập viết từng nét"></canvas></div>
    <p role="status">${tracing?'Nét 1 · Đi theo mũi tên':'Viết từ trí nhớ rồi chấm bài'}</p>
-   <div class="hub-buttons"><button class="demo">Xem nét</button><button class="rub">Viết lại</button><button class="judge">Chấm bài</button></div>`
+   <div class="hub-buttons ink-tools">${isolated===null?eraserButton()+'<button class="ink-undo">Hoàn tác</button>':''}<button class="demo">Xem nét</button><button class="rub">Viết lại</button><button class="judge">Chấm bài</button></div>`
   const svg=host.querySelector('svg'),canvas=host.querySelector('canvas'),ctx=canvas.getContext('2d'),status=host.querySelector('p')
   if(label!==undefined&&host.closest('.campus-body')?.querySelector('.six-mode')){
    host.querySelector('.toggle-trace').hidden=true
@@ -90,10 +90,12 @@ function mountTrainer(host,text,done,mode=0,label){
    if(!tracing){helped=true;faded=false;tracing=true;restart();return}
    animateStroke(svg,stage%count)
   }
-  function paint(wrong=-1){
+  function paint(wrong=-1,strokes=lines){
+   const undo=host.querySelector('.ink-undo')
+   if(undo)undo.disabled=canvas.style.pointerEvents==='none'||(!strokes.length&&!erasedInk.get(strokes)?.length)
    ctx.clearRect(0,0,1024,1024)
    ctx.strokeStyle='#243869';ctx.lineWidth=22;ctx.lineCap=ctx.lineJoin='round'
-   for(const [index,line] of lines.entries()){
+   for(const [index,line] of strokes.entries()){
     ctx.strokeStyle=index===wrong?"#be2745":"#243869"
     ctx.beginPath()
     for(const [x,y] of line)ctx.lineTo(x,y)
@@ -131,6 +133,23 @@ function mountTrainer(host,text,done,mode=0,label){
    exit.textContent='Cả chữ';exit.onclick=restart
    return
   }
+  const undo=host.querySelector('.ink-undo')
+  undo.disabled=true
+  undo.onclick=()=>{
+   if(pointer!==null)return
+   undoStroke(lines)
+   if(tracing){stage=lines.length;animateStroke(svg,stage)}
+   status.textContent=tracing?'Viết nét '+(stage+1):'Đã hoàn tác'
+   paint()
+  }
+  bindEraser(canvas,host.querySelector('.ink-eraser'),()=>lines,next=>paint(-1,next),()=>{
+   if(tracing){
+    // A partially erased stroke no longer corresponds to a numbered trace.
+    tracing=false;faded=true;svg.style.opacity='.45';animateStroke(svg,count)
+    host.querySelector('.toggle-trace').textContent='Tô theo mẫu'
+   }
+   paint();status.textContent='Đã gôm · Chạm Gôm lần nữa để viết'
+  },()=>pointer!==null)
   host.querySelector('.judge').onclick=()=>{
    if(!lines.length){status.textContent='Hãy viết trước khi chấm.';return}
    if(pointer!=null)return
