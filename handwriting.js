@@ -157,5 +157,18 @@ const handwriting=(()=>{
   const i=scores.indexOf(Math.max(...scores)),ratio=a.strokes[i].length/b.strokes[i].length
   return 'Nét '+(i+1)+' · '+(ratio<.68?'Hơi ngắn so với thân chữ':ratio>1.5?'Hơi dài so với thân chữ':'So lại hướng đi và đường cong với mẫu')+'. Bạn có thể tự đối chiếu.'
  }
- return {check,paths,feedback}
+ function inspect(letter,lines){
+  const a=normalize(lines),b=model(letter)
+  if(!a||a.strokes.length!==b.strokes.length)return null
+  const costs=a.strokes.map((s,i)=>align(s.features,b.strokes[i].features))
+  const index=costs.indexOf(Math.max(...costs))
+  const x=a.strokes[index].features,y=b.strokes[index].features
+  const mean=k=>x.reduce((t,p,j)=>t+p[k]-y[j][k],0)/x.length
+  const dx=mean(0),dy=mean(1)
+  const position=Math.abs(dx)>.14?(dx>0?'lệch phải':'lệch trái'):Math.abs(dy)>.14?(dy>0?'hơi thấp':'hơi cao'):''
+  const close=distance(a,b)<.245
+  const reordered=b.strokes.findIndex((r,i)=>i!==index&&align(x,r.features)<costs[index]*.45)
+  return {index,position,close,reordered}
+ }
+ return {check,paths,feedback,inspect}
 })()

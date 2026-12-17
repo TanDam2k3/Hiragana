@@ -347,7 +347,7 @@ function mergeEight(local,incoming){
    }
   }
   const metrics=Object.values(own.practice||{})
-  if(metrics.length){own.level=Math.max(...metrics.map(p=>p.step));own.due=Math.min(...metrics.map(p=>p.next))}
+  if(metrics.length){own.level=learning.mastery(own);own.due=Math.min(...metrics.map(p=>p.next))}
  }
  for(const [key,e] of Object.entries(b.errors))if(!localHas(e))a.errors[key]=e
  function localHas(e){return Object.hasOwn(localCards,e.id)}
@@ -376,6 +376,7 @@ function mergeEight(local,incoming){
   }
   if(y.seven&&!x.seven)x.seven=y.seven
   if(y.seven&&x.seven)x.seven.stars=[...new Set(x.seven.stars.concat(y.seven.stars))]
+  if(y.ten)x.ten=mergeTen(x.ten,y.ten)
   result.academy5=JSON.stringify(x)
  }
  return result

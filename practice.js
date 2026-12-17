@@ -219,6 +219,7 @@ function gradeWriting(){
  if(wrong>=0||focus<0){
   const item=penData[penIds[writeIndex]]
   if(!checkedDraft.has(ink)){
+   for(const [i,letter] of [...text].entries())if(ink[i]?.length)saveInk10(letter,ink[i])
    learning.record(learning.key(item),'write',focus<0,wrong>=0?'Chữ '+(wrong+1)+' · '+results[wrong]:'',null,hintedDraft.has(ink))
    checkedDraft.add(ink)
    saveWriting()
@@ -229,6 +230,14 @@ function gradeWriting(){
  if(focus<0)output.textContent=text.length===1?'✓ Đúng rồi!':'✓ Đúng cả '+text.length+' chữ!'
  else if(text.length===1)output.textContent=results[focus]
  else output.textContent=wrong>=0?'Chữ '+(focus+1)+' · '+results[focus]:count+' / '+text.length+' đúng · Viết chữ '+(focus+1)
+ if(wrong>=0){
+  const info=handwriting.inspect(text[wrong],ink[wrong])
+  if(info){
+   paintInk(info.index)
+   if(info.close)output.textContent='Cần đối chiếu · '+output.textContent
+   if(info.position)output.textContent+=' · Nét '+(info.index+1)+' '+info.position
+  }
+ }
 }
 function toggleGuide(){
  guide=!guide
@@ -261,13 +270,14 @@ function refreshTrace(){
 }
 function undoInk(){resetGrade();ink[character]?.pop();paintInk();saveWriting();refreshTrace()}
 function clearInk(){resetGrade();ink[character]=[];paintInk();saveWriting();refreshTrace()}
-function paintInk(){
+function paintInk(highlight=-1){
  const canvas=main.querySelector('.pad canvas'),ctx=canvas.getContext('2d')
  const strokes=ink[character]||[]
  ctx.clearRect(0,0,1024,1024)
  ctx.lineWidth=24;ctx.strokeStyle=ctx.fillStyle='#263964'
  ctx.lineCap=ctx.lineJoin='round'
- for(const points of strokes){
+ for(const [i,points] of strokes.entries()){
+  ctx.strokeStyle=i===highlight?"#bc334e":"#263964"
   ctx.beginPath()
   const [start,...rest]=points
   if(!rest.length){ctx.arc(...start,12,0,2*Math.PI);ctx.fill();continue}

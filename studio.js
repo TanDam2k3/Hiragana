@@ -22,6 +22,9 @@ function makeStudio(ctx){
  const list=(a,fn)=>a.map(fn).join('')
  function letters(group='hiragana',up=learn){
   page('Xưởng luyện chữ',up,()=>buttons(...['hiragana','kata','kanji'].map((k,i)=>btn(['Hiragana','Katakana','Kanji'][i],()=>letters(k,up),group===k?'picked':'')))+
+   '<details class="fold"><summary>Lịch sử viết trên máy</summary><div class="ink10">'+
+   (readInk10().map(([letter,strokes,time])=>'<div><svg viewBox="0 0 1024 1024" style="stroke-width:20" aria-hidden="true">'+strokes.map(line=>'<polyline points="'+line.join(' ')+'"/>').join('')+'</svg><br>'+jp(letter)+' · '+new Date(time).toLocaleDateString('vi-VN')+'</div>').join('')||'Chưa có mẫu viết.')+'</div>'+
+   btn('Xóa lịch sử viết',()=>{if(confirm('Xóa mẫu viết trên máy?')){records.write('ink10',[]);letters(group,up)}},'hub-wide')+'</details>'+
    '<div class="six-grid">'+list(groups[group],id=>btn(jp(get(id).face),()=>ink(id,0,up)))+'</div>')
  }
  function ink(id,mode=0,up=learn){

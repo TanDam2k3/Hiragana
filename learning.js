@@ -109,7 +109,8 @@ const learning=(()=>{
  const map=x=>x&&typeof x==='object'&&!Array.isArray(x)
  const validators={
   cards:(id,c)=>catalog.has(id)&&count(c?.level)&&c.level<=5&&count(c.due)&&(!Object.hasOwn(c,'practice')||map(c.practice)&&Object.entries(c.practice).every(([s,p])=>
-   Object.hasOwn(skillNames,s)&&schedule9.valid(p?.memory)&&(p?.stability===undefined||Number.isFinite(p.stability)&&p.stability>=0&&p.stability<=365)&&(p?.ms===undefined||count(p.ms))&&
+   Object.hasOwn(skillNames,s)&&schedule9.valid(p?.memory)&&
+   (p?.gaps===undefined||Array.isArray(p.gaps)&&p.gaps.length<=8&&p.gaps.every(g=>Array.isArray(g)&&g.length===3&&count(g[0])&&count(g[1])&&typeof g[2]==='boolean'))&&(p?.stability===undefined||Number.isFinite(p.stability)&&p.stability>=0&&p.stability<=365)&&(p?.ms===undefined||count(p.ms))&&
    (s!=='write'||/^[hwkj]/.test(id))&&(s!=='talk'||id.startsWith('c'))&&
    (s!=='pair'||id.startsWith('h')&&contrasts.some(([v])=>[...v].includes(catalog.get(id).face)))&&['next','last','start','step','hits','tries','miss','hints'].every(f=>count(p?.[f]))&&p.hits<=p.tries&&p.step<=5)),
   errors:(key,e)=>catalog.has(e?.id)&&Object.hasOwn(skillNames,e.skill)&&key===e.skill+':'+e.id&&
@@ -135,14 +136,23 @@ const learning=(()=>{
   for(const k of sections)result[k]=Object.fromEntries(Object.entries(map(x?.[k])?x[k]:{}).filter(([id,item])=>validators[k](id,item)))
   return result
  }
+ function mastery(card){
+  const skills=Object.entries(card.practice||{})
+  const tested=skills.filter(([k])=>k!=='self')
+  return skills.length?Math.min(...(tested.length?tested:skills).map(([,p])=>p.step)):card.level
+ }
+ function normalizeLevels(){
+  for(const card of Object.values(db.cards))card.level=mastery(card)
+ }
  const db=records.read('study4',valid,repair)||repair(null)
  // Another tab can finish a review while this tab is idle.
+ normalizeLevels()
  let snapshot=records.get('study4')
  function refresh(){
   const raw=records.get('study4')
   if(snapshot===raw)return
   const latest=records.read('study4',valid,repair)
-  if(latest)Object.assign(db,latest)
+  if(latest){Object.assign(db,latest);normalizeLevels()}
   snapshot=records.get('study4')
  }
  function save(){
@@ -211,6 +221,10 @@ const learning=(()=>{
   const now=day(),skills=card.practice??={}
   const p=skills[skill]??={step:0,next:now,start:now,last:0,hits:0,tries:0,miss:0,hints:0}
   if(elapsed>0&&elapsed<90000)p.ms=Math.round(((p.ms||elapsed)+elapsed)/2)
+  if(p.tries&&now-p.last>=7){
+   const gaps=p.gaps??=[]
+   gaps.push([now,now-p.last,ok&&!hint]);gaps.splice(0,Math.max(0,gaps.length-8))
+  }
   p.tries++
   if(ok)p.hits++
   if(hint)p.hints++
@@ -227,7 +241,7 @@ const learning=(()=>{
   // Leave FSRS due dates unchanged until the scheduled review.
   else if(now>p.last)p.step=Math.min(5,p.step+1)
   p.last=now
-  card.level=Math.max(...Object.values(skills).map(x=>x.step))
+  card.level=mastery(card)
   card.due=Math.min(...Object.values(skills).map(x=>x.next))
   const stat=db.skills[skill]??={hits:0,tries:0}
   stat.tries++;if(ok)stat.hits++
@@ -262,5 +276,5 @@ const learning=(()=>{
   const i=plan.findIndex((l,i)=>!db.passed[i])
   return i<0?plan.length:i
  }
- return {valid,contrasts,db,refresh,save,shortRound,day,today,streak,tick,record,due,errors,pending,plan,skillNames,key,groups,get:id=>catalog.get(id)}
+ return {mastery,valid,contrasts,db,refresh,save,shortRound,day,today,streak,tick,record,due,errors,pending,plan,skillNames,key,groups,get:id=>catalog.get(id)}
 })()

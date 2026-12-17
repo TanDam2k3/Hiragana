@@ -54,6 +54,7 @@ function checkTrace(svg,index,points){
  return far(input,target)||far(target,input)?'Tô sát đường đứt hơn':''
 }
 function mountTrainer(host,text,done,mode=0,label){
+ let isolated=null
  let part=0,stage=0,lines=[],tracing=mode===0,faded=mode===1,helped=mode!==2
  function draw(){
   const letter=text[part]
@@ -75,8 +76,14 @@ function mountTrainer(host,text,done,mode=0,label){
    path.parentNode.append(n)
   }
   const count=handwriting.paths(letter).length
+  if(isolated!==null){
+   stage=isolated
+   status.textContent='Tập riêng nét '+(stage+1)+' · Theo mũi tên'
+   host.querySelector('.toggle-trace').hidden=true
+   host.querySelector('.rub').hidden=true
+  }
   if(tracing)animateStroke(svg,stage)
-  function restart(){stage=0;lines=[];draw()}
+  function restart(){isolated=null;stage=0;lines=[];draw()}
   host.querySelector('.toggle-trace').onclick=()=>{faded=false;tracing=!tracing;helped||=tracing;restart()}
   host.querySelector('.rub').onclick=restart
   host.querySelector('.demo').onclick=()=>{
@@ -109,10 +116,20 @@ function mountTrainer(host,text,done,mode=0,label){
    if(pointer!==e.pointerId)return
    pointer=null;add(e)
    if(!tracing)return
-   const problem=checkTrace(svg,stage,lines[stage])
+   const problem=checkTrace(svg,stage,lines.at(-1))
    if(problem){lines.pop();paint();status.textContent='Nét '+(stage+1)+' · '+problem}
+   else if(isolated!==null){
+    status.textContent='Đúng nét · Viết lại cả chữ khi sẵn sàng'
+    lines=[]
+    return
+   }
    else{stage++;status.textContent=stage===count?'Đủ nét · Nhấn Chấm bài':'Đúng · Viết nét '+(stage+1)}
    animateStroke(svg,stage)
+  }
+  if(isolated!==null){
+   const exit=host.querySelector('.judge')
+   exit.textContent='Cả chữ';exit.onclick=restart
+   return
   }
   host.querySelector('.judge').onclick=()=>{
    if(!lines.length){status.textContent='Hãy viết trước khi chấm.';return}
@@ -124,7 +141,20 @@ function mountTrainer(host,text,done,mode=0,label){
     else if(error?.includes?.('vòng'))paint(lines.length-1)
     for(const b of host.querySelectorAll('button'))b.disabled=true
     canvas.style.pointerEvents='none'
-    status.textContent=error||'Hoàn thành'
+    const info=handwriting.inspect(letter,lines)
+    saveInk10(letter,lines)
+    if(error&&info){
+     paint(info.index)
+     svg.style.visibility='visible';svg.style.opacity='.55'
+     animateStroke(svg,info.index)
+     const practice=document.createElement('button')
+     practice.className='hub-wide';practice.textContent='Tập riêng nét '+(info.index+1)
+     practice.onclick=()=>{isolated=info.index;tracing=helped=true;lines=[];draw()}
+     host.append(practice)
+    }
+    status.textContent=error&&info?(info.close?'Cần đối chiếu · ':'')+error+
+     (info.position?' Nét '+(info.index+1)+' '+info.position+'.':'')+
+     (info.reordered>=0?' So lại thứ tự với nét '+(info.reordered+1)+'.':''):error||'Hoàn thành'
     const replay=document.createElement('button')
     replay.className='hub-wide replay8'
     replay.textContent='Xem lại nét của tôi'
@@ -150,4 +180,17 @@ function mountTrainer(host,text,done,mode=0,label){
   }
  }
  draw()
+}
+
+// Keep a small local-only gallery. Do not send handwriting to a server.
+function saveInk10(letter,lines){
+ try{
+  const strokes=lines.slice(0,32).map(line=>line.filter((_,i)=>i%Math.ceil(line.length/36)===0||i===line.length-1).map(p=>p.map(Math.round)))
+  const old=readInk10()
+  records.write('ink10',[[letter,strokes,Date.now()],...old].slice(0,16))
+ }catch{}
+}
+function readInk10(){
+ const a=records.parse(records.get('ink10'))
+ return Array.isArray(a)?a.slice(0,16).filter(v=>Array.isArray(v)&&typeof v[0]==='string'&&v[0].length<=2&&Number.isFinite(v[2])&&Array.isArray(v[1])&&v[1].length<=32&&v[1].every(line=>Array.isArray(line)&&line.length<=37&&line.every(p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)))):[]
 }

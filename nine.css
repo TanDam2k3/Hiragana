@@ -116,3 +116,18 @@ body{background:linear-gradient(#fff9f2,#f5f7fa 310px);background-attachment:fix
 #campus .hub-header h2{flex:1}
 @media(max-width:355px){#campus .pref-choice{grid-template-columns:1fr;gap:0}}
 .night #campus select.entry{appearance:auto;-webkit-appearance:auto;color-scheme:dark;padding-right:6px}
+
+#campus .ten-panel{line-height:1.55;padding:14px;overflow-wrap:anywhere}
+#campus .ten-panel>[lang=ja],#campus .line10,#campus .drop10{font-size:20px;line-height:1.8}
+#campus .line10{font-size:19px}
+#campus .ten-panel>.hub-wide{margin-top:8px}
+#campus .answer10{width:100%;margin:10px 0;min-height:48px}
+#campus .drop10{border:2px dashed var(--accent);min-height:62px;text-align:center}
+#campus .tokens7 [draggable]{touch-action:none}
+#campus .clock10,#campus .role10{font-size:15px;color:var(--accent)}
+#campus .tab-screen>.category[open]{border-color:var(--accent)}
+#campus .tab-screen>.category[open] summary{background:var(--tint);border-radius:15px 15px 0 0}
+#campus .ink10 svg{width:84px;height:84px;stroke:currentColor;stroke-width:3}
+#campus .ink10{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+
+#campus .line10 .token7{display:inline-flex;vertical-align:middle;width:auto;margin:2px 3px;padding:2px 8px} #campus .line10 ruby{font-size:19px;line-height:1.35}

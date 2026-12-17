@@ -17,7 +17,7 @@ function makeNine(ctx,eight){
   return {title,ids:list.slice(offset,offset+size)}
  }
  const current=()=>Math.min(90,data().at+1),suggestions=()=>batch(current()).ids
- function today(){return (data().focus?wide('Hiện đầy đủ',()=>{data().focus=false;save();home()}):'')+wide((data().at===90?'✓ Ôn lại':rest()?'Nghỉ một chút · Ôn nhẹ':'Ngày '+(data().resume||current())+'/90')+' · '+batch(data().resume||current()).title,()=>rest()?remedy():daily(data().resume||current()))}
+ function today(){return (data().focus?wide('Hiện đầy đủ',()=>{data().focus=false;save();home()}):'')+btn((data().at===90?'✓ Ôn lại':rest()?'Nghỉ một chút · Ôn nhẹ':'Ngày '+(data().resume||current())+'/90')+' · '+batch(data().resume||current()).title,()=>rest()?remedy():ctx.ten.roadmap(),'hub-wide')}
  function after(){return L.errors().some(e=>e.open)?wide('Luyện lại lỗi vừa gặp',remedy):wide('Hành trình 90 ngày',journey)}
  function remedy(){const items=L.errors().filter(x=>x.open).slice(0,4).map(({id,skill})=>({id,skill}));drill(items.length?items:suggestions().slice(0,3).map(id=>({id,skill:'read'})),home)}
  function journey(){page('Hành trình 90 ngày',study,()=>mainBtn('Tiếp tục · Ngày '+current(),()=>daily(current()))+note('Tiến theo bài đã hoàn thành. Nghỉ vài ngày vẫn giữ nguyên vị trí.')+all(blocks(),([end,title],i,a)=>{
@@ -45,7 +45,7 @@ function makeNine(ctx,eight){
   const mora=c.audio.match(/.[ゃゅょャュョァィゥェォ]?/gu)||[]
   const accent=pitch==null||pitch>mora.length?'':note('Cao độ · UniDic ['+pitch+']<br>'+mora.map((v,j)=>'<span class="tone9 '+((pitch===1?j===0:j>0&&(!pitch||j<pitch))?'high9':'')+'">'+jp(v)+'</span>').join('')+'<br>Gạch trên là âm cao, gạch dưới là âm thấp. '+(pitch?'Hạ giọng sau nhịp '+pitch+'.':'Không có điểm hạ trong từ.'))
   const usage=({接尾辞:'Đọc じょう sau danh từ để nói về một phương diện, như 安全上.',名詞:'Tìm trợ từ sau danh từ. Thử dùng từ này làm chủ đề với は.',動詞:'Tìm phần đuôi thay đổi khi chuyển sang thể lịch sự hoặc quá khứ.',形容詞:'Khi bổ nghĩa cho danh từ, giữ đuôi い.',形状詞:'Chú ý な trước danh từ và に khi bổ nghĩa hành động.',副詞:'Tìm hành động hoặc tính chất được bổ nghĩa.',接続詞:'Xem ý phía sau bổ sung hay đối lập với câu trước.',代名詞:'Xác định người hoặc vật được nhắc tới.',連体詞:'Đặt ngay trước danh từ.',接頭辞:'Phần này đứng trước từ chính.',感動詞:'Luyện nói theo tình huống và chú ý sắc thái.'})[pos]
-  return fold('Cách dùng và ví dụ',panel(jp(form)+' · '+jp(c.audio)+(state().romaji==='off'||state().romaji!=='on'&&db.cards[id]?.level>=(state().seven?.hide||2)?'':' · '+esc(latin8(c.audio)))+note(esc(usage||''))+(phrase?note('Cụm từ · '+jp(phrase))+hear(phrase):'')+accent+note(esc(label||'Kiểm tra từ loại trong ngữ cảnh'))+note('Nhớ theo âm · '+jp(mora.join('・'))+' → '+meaning))+
+  return ctx.ten.word(id)+fold('Cách dùng và ví dụ',panel(jp(form)+' · '+jp(c.audio)+(state().romaji==='off'||state().romaji!=='on'&&db.cards[id]?.level>=(state().seven?.hide||2)?'':' · '+esc(latin8(c.audio)))+note(esc(usage||''))+(phrase?note('Cụm từ · '+jp(phrase))+hear(phrase):'')+accent+note(esc(label||'Kiểm tra từ loại trong ngữ cảnh'))+note('Nhớ theo âm · '+jp(mora.join('・'))+' → '+meaning))+
    all(examples,([s,n,user])=>panel(jp(s)+hear(s)+note(n?'Tatoeba #'+n+' · '+esc(user)+' · CC BY 2.0 FR':'Câu luyện tập · Hiragana')))+
    (related.length?note('Gần âm hoặc cùng chữ')+all(related,k=>wide(jp(get(k).face)+' · '+esc(get(k).answer),()=>seven.say(get(k).audio))):'')+wide('Tự kiểm tra',()=>drill([{id,skill:'read'},{id,skill:'listen'}],learn)))
  }
@@ -217,5 +217,5 @@ function makeNine(ctx,eight){
  area.addEventListener('touchstart',e=>{const t=e.touches[0];edge=e.touches.length===1&&t.clientX<32&&!e.target.closest('canvas,input,textarea,select,button')?t:null},{passive:true})
  area.addEventListener('touchcancel',()=>{edge=null},{passive:true})
  area.addEventListener('touchend',e=>{const t=e.changedTouches[0];if(edge&&t.clientX-edge.clientX>90&&Math.abs(t.clientY-edge.clientY)<40&&!box.querySelector('.hub-back').hidden)box.querySelector('.hub-back').click();edge=null},{passive:true})
- return {top,search,today,after,rest,suggestions,wordPanel,components,dialogs,customPanel,journalTools:()=>wide('Gợi ý viết',tools.tutor),applyView,tsv:tools.tsv,study,practice,profile,testing,journey,daily,chapter,chapters,compare,theory,signs,intros,books,story,read,player,games,game,report,assessment,dialog,tools,batch}
+ return {question,quiz,top,search,today,after,rest,suggestions,wordPanel,components,dialogs,customPanel,journalTools:()=>wide('Gợi ý viết',tools.tutor),applyView,tsv:tools.tsv,study,practice,profile,testing,journey,daily,chapter,chapters,compare,theory,signs,intros,books,story,read,player,games,game,report,assessment,dialog,tools,batch}
 }

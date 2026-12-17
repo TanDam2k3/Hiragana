@@ -17,7 +17,7 @@ function makeCoach(ctx){
    const card=db.cards[id]
    if(!card.practice)tasks.push({id,skill:'self',rank:0})
    else for(const [skill,p] of Object.entries(card.practice)){
-    if(p.next<=now)tasks.push({id,skill,rank:p.miss*3+now-p.next})
+    if(p.next<=now)tasks.push({id,skill,rank:Math.min(p.miss,5)*2+now-p.next+(p.memory?(100-schedule9.recall(p.memory,now))/10:0)})
    }
   }
   return tasks.sort((a,b)=>b.rank-a.rank)
@@ -31,6 +31,7 @@ function makeCoach(ctx){
  const seven=ctx.seven=makeSeven(ctx)
  const eight=makeEight(ctx)
  const nine=ctx.nine=makeNine(ctx,eight)
+ const ten=ctx.ten=makeTen(ctx,eight)
  const studio=makeStudio(ctx),playroom=makePlayroom(ctx)
  function plan(){
   const goal=state().goal,scale=eight.pace(minutes()),items=[],now=day()
@@ -39,19 +40,29 @@ function makeCoach(ctx){
   const returning=last&&now-last>=7&&!db.days[now]?.total
   const hard=t=>{
    const p=db.cards[t.id]?.practice?.[t.skill]
-   return t.rank+(db.errors[t.skill+':'+t.id]?.open?10:0)+(p?.hints||0)+(p?.ms>7000?2:0)
+   return t.rank+(db.errors[t.skill+':'+t.id]?.open?10:0)+Math.min(4,p?.hints||0)+(p?.ms>({write:25000,speak:18000}[t.skill]||7000)?2:0)
   }
   queue.sort((a,b)=>(returning?-1:1)*(hard(b)-hard(a)))
   for(const t of queue){
    if(!items.some(q=>q.id===t.id))items.push({skill:t.skill,id:t.id})
    if(items.length>=(returning?4:scale*3-1))break
   }
-  const range=[[...nine.suggestions(),...seven.path(),...groups.extended],groups.kata,groups.dialog,groups.kanji,groups.dialog][goal]
+  const range=[[...nine.suggestions(),...seven.path(),...groups.extended],groups.kata,groups.dialog,groups.kanji,groups.dialog,groups.dialog,groups.extended.filter(id=>vocab8[+id.slice(1)][3]===4)][goal]
   const blocked=new Set([...errors,...queue].map(t=>t.id))
   const newIds=[...new Set([...range,...groups.words,...groups.extended])].filter(id=>!db.cards[id]&&!blocked.has(id))
   const fresh=newIds.slice(0,nine.rest()||queue.length>=scale*4?0:returning?1:errors.length>=4||queue.some(t=>hard(t)>5)?Math.min(2,scale):scale+1)
+  // Revisit missing skills in the active chapter before expanding the pool.
+  if(!returning&&goal===0&&queue.length<scale*3){
+   for(const id of nine.suggestions()){
+    if(!db.cards[id]||items.some(x=>x.id===id))continue
+    const skill=['read','listen'].find(k=>!db.cards[id].practice?.[k]&&(k!=='listen'||soundEnabled))
+    if(skill)items.push({id,skill})
+    if(items.length>=scale)break
+   }
+  }
   if(!fresh.length&&!items.length)items.push({id:range[0],skill:'read'})
-  for(const id of fresh)items.push({id,skill:'self'})
+  // Alternate new prompts with due reviews, leaving space before recall.
+  for(const [i,id] of fresh.entries())items.splice(Math.min(1+i*2,items.length),0,{id,skill:'self'})
   for(const id of fresh)items.push({id,skill:'read'})
   const target=fresh.find(x=>/^[hkj]/.test(x))||groups.hiragana[now%46]
   if(queue.length<scale*4&&minutes()>3&&!returning&&!items.some(t=>t.skill==='write'||t.id===target&&db.cards[target]))items.push({id:target,skill:'write'})
@@ -60,11 +71,12 @@ function makeCoach(ctx){
   const g=course5.grammar.findIndex((_,i)=>!state().done['cg'+i]&&!state().done['g'+i])
   items.push({id:fresh[0],skill:'grammar',i:g<0?day()%36:g})
   if(scale>1)items.push({id:fresh[0],skill:'speak'})
-  const order=goal===4?[9,8,11,10]:sixData.scenes.map((_,i)=>i)
+  const order=goal===4?[9,8,11,10]:goal===5?[3,4,5,6,7]:sixData.scenes.map((_,i)=>i)
   items.push({id:fresh[0],skill:'scene',i:order.find(i=>!state().done['branch'+i])??order[day()%order.length]})
   }
   for(const id of shuffle(fresh).slice(0,Math.min(3,scale)))items.push({id,skill:'read'})
   if(!returning&&!queue.length&&items.length<2)items.push({id:groups.hiragana[now%46],skill:'listen'})
+  if(!soundEnabled)for(const task of items)if(task.skill==='listen')task.skill='read'
   return {day:day(),at:0,hit:0,items:items.slice(0,minutes()===3?5:100)}
  }
  function start(){
@@ -81,7 +93,7 @@ function makeCoach(ctx){
   let locked=false
   function answer(ok,hint=false){
    if(locked||state().run6!==s||s.items[s.at]!==t)return
-   locked=true;s.at++;if(ok&&!hint)s.hit++;save()
+   locked=true;s.at++;if(ok&&!hint)s.hit++;ten.advance();save()
   }
   if(t.skill==='scene')return studio.scene(t.i,0,[],ok=>{answer(ok);run()},home)
   if(t.skill==='grammar'){
@@ -96,10 +108,11 @@ function makeCoach(ctx){
   drill([t],home,null,{title,answer,next:run})
  }
  function hero(){
+  ten.advance()
   const s=state().run6,active=s?.day===day(),busy=active&&s.at<s.items.length
   const due=dueTasks(),weak=L.errors().filter(e=>e.open),next=busy?s.items[s.at]:null
   const title=next?({scene:'Giao tiếp',grammar:'Ngữ pháp'}[next.skill]||skillNames[next.skill])+' · '+(s.at+1)+'/'+s.items.length:
-   [seven.stageTitle(),'Katakana','Giao tiếp','Luyện N5','Đi làm'][state().goal]
+   [seven.stageTitle(),'Katakana','Giao tiếp','Luyện N5','Đi làm','Du lịch','Luyện N4'][state().goal]
   return `<section class="coach-six">
    <svg class="fuji" viewBox="0 0 180 112" aria-hidden="true">
     <circle cx="121" cy="44" r="31" fill="#ffac8e"/>
@@ -115,7 +128,7 @@ function makeCoach(ctx){
    '<div class="study-pair">'+
    btn('<b>'+ (due.length?due.length+' mục đến hạn':'Ôn 10 thẻ')+'</b><small>'+(due[0]?skillNames[due[0].skill]+' · '+jp(get(due[0].id).face):'Hiragana ngẫu nhiên')+'</small>',()=>reviewDue())+
    btn('<b>'+(weak.length?weak.length+' lỗi cần sửa':'Luyện viết')+'</b><small>'+(weak.length?'Xem theo kỹ năng':'Thử viết từ trí nhớ')+'</small>',weak.length?()=>notebook():()=>studio.letters('hiragana',home))+'</div>'+
-   '<details class="fold"><summary>Chi tiết buổi học</summary>'+eight.nudge()+seven.preview()+wide('Đổi thời lượng',()=>preferencesPage(home))+'</details>'
+   '<details class="fold"><summary>Chi tiết buổi học</summary>'+eight.nudge()+seven.preview()+wide('Ôn nhanh 3 phút',ten.quick)+wide('Đổi thời lượng',()=>preferencesPage(home))+'</details>'
  }
  const reportLink=(up=personal)=>row('↗','Bản đồ kiến thức','7 ngày qua và kế hoạch tuần tới',()=>report(up))
  function report(up=personal){
@@ -142,5 +155,5 @@ function makeCoach(ctx){
   }
   render(0)
  }
- return {nine,eight,seven,minutes,hero,reviewDue,plan,start,run,report,reportLink,...studio,playroom}
+ return {ten,nine,eight,seven,minutes,hero,reviewDue,plan,start,run,report,reportLink,...studio,playroom}
 }

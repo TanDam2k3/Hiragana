@@ -427,6 +427,11 @@ const campus=(()=>{
      }
      mark(id===x,'Đã chọn '+label(get(x)))
     },'',`data-key="${x}"`)).join('')}</div>
+    ${btn('Chưa chắc · Xem đáp án',b=>{
+     if(locked)return
+     area.querySelectorAll('.hub-choices button').forEach(el=>el.disabled=true)
+     b.disabled=true;mark(false,'Cần xem đáp án',true)
+    },'hub-wide')}
     <div class="hub-feedback" role="status"></div>`)
    if(listen)play(id)
   }

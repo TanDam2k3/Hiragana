@@ -42,7 +42,7 @@ function makeSeven(ctx){
 
   return i
  }
- const stageTitle=()=>stages[current()][0]
+ const stageTitle=(i=current())=>stages[i][0]
  const path=()=>stages.slice(current()).flatMap(x=>x[2])
  const pool=()=>stages[current()][2]
  const roadmap=()=>page('12 chặng học',learn,()=>note('Có thể chọn bất kỳ chặng nào. Đúng ít nhất 80% và ôn đủ độ phủ để chuyển chặng.')+all(stages,([t,,ids],i)=>row(state().done['stage'+i]?'✓':i+1,t,(i===current()?'Đang học · ':'')+new Set(ids).size+' mục',()=>stage(i)))+wide('Toàn bộ '+L.plan.length+' bài',()=>ctx.route(roadmap)))
