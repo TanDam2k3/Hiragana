@@ -140,7 +140,7 @@ header .tools .home-link{width:auto;padding-inline:10px;font-size:13px;color:#31
 /* Free study, theory and setup share the same dark palette as the course. */
 .night :is(.deck-trigger span,.pen-title strong,.setup-body h3,.pen-list h3,.theory-body h3,.tips-body h3,.num-body h3){color:#ffc1ce!important}
 .night :is(.progress,.progress b,.pen-title small,.lesson-top,.lesson-top button,.lesson-sound,.setup-groups small,.deck-picker small,.topic-scroll small,#topic-trigger small,dialog>.row button){color:#d4defa!important}
-.night :is(#topic-trigger,#open-numbers,.topic-scroll button,.pen-grid button,.pen-deck,.num-tabs button,.tips-tabs button,.tips-body details,.lesson-check,.num-body details,.num-example,.lesson-samples button,.stroke-picker,.setup-tabs,.pen-modes,.filters,.tips-tabs,.num-tabs){
+.night :is(#topic-trigger,#open-numbers,.topic-scroll button,.pen-grid button,.pen-deck,.num-tabs button,.tips-tabs button,.tips-body details,.lesson-check,.num-body details,.num-example,.lesson-samples button,.stroke-picker,.setup-tabs,.pen-modes,main:not(.kana-chart) .filters,.tips-tabs,.num-tabs){
  background:#273450!important;color:#eef3ff!important;border-color:#526285!important
 }
 .night :is(.topic-name,.num-body strong,.num-body small,.lesson-samples strong,.lesson-samples small,.lesson-samples b,.tips-body summary,.tips-body details p,.pen-deck small,.lesson-check p,.pen-grid button,.num-body details summary){color:#e9eeff!important}

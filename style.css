@@ -696,7 +696,7 @@ main:is([data-page=quiz],[data-page=writing]) header.compact .deck-trigger stron
 .no-motion *,.no-motion *::before,.no-motion *::after{animation:none!important;transition:none!important}
 @media(max-width:350px){.settings-content{padding-inline:10px}.settings-group button{font-size:14px;gap:7px;padding-inline:9px}}
 /* Keep settings reachable while browsing long lists. */
-main[data-page=chart] header{position:sticky;top:0;margin-top:calc(-1 * var(--top));padding-top:calc(var(--top) + clamp(6px,1.55vh,20px));z-index:2;background:linear-gradient(105deg,#fff9f4,#ffe6dd);margin-inline:calc(-1 * var(--gutter));padding-inline:var(--gutter)}
+main[data-page=chart] header{position:sticky;top:0;margin-top:calc(-1 * var(--top));padding-top:calc(var(--top) + clamp(6px,1.55vh,20px));z-index:2;background:var(--screen);margin-inline:calc(-1 * var(--gutter));padding-inline:var(--gutter)}
 main[data-page=chart] :is(.grid,.wordlist,.filters) button{scroll-margin-top:90px}
 @media(max-height:610px){
  #settings .row{padding-top:3px}

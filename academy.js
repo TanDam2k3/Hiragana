@@ -63,10 +63,17 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   if(['kanji','age','number'].includes(c.group)&&!reveal(id,'x'))return c.audio
   return c.detail
  }
+ let appliedTheme
  function theme(){
   for(const k of ['contrast','eco'])document.documentElement.classList.toggle(k+'11',!!state.eleven?.[k])
   document.documentElement.style.setProperty('--jp7',(state.seven?.size||100)+'%')
-  document.documentElement.classList.toggle('night',!!state.dark)
+  const dark=!!state.dark
+  document.documentElement.classList.toggle('night',dark)
+  document.querySelector('meta[name=theme-color]').content=dark?'#141c30':'#f5f7fa'
+  // Android reads the initial theme at page load. Notify it only on subsequent changes.
+  if(appliedTheme!==undefined&&appliedTheme!==dark&&location.href.startsWith('file:///android_asset/'))
+   location.href='hiragana://theme/'+(dark?'dark':'light')
+  appliedTheme=dark
   document.documentElement.classList.toggle('large-text',!!state.large)
  }
  theme()

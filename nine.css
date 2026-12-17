@@ -50,8 +50,8 @@ nav.main-tabs{--line:#e8e5ed}
 #campus .hub-header h2{display:flex;align-items:center;min-height:44px}
 
 /* Shared navigation and lesson hierarchy */
-#campus{--line:#dfe5ec;--quiet:#51627b;--accent:#294977;--ink:#1e3454;--tint:#e9effc;background:linear-gradient(#fff9f2,#f5f7fa 310px);color:var(--ink)}
-.night #campus{--ink:#f5f7ff;--tint:#35476a}
+#campus{--line:#dfe5ec;--quiet:#51627b;--accent:#294977;--ink:var(--heading);--tint:#e9effc;background:var(--screen);color:var(--ink)}
+.night #campus{--ink:var(--heading);--tint:#35476a}
 #campus .hub-header{gap:2px;border:0}
 #campus .hub-header button{display:grid;place-items:center;height:44px}
 #campus .hub-header button[hidden]{display:none}
@@ -106,7 +106,7 @@ nav.main-tabs{--line:#e8e5ed}
 }
 
 
-body{background:linear-gradient(#fff9f2,#f5f7fa 310px);background-attachment:fixed}
+body{background:var(--screen);background-attachment:fixed}
 #campus .pref-choice{display:grid;grid-template-columns:1fr minmax(130px,52%);align-items:center;gap:8px;margin:6px 0;font-size:15px;font-weight:850}
 #campus .pref-choice select{font:inherit;font-size:16px;color:var(--ink);background-color:var(--paper);border:1px solid var(--line)}
 #campus .tab-screen>.hub-buttons svg{width:17px;height:17px}
@@ -168,3 +168,51 @@ canvas.erasing{cursor:none}
  .pen-buttons #guide svg,.pen-buttons .ink-eraser svg{display:none}
  .pen-buttons button{font-size:12px}
 }
+
+/* Shared chrome for the five tabs, free study, reviews and dialogs. */
+:root{
+ --screen:#f5f7fa;--surface:#fff;--heading:#1e3454;--control:#294977;
+ --subtle:#51627b;--outline:#dfe5ec;--rail:#e7edf5;--selected:#fce6e8;--selected-text:#9f2845;
+ --ink:var(--heading);--muted:var(--subtle);--edge:var(--outline)
+}
+:root.night{
+ --screen:#141c30;--surface:#273450;--heading:#f2f5ff;--control:#c6d6ff;
+ --subtle:#c2cce4;--outline:#425474;--rail:#202c46;--selected:#b6c8ff;--selected-text:#162849
+}
+html,main,main>header,#campus .hub-header,.talk-control{background:var(--screen);color:var(--heading)}
+#campus{--paper:var(--surface);--line:var(--outline);--quiet:var(--subtle);--accent:var(--control)}
+#campus .hub-header h2,main>header h1,main>header .deck-trigger,main>header .deck-trigger strong,dialog>.row h2{color:var(--heading)!important}
+#campus .hub-header button,main>header .deck-back,dialog>.row button[aria-label^="Đóng"]{color:var(--control)!important}
+main>header .tools button:not([aria-pressed=true]){
+ background:var(--surface);border-color:var(--outline);color:var(--control);box-shadow:none
+}
+main>header .tools .practice-picker{color:var(--control)!important;background:var(--surface)!important;border-color:var(--outline)!important}
+main>header .tools button[aria-pressed=true]{background:var(--control)!important;color:var(--screen)!important;border-color:transparent!important}
+dialog:is(#settings,#decks,#practice-box,#pen-picker,#test-setup,#numbers,#theory,#study-tips,#reset-progress){background:var(--screen);color:var(--heading)}
+dialog>.row:first-child{background:var(--screen)}
+:is(#academy-tabs,nav.main-tabs){background:var(--screen);border-color:var(--outline)}
+:is(#academy-tabs,nav.main-tabs) button[aria-pressed=false]{color:var(--subtle)!important;background:transparent!important}
+:is(#academy-tabs,nav.main-tabs) button[aria-pressed=true]{color:var(--selected-text)!important;background:var(--selected)!important}
+:is(#academy-tabs,nav.main-tabs) button[aria-pressed=true] svg{color:inherit!important}
+html:not(.night) :is(.pen-modes,.setup-tabs,.tips-tabs,.num-tabs,main:not(.kana-chart) .filters){background-color:var(--rail)}
+html:not(.night) :is(.grid button,.wordlist button,#topic-trigger,#open-numbers,.setup-groups button:not([aria-pressed=true]),.deck-picker button,.settings-group,.pen-buttons button:not([aria-pressed=true]),.pen-next button:first-child,.pen-title .pick-letter,.pen-chars button:not([aria-pressed=true])){border-color:var(--outline);box-shadow:0 2px 4px #22345408}
+html:not(.night) :is(.word-search,.topic-scroll,.lookup-title){border-color:var(--outline)}
+.night main .pen-buttons button:not([aria-pressed=true]){
+ background:var(--surface);border-color:var(--outline);color:var(--heading)
+}
+.night main .pen-buttons button:disabled{background:var(--rail);color:var(--subtle)}
+.night main #guide[aria-pressed=true]{background:#135949;color:#d8fff2;border-color:#3b8c79}
+.night main #pen-result:not([data-state=right],[data-state=wrong]){color:var(--subtle)}
+.night main #pen-result[data-state=right]{color:#91efd1}
+.night main #pen-result[data-state=wrong]{color:#ffafbf}
+.night main .pad,.night #campus .trainer-pad{background-color:#e5ebf6;box-shadow:0 0 0 1px var(--outline);border-color:var(--outline)}
+.night .paper{box-shadow:none}
+
+main.kana-chart .filters,main.kana-chart .filters button{background:transparent!important;box-shadow:none;border-color:var(--outline)!important}
+main.kana-chart .filters button{color:var(--subtle)!important}
+main.kana-chart .filters button.selected{color:var(--selected-text)!important}
+.night main.kana-chart .filters button.selected{color:var(--control)!important}
+main.kana-chart .filters button.selected:after{background:currentColor}
+.night main .pen-buttons #guide:not([aria-pressed=true]){background:var(--surface);border-color:var(--outline);color:#91efd1}
+.night #topic-trigger :is(.topic-arrow,.topic-icon:not(:has(img))){background:var(--rail);color:var(--control)}
+.night #topic-trigger[aria-expanded=true]{border-color:var(--control);box-shadow:none}
