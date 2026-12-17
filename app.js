@@ -176,6 +176,7 @@ function deckOptions(){
  }).join('')
 }
 function openDecks(){
+ if(mode===2&&(writing?mixedPen():quizGroups)){openTestSetup();return}
  if(writing){openPenPicker();return}
  deckBox.classList.toggle('vocab',vocab)
  deckBox.querySelector('h2').textContent=vocab?'Chọn nhóm từ vựng':'Chọn bộ học'
@@ -185,8 +186,8 @@ function openDecks(){
 }
 function brand(){
  const name='<strong>Hiragana</strong>'
- const label=writing?penName()+' · '+penIds.length+(penWords()?' từ':penCategory()===0?' chữ':' thẻ'):vocab?wordGroups[group]+' · '+ids.length+' từ':letters.name+' · '+ids.length+' thẻ'
- return `<h1><button class="deck-back" aria-label="Quay lại" onclick="campus.academy.backFromDeck()">‹</button><button class="deck-trigger" aria-haspopup="dialog" aria-controls="${writing?'pen-picker':'decks'}" onclick="openDecks()">${name}<span>${label} ${icon('right')}</span></button></h1>`
+ const label=writing?penName()+' · '+penIds.length+(penWords()?' từ':penCategory()===0?' chữ':' thẻ'):mode===2&&quizGroups?quizGroups.length+' nhóm · '+q.length+' câu':vocab?wordGroups[group]+' · '+ids.length+' từ':letters.name+' · '+ids.length+' thẻ'
+ return `<h1><button class="deck-back" aria-label="Quay lại" onclick="campus.academy.backFromDeck()">‹</button><button class="deck-trigger" aria-haspopup="dialog" aria-controls="${mode===2&&(writing?mixedPen():quizGroups)?'test-setup':writing?'pen-picker':'decks'}" onclick="openDecks()">${name}<span>${label} ${icon('right')}</span></button></h1>`
 }
 function kanaTip(i){
  const {deck,index}=origin.get(data[i])
@@ -201,6 +202,7 @@ function kanaTip(i){
  return `<span class="formula" lang="ja">${deck.bases[index]} + ${deck.mark} → ${letter}</span>${extra}`
 }
 function loadDeck(useWords){
+ quizGroups=undefined
  vocab=useWords
  data=vocab?words:letters.cards
  ids=data.map((_,i)=>i)
@@ -294,11 +296,11 @@ function openMode(m,keepRound=false){
   if(mode!==2||m!==2)listening=writing=false
  }
 
- if(m!==2)fullQuiz=false
+ if(m!==2){fullQuiz=false;quizGroups=undefined}
  mode=m;back=false;window.scrollTo(0,0)
  if(m===2){
   // A finished deck remains available for quizzes without resetting study progress.
-  q=fullQuiz?shuffle(ids):learning.shortRound()
+  q=quizGroups?mixedRound(fullQuiz,true):fullQuiz?shuffle(ids):learning.shortRound()
   options=[];quizMissed=[]
   step=score=0
   choice=null
@@ -621,9 +623,11 @@ function answer(i){
 // Keep the same answer order and any already-graded choice across process restarts.
 function restoreQuiz(){
  const x=records.parse(records.get('activeQuiz'))
- const allowed=new Set(ids)
+ const pool=x?.groups===undefined?ids:mixedPool(x.groups,x.key)
+ if(!pool||x?.groups&&vocab&&group!==0)return
+ const allowed=new Set(pool)
  const validIds=a=>Array.isArray(a)&&a.length<=allowed.size&&new Set(a).size===a.length&&a.every(i=>allowed.has(i))
- if(!x||x.key!==storageKey||!validIds(x.q)||(x.fullQuiz===true?x.q.length!==ids.length:x.q.length>10)||
+ if(!x||x.key!==storageKey||!validIds(x.q)||(x.fullQuiz===true?x.q.length!==pool.length:x.groups?x.q.length!==Math.min(10,pool.length):x.q.length>10)||
     !Number.isInteger(x.step)||x.step<0||x.step>=x.q.length||
     !validIds(x.options)||x.options.length!==4||!x.options.includes(x.q[x.step])||
     (x.choice!==null&&!x.options.includes(x.choice))||
@@ -632,6 +636,7 @@ function restoreQuiz(){
     !Number.isInteger(x.score)||x.score<Number(x.choice===x.q[x.step])||x.score>x.step+Number(x.choice===x.q[x.step]))return
  const answered=new Set(x.q.slice(0,x.step+Number(x.choice!==null)).map(i=>vocab?'w'+i:'h'+allCards.indexOf(data[i])))
  quizMissed=Array.isArray(x.missed)?x.missed.filter(e=>e&&e.skill===(x.listening?'listen':'read')&&answered.delete(e.id)):[]
+ quizGroups=x.groups
  fullQuiz=x.fullQuiz===true
  listening=x.listening===true
  ;({q,step,score,choice,options}=x)
@@ -643,7 +648,7 @@ function quiz(){
  const i=q[step]
  if(choice===null&&!options.includes(i)){
   const candidates=new Map()
-  for(const j of ids){
+  for(const j of quizPool()){
    const key=listening?soundKey(j):data[j][1]
    if(key!==(listening?soundKey(i):data[i][1]))candidates.set(key,j)
   }
@@ -859,7 +864,7 @@ function render(){
  const kanaChart=mode===1&&!vocab
  main.classList.toggle('kana-chart',kanaChart)
  main.innerHTML=`<header>${brand()}<div class="tools">${kanaChart?kanaOption(kanaDecks[6],6):''}${mode===2?practicePicker():''}<button class="settings-trigger" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="settings" onclick="openSettings()">${icon('gear')}</button></div></header>`+[study,chart,quiz][mode]()
- if(mode===2&&step<q.length)records.put('activeQuiz',JSON.stringify({key:storageKey,q,step,score,choice,options,listening,fullQuiz,missed:quizMissed}))
+ if(mode===2&&step<q.length)records.put('activeQuiz',JSON.stringify({key:storageKey,groups:quizGroups,q,step,score,choice,options,listening,fullQuiz,missed:quizMissed}))
  else if(records.get('activeQuiz')!==null)records.put('activeQuiz',null)
  const search=main.querySelector('.word-search')
  if(search){

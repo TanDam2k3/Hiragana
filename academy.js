@@ -683,7 +683,9 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   }
   if(data.activeQuiz!==null){
    const q=records.parse(data.activeQuiz),size=deckSize(q?.key)
-   const allowed=id=>natural(id)&&id<size
+   const mixed=q?.groups===undefined?null:mixedPool(q.groups,q.key)
+   if(q?.groups!==undefined&&(!mixed||q.q?.length!==(q.fullQuiz?mixed.length:Math.min(10,mixed.length))))throw Error()
+   const allowed=id=>natural(id)&&id<size&&(!mixed||mixed.includes(id))
    if(!size||!unique(q.q,allowed)||!natural(q.step)||q.step>=q.q.length||
       !unique(q.options,allowed)||q.options.length!==4||!q.options.includes(q.q[q.step])||
       (q.choice!==null&&!q.options.includes(q.choice))||!natural(q.score)||q.score>q.step+Number(q.choice===q.q[q.step]))throw Error()
@@ -692,7 +694,9 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    const w=records.parse(data.activeWriting)
    if(!deckSize(w?.key)||!natural(w.id)||!natural(w.source)||data.activeWriting.length>250000)throw Error()
    const kana=kanaDecks[w.source]?.cards
-   const pool=kana?kana.map((_,i)=>i):groupIds[w.source-kanaDecks.length]
+   const mixed=w.groups===undefined?null:mixedPool(w.groups,w.key)
+   if(w.groups!==undefined&&(!mixed||JSON.stringify(w.groups)!==JSON.stringify(records.parse(data.activeQuiz)?.groups)))throw Error()
+   const pool=mixed&&w.source===(w.key==='words1'?kanaDecks.length:allIndex(false))?mixed:kana?kana.map((_,i)=>i):groupIds[w.source-kanaDecks.length]
    if(!pool?.includes(w.id)||!unique(w.order,id=>pool.includes(id))||!w.order.includes(w.id)||
       w.order.length!==(w.penFull===false?Math.min(10,pool.length):pool.length)||
       !validInk(w,(kana||words)[w.id][0].length))throw Error()

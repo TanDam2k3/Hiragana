@@ -25,6 +25,7 @@ practiceBox.onclick=e=>{if(e.target===practiceBox)practiceBox.close()}
 window.addEventListener('resize',positionPractice)
 function practice(kind){
  if(kind===2){
+  if(!writing&&quizGroups&&step===q.length){writing=true;openMode(2,true);return}
   if(!writing){window.scrollTo(0,0);writing=true;beginWriting();render()}
   return
  }
@@ -64,15 +65,16 @@ let writeIndex=0,character=0,guide=false,ink=[]
 let penFull=false,penGroup=0,penIds=[],penData=[],penLines=new Map()
 const penWords=()=>penGroup>=kanaDecks.length
 const penCategory=()=>penWords()?2:penGroup<3?0:1
-const penName=()=>penWords()?wordGroups[penGroup-kanaDecks.length]:kanaDecks[penGroup].name
+const penName=()=>mixedPen()?quizGroups.length+' nhóm':penWords()?wordGroups[penGroup-kanaDecks.length]:kanaDecks[penGroup].name
 const penBox=document.getElementById('pen-picker')
 function penSource(g){
  penGroup=g
  penData=penWords()?words:kanaDecks[g].cards
- penIds=penWords()?groupIds[g-kanaDecks.length]:penData.map((_,i)=>i)
+ penIds=mixedPen()?quizPool():penWords()?groupIds[g-kanaDecks.length]:penData.map((_,i)=>i)
 }
 function studySource(){return vocab?kanaDecks.length+group:kanaDecks.indexOf(letters)}
 function penRound(pool){
+ if(mixedPen())return mixedRound(penFull,false)
  const order=shuffle(pool)
  return penFull?order:order.slice(0,10)
 }
@@ -145,7 +147,7 @@ penBox.onclick=e=>{if(e.target===penBox)penBox.close()}
 // A hint is never restored with the ink.
 function saveWriting(){
  if(!writing)return
- const draft={key:storageKey,group:vocab?group:null,source:penGroup,penFull,order:penIds,id:penIds[writeIndex],character,ink,helped:hintedDraft.has(ink),graded:checkedDraft.has(ink)}
+ const draft={key:storageKey,group:vocab?group:null,source:penGroup,groups:quizGroups,penFull,order:penIds,id:penIds[writeIndex],character,ink,helped:hintedDraft.has(ink),graded:checkedDraft.has(ink)}
  const raw=JSON.stringify(draft)
  records.put('activeWriting',raw.length<=250000?raw:JSON.stringify({...draft,ink:[],graded:false}))
 }
@@ -162,6 +164,9 @@ function restoreWriting(){
  if(d?.key!==storageKey||d.group!==(vocab?group:null))return
  const source=d.source??studySource()
  if(!Number.isInteger(source)||source<0||source>=kanaDecks.length+wordGroups.length)return
+ if(d.groups!==undefined){
+  if(!mixedPool(d.groups,storageKey)||JSON.stringify(d.groups)!==JSON.stringify(quizGroups))return
+ }else if(quizGroups)return
  penSource(source)
  if(!penIds.includes(d.id))return
  const pool=new Set(penIds)
@@ -170,6 +175,7 @@ function restoreWriting(){
  const countIds=penFull?pool.size:Math.min(10,pool.size)
  if(Array.isArray(d.order)&&d.order.length===countIds&&new Set(d.order).size===countIds&&
     d.order.includes(d.id)&&d.order.every(id=>pool.has(id)))penIds=d.order
+ else if(d.groups)return
  else if(!penFull)penIds=[d.id,...shuffle(penIds.filter(id=>id!==d.id)).slice(0,countIds-1)]
  const count=penData[d.id][0].length
  if(!validInk(d,count))return
@@ -333,13 +339,44 @@ function bindInk(){
 
 // Configure a new round without disturbing the current one until Start.
 const testSetup=document.getElementById('test-setup')
+// A mixed round uses stable IDs in allKana1 or words1, never a new study deck.
+let quizGroups
+const allIndex=useWords=>useWords?0:kanaDecks.length-1
+function testPool(useWords,i){
+ if(useWords)return groupIds[i]
+ const cards=kanaDecks[i].cards
+ return cards.map(c=>allCards.indexOf(c))
+}
+function mixedPool(groups,key){
+ const useWords=key==='words1'
+ if(!useWords&&key!=='allKana1'||!Array.isArray(groups)||groups.length<2||groups.length>kanaDecks.length-1||
+    new Set(groups).size!==groups.length||!groups.every(i=>Number.isInteger(i)&&i>=0&&i<kanaDecks.length&&i!==allIndex(useWords)))return null
+ return groups.flatMap(i=>testPool(useWords,i))
+}
+function quizPool(){return quizGroups?mixedPool(quizGroups,storageKey):ids}
+function mixedRound(useFull,prioritize){
+ const pool=quizPool()
+ if(useFull)return shuffle(pool)
+ // Reserve one slot per group, then fill with due items and random cards.
+ const rank=new Map((prioritize?learning.due():[]).map((k,i)=>[k,i]))
+ const order=i=>rank.get(learning.key(data[i]))??Infinity
+ const sorted=shuffle(pool).sort((a,b)=>order(a)-order(b))
+ const selected=new Set(quizGroups.map(i=>{
+  const group=new Set(testPool(vocab,i))
+  return sorted.find(id=>group.has(id))
+ }))
+ for(const id of sorted){if(selected.size===10)break;selected.add(id)}
+ return shuffle([...selected])
+}
+const mixedPen=()=>quizGroups&&penGroup===studySource()
 let testKind=0,testWords=false,testChoices=[],testFull=false,fullQuiz=false
 function openTestSetup(){
  testFull=writing?penFull:mode===2&&fullQuiz
  testKind=mode===2?(writing?2:listening?1:0):0
  testWords=writing?penWords():vocab
- testChoices=[kanaDecks.indexOf(letters),group]
- if(writing)testChoices[Number(testWords)]=testWords?penGroup-kanaDecks.length:penGroup
+ testChoices=[new Set([kanaDecks.indexOf(letters)]),new Set([group])]
+ if(quizGroups)testChoices[Number(vocab)]=new Set(quizGroups)
+ if(writing&&!mixedPen())testChoices[Number(testWords)]=new Set([testWords?penGroup-kanaDecks.length:penGroup])
  testSetup.showModal()
  showTestGroups()
  testSetup.querySelector('.setup-body').scrollTop=0
@@ -354,11 +391,18 @@ function showTestGroups(){
  syncTestSetup()
 }
 function syncTestSetup(){
- for(const [key,value] of Object.entries({full:Number(testFull),kind:testKind,words:Number(testWords),group:testChoices[Number(testWords)]})){
+ for(const [key,value] of Object.entries({full:Number(testFull),kind:testKind,words:Number(testWords)})){
   testSetup.querySelectorAll('[data-'+key+']').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset[key]===value)))
  }
- const index=testChoices[Number(testWords)]
- const total=testWords?groupIds[index].length:kanaDecks[index].cards.length
+ const selected=testChoices[Number(testWords)]
+ let total=0
+ for(const b of testSetup.querySelectorAll('[data-group]')){
+  const i=+b.dataset.group,on=selected.has(i)
+  b.setAttribute('aria-pressed',String(on))
+  if(on)total+=testWords?groupIds[i].length:kanaDecks[i].cards.length
+ }
+ testSetup.querySelector('#test-count').textContent=!total?'Chọn ít nhất 1 nhóm':selected.size===1?'Có thể chọn nhiều nhóm':selected.size+' nhóm · '+total+(testWords?' từ':' thẻ')
+ testSetup.querySelector('#start-test').disabled=!total
  const unit=testKind===2?'thẻ':'câu'
  testSetup.querySelector('.quiz-length').setAttribute('aria-label',testKind===2?'Số thẻ luyện viết':'Số câu hỏi')
  testSetup.querySelector('[data-full="0"]').textContent='Tối đa 10 '+unit
@@ -379,12 +423,22 @@ testSetup.onclick=e=>{
   testWords=!!+b.dataset.words
   showTestGroups()
   return
- }else if(b.hasAttribute('data-group'))testChoices[Number(testWords)]=+b.dataset.group
+ }else if(b.hasAttribute('data-group')){
+  const i=+b.dataset.group,all=allIndex(testWords),selected=testChoices[Number(testWords)]
+  if(selected.has(i))selected.delete(i)
+  else{
+   if(i===all)selected.clear()
+   else selected.delete(all)
+   selected.add(i)
+  }
+ }
  else return
  syncTestSetup()
 }
 function startTest(){
- const index=testChoices[Number(testWords)]
+ const chosen=[...testChoices[Number(testWords)]].sort((a,b)=>a-b)
+ if(!chosen.length)return
+ const index=chosen.length===1?chosen[0]:allIndex(testWords)
  testSetup.close()
  campus.academy.enterTest()
  if(testWords){
@@ -396,6 +450,7 @@ function startTest(){
  }
  filter=0;topic=''
  loadDeck(testWords)
+ if(chosen.length>1)quizGroups=chosen
  rounds.clear()
  fullQuiz=testFull
  listening=testKind===1

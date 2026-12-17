@@ -1017,3 +1017,6 @@ header .tools .theory-trigger{width:auto;padding:0 9px}
 .study-ri{display:inline-block;position:relative;width:1em;height:1em;vertical-align:-.12em}
 .study-ri>span{position:absolute;inset:0;opacity:0;overflow:hidden}
 .study-ri>svg{display:block;width:100%;height:100%;stroke-width:7.5;pointer-events:none}
+#test-count{color:inherit;float:right;font-size:12px;font-weight:700;line-height:1.6}
+#start-test:disabled{opacity:.48;box-shadow:none}
+.setup-groups button[aria-pressed=true] small::before{content:"✓ ";font-weight:900}
