@@ -374,6 +374,7 @@ testSetup.onclick=e=>{
 function startTest(){
  const index=testChoices[Number(testWords)]
  testSetup.close()
+ campus.academy.enterTest()
  if(testWords){
   group=index
   records.put('wordGroup',String(group))

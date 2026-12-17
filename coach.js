@@ -11,7 +11,6 @@ function makeCoach(ctx){
  const {area,L,btn,row,mainBtn,jp,esc,page,home,drill,state,save,saveDay,listen,buttons,note,wide,status,feedback,show,learn,practiceMenu,personal,preferencesPage,notebook}=ctx
  const {db,get,groups,skillNames,day}=L
  const minutes=()=>state().minutes6||15
- const duration=up=>'<h3>Thời gian mỗi ngày · phút</h3>'+buttons(...durations6.map(t=>btn(t,()=>{state().minutes6=t;save();preferencesPage(up)},minutes()===t?'picked':'')))+note('Áp dụng cho buổi mới. Bạn vẫn có thể tiếp tục buổi đang học.')
  function dueTasks(){
   const now=day(),tasks=[]
   for(const id of L.due()){
@@ -27,7 +26,7 @@ function makeCoach(ctx){
   L.refresh()
   const tasks=dueTasks().slice(0,15)
   if(tasks.length)return drill(tasks,home)
-  ctx.review([])
+  ctx.review(shuffle(groups.hiragana).slice(0,10))
  }
  const seven=ctx.seven=makeSeven(ctx)
  const eight=makeEight(ctx)
@@ -101,12 +100,22 @@ function makeCoach(ctx){
   const due=dueTasks(),weak=L.errors().filter(e=>e.open),next=busy?s.items[s.at]:null
   const title=next?({scene:'Giao tiếp',grammar:'Ngữ pháp'}[next.skill]||skillNames[next.skill])+' · '+(s.at+1)+'/'+s.items.length:
    [seven.stageTitle(),'Katakana','Giao tiếp','Luyện N5','Đi làm'][state().goal]
-  return `<section class="coach-six"><div><small>BUỔI HỌC · ${minutes()} PHÚT</small><h3>${title}</h3></div>
-  <span lang="ja">${['あ','ア','話','学','仕'][state().goal]}</span>
-  ${mainBtn(busy?'Tiếp tục buổi học':active?'Học thêm một buổi':'Bắt đầu học hôm nay',start)}</section>`+
-  nine.today()+eight.nudge()+seven.preview()+buttons(btn('Thời lượng · '+minutes()+' phút',()=>preferencesPage(home)),btn('Lộ trình',()=>ctx.route()))+
-  row('復',due.length?due.length+' mục đến hạn ôn':'Ôn tự do',due[0]?skillNames[due[0].skill]+' · '+jp(get(due[0].id).face):'Chưa có thẻ đến hạn',reviewDue)+
-  row('筆',weak.length?weak.length+' lỗi cần sửa':'Luyện viết',weak.length?'Xem lại theo kỹ năng':'Thử viết từ trí nhớ',weak.length?()=>notebook():studio.letters)+reportLink(home)
+  return `<section class="coach-six">
+   <svg class="fuji" viewBox="0 0 180 112" aria-hidden="true">
+    <circle cx="121" cy="44" r="31" fill="#ffac8e"/>
+    <path fill="#ffe2c7" d="M57 30h53q0-6-11-5-8-15-17-2-10-3-12 4H57zM137 52h43V40q-12-6-19 5-11-3-12 4h-12z"/>
+    <path fill="#779adb" d="M0 108Q49 91 85 43h17q33 40 78 49v20H0z"/>
+    <path fill="#f7faff" d="M57 74q15-13 28-31h17l26 27-24-12 8 14-19-18-12 17 4-12z"/>
+    <path fill="#4869a1" d="M0 112q62-23 91-58l-5 31 14-21q12 18 80 32v16z"/>
+    <path fill="#254776" d="M0 112q40-26 86-14t94-32v46z"/>
+   </svg>
+   <div><small>Buổi học · ${minutes()} phút</small><h3>${title}</h3></div>
+   ${mainBtn(busy?'Tiếp tục buổi học':active?'Học thêm một buổi':'Bắt đầu học hôm nay',start)}</section>`+
+   nine.today()+
+   '<div class="study-pair">'+
+   btn('<b>'+ (due.length?due.length+' mục đến hạn':'Ôn 10 thẻ')+'</b><small>'+(due[0]?skillNames[due[0].skill]+' · '+jp(get(due[0].id).face):'Hiragana ngẫu nhiên')+'</small>',()=>reviewDue())+
+   btn('<b>'+(weak.length?weak.length+' lỗi cần sửa':'Luyện viết')+'</b><small>'+(weak.length?'Xem theo kỹ năng':'Thử viết từ trí nhớ')+'</small>',weak.length?()=>notebook():()=>studio.letters('hiragana',home))+'</div>'+
+   '<details class="fold"><summary>Chi tiết buổi học</summary>'+eight.nudge()+seven.preview()+wide('Đổi thời lượng',()=>preferencesPage(home))+'</details>'
  }
  const reportLink=(up=personal)=>row('↗','Bản đồ kiến thức','7 ngày qua và kế hoạch tuần tới',()=>report(up))
  function report(up=personal){
@@ -133,7 +142,5 @@ function makeCoach(ctx){
   }
   render(0)
  }
- const learnLinks=()=>row('筆','Xưởng luyện chữ','Từng nét · Liên tưởng · Tự viết',studio.letters)+row('辞','Từ điển cá nhân','Tra từ, chia động từ và tạo bộ thẻ',studio.dictionary)+row('文','Phòng ghép câu','Phân tích · Biến đổi · Dịch hai chiều',studio.sentences)
- const practiceLinks=()=>row('声','Phát âm cho người Việt','Khẩu hình, nhịp và cao độ',studio.pronounce)+row('会','Đóng vai theo tình huống','12 cuộc thoại · Chọn, gõ hoặc nói',studio.scenes)
- return {nine,eight,seven,minutes,duration,hero,reviewDue,plan,start,run,report,reportLink,learnLinks,practiceLinks,...studio,playroom}
+ return {nine,eight,seven,minutes,hero,reviewDue,plan,start,run,report,reportLink,...studio,playroom}
 }

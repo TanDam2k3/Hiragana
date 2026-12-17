@@ -650,14 +650,10 @@ function makeSeven(ctx){
   }
   return '<details class="preview7"><summary>'+(resume?'Còn ':'')+list.length+' lượt · '+(ids.length-fresh)+' mục ôn · '+fresh+' mục mới</summary>'+note(Object.entries(counts).map(([k,v])=>k+' × '+v).join(' · '))+'</details>'
  }
- function links(i){
-  if(i===0){
-   snapshot()
-   return (box.classList.contains('focus7')?focusButton(true):'')+strip(tile('Tìm kiếm',search),tile('★ Đã lưu',()=>search(true)),tile('Hướng dẫn',guide))
-  }
-  if(i===1)return strip(tile('12 chặng',roadmap),tile('50 bài đọc',books),tile('Tìm kiếm',()=>search(false,learn)))
-  if(i===2)return strip(tile('Phản xạ',reactions),tile('Tình huống',situations),tile('Nghe rảnh tay',radio),tile('Sửa lỗi',mistakes))
-  return strip(tile('9 kỹ năng',map),tile('Hiển thị',settings),tile('★ Đã lưu',()=>search(true,personal)))
+ function homeLinks(){
+  snapshot()
+  return (box.classList.contains('focus7')?focusButton(true):'')+
+   buttons(btn(icon('star')+'Đã lưu',()=>search(true)),btn(icon('book')+'Hướng dẫn',()=>guide()))
  }
  function focusButton(onHome=false){
   return wide(box.classList.contains('focus7')?'Thoát chế độ tập trung':'Bật chế độ tập trung',b=>{
@@ -672,5 +668,5 @@ function makeSeven(ctx){
   if(box.classList.contains('focus7')&&document.fullscreenElement===document.documentElement)document.exitFullscreen()
   box.classList.remove('focus7')
  })
- return {say,recognize,preview,path,stageTitle,links,history,context,track,explain,pool,current,roadmap,stage,books,read,mission,situations,react,reactions,radio,map,search,settings,guide,mistakes,example,compose,quiz,snapshot,stop}
+ return {say,recognize,preview,path,stageTitle,homeLinks,history,context,track,explain,pool,current,roadmap,stage,books,read,mission,situations,react,reactions,radio,map,search,settings,guide,mistakes,example,compose,quiz,snapshot,stop}
 }

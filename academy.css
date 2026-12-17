@@ -1,7 +1,7 @@
-#academy-tabs{display:grid;grid-template-columns:repeat(5,1fr);background:#fffdfa;border-top:1px solid #eadfdb;padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px));flex:none}
-#academy-tabs button{display:flex;flex-direction:column;font-size:clamp(10px,2.9vw,13px);gap:4px;min-width:0;min-height:55px;border-radius:16px;color:#595f7a}
-#academy-tabs button[aria-pressed=true]{background:#fde6e3;color:#9f2845}
-#academy-tabs svg{width:20px;height:20px}
+:is(#academy-tabs,nav.main-tabs){display:grid;grid-template-columns:repeat(5,1fr);background:#fffdfa;border-top:1px solid #eadfdb;padding:5px 4px calc(5px + env(safe-area-inset-bottom,0px));flex:none}
+:is(#academy-tabs,nav.main-tabs) button{display:flex;flex-direction:column;font-size:clamp(10px,2.9vw,13px);gap:4px;min-width:0;min-height:55px;border-radius:16px;color:#595f7a}
+:is(#academy-tabs,nav.main-tabs) button[aria-pressed=true]{background:#fde6e3;color:#9f2845}
+:is(#academy-tabs,nav.main-tabs) svg{width:20px;height:20px}
 .daily-plan{background:#ffffffc9;border:1px solid #f1e4dc;border-radius:18px;margin:10px 0;padding:0 10px 4px}
 .daily-plan .hub-summary button{color:#a12b46;min-height:35px}
 .daily-steps{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
@@ -23,9 +23,9 @@
 .passage button{display:inline-block;margin:2px;padding:6px;color:#28467a}
 #campus .hub-choices button{overflow-wrap:anywhere;min-width:0}
 .night{color-scheme:dark;background:#141b2a}
-.night body,.night #campus,.night dialog,.night main,.night .talk-control,.night #academy-tabs,.night nav{background:#141c30!important;color:#f2f2ff!important}
-.night :is(.hub-panel,.voice-box,.daily-plan,.card,.panel,.talk-line,.tokens.target,.entry,.grid button,.wordlist button,.campus-body button,.settings-content,.lesson-body,.hub-header button,.num-body,.setup-body,.practice-picker,.deck-picker button,#academy-tabs button){color:#edf0ff!important;background:#273450!important;border-color:#455576!important}
-.night :is(.campus-body button.picked,.campus-body button.hub-action,.hero-start,#academy-tabs button[aria-pressed=true]){background:#b6c8ff!important;color:#162644!important}
+.night body,.night #campus,.night dialog,.night main,.night .talk-control,.night :is(#academy-tabs,nav.main-tabs),.night nav{background:#141c30!important;color:#f2f2ff!important}
+.night :is(.hub-panel,.voice-box,.daily-plan,.card,.panel,.talk-line,.tokens.target,.entry,.grid button,.wordlist button,.campus-body button,.settings-content,.lesson-body,.hub-header button,.num-body,.setup-body,.practice-picker,.deck-picker button,:is(#academy-tabs,nav.main-tabs) button){color:#edf0ff!important;background:#273450!important;border-color:#455576!important}
+.night :is(.campus-body button.picked,.campus-body button.hub-action,.hero-start,:is(#academy-tabs,nav.main-tabs) button[aria-pressed=true]){background:#b6c8ff!important;color:#162644!important}
 .night :is(.hub-summary span,.campus-body small,.campus-body strong,.hub-row small,.card small,.card .hint,.card .answer,.card .glyph,.card .term,.card .reading,nav button,.talk-line strong){color:#ccd7fa}
 .night #campus :is(.mint,.hub-note,.hub-good){color:#c3ffe2!important;background:#124c43!important}
 .night #campus :is(.rose,.hub-bad){color:#ffe4ec!important;background:#753449!important}
@@ -35,7 +35,7 @@
 .large-text .campus-body [lang]{font-size:1.18em}
 .large-text .campus-body .keyboard [lang]{font-size:20px}
 @media(max-width:365px){.daily-steps button{font-size:11px}.hub-header h2{font-size:19px}.keyboard{grid-template-columns:repeat(5,1fr)}}
-@media(max-height:500px){#academy-tabs button{min-height:38px;gap:2px}#academy-tabs svg{height:15px}}
+@media(max-height:500px){:is(#academy-tabs,nav.main-tabs) button{min-height:38px;gap:2px}:is(#academy-tabs,nav.main-tabs) svg{height:15px}}
 
 .night #settings .settings-group,.night .setup-groups button,.night #test-setup .setup-tabs button,.night .settings-content button,.night #settings .open-hub,.night main[data-page=chart] header,.night .tools button,.night .pen-title button,.night .pen-tools button,.night .pen-next button,.night .choices button,.night .deck-picker button,.night .filters button,.night .hub-grid button,.night .hub-panel button,.night .lesson-row,.night .theory-row,.night .num-body button{background:#273450!important;color:#eff2ff!important;border-color:#465575}
 .night #settings h3,.night #settings small,.night .settings-group small,.night .daily-plan .hub-summary button,.night .brand,.night h1,.night .tools button,.night .daily,.night .card .memory,.night .card .example,.night .hub-panel .sentence button,.night .wordlist small,.night .grid small{color:#ccd7ff!important}

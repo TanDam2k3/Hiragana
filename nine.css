@@ -30,3 +30,89 @@
  .progress button.daily:after{inset:0}
 }
 .pen-buttons button,.pen-next button{min-height:40px}
+
+/* Reserve the same bottom bar on flashcards and on the five main screens. */
+nav.main-tabs{border-radius:0;box-shadow:none}
+nav.main-tabs button{width:100%;max-width:none;line-height:1.15}
+@media(max-height:500px){
+ :is(#academy-tabs,nav.main-tabs){padding-block:1px calc(1px + env(safe-area-inset-bottom,0px))}
+ :is(#campus #academy-tabs,nav.main-tabs) button{min-height:43px;gap:1px}
+}
+
+main header .deck-back{flex:none;width:44px;min-height:44px;color:#354b85;background:transparent;font-size:25px;border-radius:50%;padding:0}
+main header .deck-back:active{background:#7784af22}
+main header h1{min-width:0}
+main header .deck-trigger{min-width:0;max-width:100%}
+@media(max-height:500px){main header .deck-back{min-height:40px}}
+.night main header .deck-back{color:#c1d0ff}
+nav.main-tabs{--line:#e8e5ed}
+.night nav.main-tabs{--line:#3b4966}
+#campus .hub-header h2{display:flex;align-items:center;min-height:44px}
+
+/* Shared navigation and lesson hierarchy */
+#campus{--line:#dfe5ec;--quiet:#51627b;--accent:#294977;--ink:#1e3454;--tint:#e9effc;background:linear-gradient(#fff9f2,#f5f7fa 310px);color:var(--ink)}
+.night #campus{--ink:#f5f7ff;--tint:#35476a}
+#campus .hub-header{gap:2px;border:0}
+#campus .hub-header button{display:grid;place-items:center;height:44px}
+#campus .hub-header button[hidden]{display:none}
+#campus .hub-search svg{width:22px;height:22px}
+#campus .tab-screen{padding-top:4px}
+#campus .group-title{margin:18px 2px 8px;font-size:15px;color:var(--ink)}
+#campus .hub-row i{border-radius:12px}
+#campus .hub-row small{font-size:13px;line-height:1.4}
+#campus :is(.hub-panel,.hub-row,.hub-wide,.hub-action,.hub-buttons button,.entry,.tile7){box-shadow:none;border-radius:14px}
+#campus .hub-action{background:#254878;color:white}
+#campus .hub-buttons button.picked,#campus .goals-grid .picked{background:#265a61;color:white}
+#campus :is(.study-pair,.shortcuts){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:6px 0 12px}
+#campus :is(.study-pair button,.shortcut,.category){background:var(--paper);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:0 2px 4px #22345405}
+#campus .shortcut,#campus .category summary{display:flex;align-items:center;justify-content:flex-start;text-align:left;padding:11px;gap:10px;line-height:1.3;font-size:15px;color:var(--ink)}
+#campus :is(.shortcut,.category summary) i{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none;font-size:18px;font-style:normal;background:#e7edff;color:#3356a1}
+#campus :is(.shortcut:nth-child(2),.category:nth-of-type(2)) i{background:#fce7df;color:#a24631}
+#campus :is(.shortcut:nth-child(3),.category:nth-of-type(3)) i{background:#dcf3ee;color:#18695f}
+#campus .shortcut:nth-child(4) i{background:#fff0ce;color:#865712}
+#campus :is(.shortcut,.category) i svg{width:20px;height:20px}
+#campus .category{margin:9px 0;padding:0}
+#campus .category summary{list-style:none;cursor:pointer}
+#campus .category summary::-webkit-details-marker{display:none}
+#campus .category summary>svg{margin-left:auto;flex:none;width:18px;height:18px;transform:rotate(90deg);color:var(--quiet)}
+#campus .category[open] summary>svg{transform:rotate(-90deg)}
+#campus .category summary small,#campus .study-pair small{display:block;margin-top:3px;font-size:13px;font-weight:650;color:var(--quiet)}
+#campus .category>div{border-top:1px solid var(--line);padding:4px 10px}
+#campus .category>div>.hub-row{border:none;border-radius:0}
+#campus .category>div>.hub-row+.hub-row{border-top:1px solid var(--line)}
+#campus .category>div>.hub-row i{background:transparent;color:var(--accent);min-width:28px}
+#campus .tab-screen :is(.shortcut,.study-pair button,.category summary):active{background:var(--tint)}
+#campus .coach-six{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(115deg,#1d365c,#395f94);padding:18px;margin:14px 0 10px;display:block}
+#campus .coach-six>div{max-width:68%}
+#campus .coach-six small{font-size:14px;letter-spacing:0;color:#ffe2cb}
+#campus .coach-six h3{font-size:clamp(21px,6vw,27px);line-height:1.25;margin:6px 0 0}
+#campus .coach-six .fuji{position:absolute;right:0;bottom:54px;z-index:-1;width:46%;height:auto;stroke:none;pointer-events:none}
+#campus .coach-six .hub-action{background:white;color:#213e69;width:100%;min-height:48px;margin-top:20px}
+#campus .study-pair button{display:block;text-align:left;line-height:1.4;padding:14px 12px;font-size:15px}
+#campus .study-pair button b{color:#16685f}
+#campus .study-pair button+button b{color:#a13e54}
+.night #campus .study-pair button b{color:#8ae5cf}
+.night #campus .study-pair button+button b{color:#ffb6c6}
+#campus .tab-screen>.hub-summary{font-size:14px;flex-wrap:wrap;gap:4px}
+#campus .tab-screen>progress{height:6px}
+#campus .tab-screen>.more-six{background:var(--paper);border:1px solid var(--line);padding:0 11px;border-radius:15px;margin:10px 0}
+#campus .tab-screen>.more-six>summary{text-align:left;font-size:15px}
+.large-text #campus :is(.shortcut,.study-pair button,.category summary){font-size:17px}
+.large-text #campus :is(.hub-row small,.study-pair small,.category summary small){font-size:15px}
+@media(max-width:355px){
+ #campus .shortcut{gap:6px;padding:8px;font-size:14px}
+ #campus .shortcut i{width:30px;height:32px}
+ #campus .study-pair button{padding:10px}
+}
+
+
+body{background:linear-gradient(#fff9f2,#f5f7fa 310px);background-attachment:fixed}
+#campus .pref-choice{display:grid;grid-template-columns:1fr minmax(130px,52%);align-items:center;gap:8px;margin:6px 0;font-size:15px;font-weight:850}
+#campus .pref-choice select{font:inherit;font-size:16px;color:var(--ink);background-color:var(--paper);border:1px solid var(--line)}
+#campus .tab-screen>.hub-buttons svg{width:17px;height:17px}
+#campus .tab-screen>.hub-buttons button{color:var(--accent);background:transparent;border:none}
+#settings #settings-theory,#settings #settings-tips{background:#fff;border:1px solid #dfe5ec;color:#294977;font-size:15px}
+#settings #settings-theory:focus:not(:focus-visible),dialog .row button:focus:not(:focus-visible){outline:none}
+#campus .hub-header h2{flex:1}
+@media(max-width:355px){#campus .pref-choice{grid-template-columns:1fr;gap:0}}
+.night #campus select.entry{appearance:auto;-webkit-appearance:auto;color-scheme:dark;padding-right:6px}

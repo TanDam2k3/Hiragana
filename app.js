@@ -186,7 +186,7 @@ function openDecks(){
 function brand(){
  const name='<strong>Hiragana</strong>'
  const label=writing?penName()+' · '+penIds.length+(penWords()?' từ':penCategory()===0?' chữ':' thẻ'):vocab?wordGroups[group]+' · '+ids.length+' từ':letters.name+' · '+ids.length+' thẻ'
- return `<h1><img class="logo" src="avatar.png" alt=""><button class="deck-trigger" aria-haspopup="dialog" aria-controls="${writing?'pen-picker':'decks'}" onclick="openDecks()">${name}<span>${label} ${icon('right')}</span></button></h1>`
+ return `<h1><button class="deck-back" aria-label="Quay lại" onclick="campus.academy.backFromDeck()">‹</button><button class="deck-trigger" aria-haspopup="dialog" aria-controls="${writing?'pen-picker':'decks'}" onclick="openDecks()">${name}<span>${label} ${icon('right')}</span></button></h1>`
 }
 function kanaTip(i){
  const {deck,index}=origin.get(data[i])
@@ -316,14 +316,13 @@ window.goBack=()=>{
  else if(testSetup.open)testSetup.close()
  else if(resetBox.open)resetBox.close()
  else if(settingsBox.open)settingsBox.close()
- else if(campus.box.open)campus.back()
+ else if(campus.box.open)return campus.back()
  else if(penBox.open)penBox.close()
  else if(practiceBox.open)practiceBox.close()
  else if(deckBox.open)deckBox.close()
  else if(menu)menu.close()
  else if(back){back=false;render()}
- else if(mode)openMode(0)
- else return false
+ else campus.academy.backFromDeck()
  return true
 }
 // Count a card once per local calendar day, even after revisiting it.
@@ -830,8 +829,8 @@ function fitLayout(){
  const header=main.querySelector('header')
  if(!header)return
  const title=header.querySelector('h1'),tools=header.querySelector('.tools')
- header.classList.toggle('compact',header.clientWidth-tools.offsetWidth<(mode===0?168:mode===2?140:139))
- const available=header.clientWidth-tools.offsetWidth-title.querySelector('img').offsetWidth-18
+ header.classList.toggle('compact',header.clientWidth-tools.offsetWidth<(mode===0?168:mode===2?181:139))
+ const available=header.clientWidth-tools.offsetWidth-title.querySelector('.deck-back').offsetWidth-18
  for(const el of title.querySelectorAll('strong,.deck-trigger span')){
   const arrow=el.querySelector('svg')?19:0
   shrinkText([el],(available-arrow)/(el.offsetWidth-arrow))
@@ -859,7 +858,7 @@ function render(){
  main.classList.toggle('listening',listening&&!writing)
  const kanaChart=mode===1&&!vocab
  main.classList.toggle('kana-chart',kanaChart)
- main.innerHTML=`<header>${brand()}<div class="tools">${kanaChart?kanaOption(kanaDecks[6],6):''}${mode===2?practicePicker():mode===1&&vocab?'<button class="home-link" aria-label="Hôm nay" onclick="campus.home()">Hôm nay</button>':''}<button class="settings-trigger" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="settings" onclick="openSettings()">${icon('gear')}</button></div></header>`+[study,chart,quiz][mode]()
+ main.innerHTML=`<header>${brand()}<div class="tools">${kanaChart?kanaOption(kanaDecks[6],6):''}${mode===2?practicePicker():''}<button class="settings-trigger" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="settings" onclick="openSettings()">${icon('gear')}</button></div></header>`+[study,chart,quiz][mode]()
  if(mode===2&&step<q.length)records.put('activeQuiz',JSON.stringify({key:storageKey,q,step,score,choice,options,listening,fullQuiz,missed:quizMissed}))
  else if(records.get('activeQuiz')!==null)records.put('activeQuiz',null)
  const search=main.querySelector('.word-search')
@@ -891,15 +890,7 @@ function render(){
  if(writing){bindInk();saveWriting()}
  else if(records.get('activeWriting')!==null)records.put('activeWriting',null)
  if(!mode && s.deck.length)bindSwipe()
- const tabs=[
-  ['Học chữ','cards','switchDeck(false)'],
-  ['Từ vựng','book','switchDeck(true)'],
-  ['Tra từ','lookup','switchDeck(true,1)'],
-  ['Bảng chữ','chart','switchDeck(false,1)'],
-  ['Kiểm tra','quiz','openTestSetup()']
- ]
- const active=mode===2?4:mode===1?(vocab?2:3):Number(vocab)
- nav.innerHTML=tabs.map(([label,key,action],i)=>`<button class="${active===i?'active':''}" onclick="${active===i&&i!==4?'':action}"><span>${icon(key)}</span>${label}</button>`).join('')
+ campus.academy.syncDeck()
 }
 restoreQuiz()
 restoreWriting()

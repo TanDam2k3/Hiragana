@@ -82,20 +82,20 @@ header .tools .home-link{width:auto;padding-inline:10px;font-size:13px;color:#31
 #campus .campus-body .hub-pref{min-height:44px}
 #campus .campus-body .hub-pref input{width:20px;height:20px}
 #campus .hub-panel .hub-buttons:last-child{margin-bottom:0}
-#campus #academy-tabs{border-top-color:var(--line)}
-#campus #academy-tabs button{font-size:clamp(11px,3.1vw,14px);font-weight:800}
-#campus #academy-tabs button[aria-pressed=true]{color:#a82c49;background:#ffe9e6}
+:is(#campus #academy-tabs,nav.main-tabs){border-top-color:var(--line)}
+:is(#campus #academy-tabs,nav.main-tabs) button{font-size:clamp(11px,3.1vw,14px);font-weight:800}
+:is(#campus #academy-tabs,nav.main-tabs) button[aria-pressed=true]{color:#a82c49;background:#ffe9e6}
 #campus .hub-summary{flex-wrap:wrap}
 @media(max-width:355px){
  #campus .hub-row{padding:10px 9px;gap:9px}
  #campus .tile7{padding:8px 7px;font-size:13px}
  #campus .hub-buttons button{padding-inline:4px}
- #campus #academy-tabs button{font-size:10.5px}
+ :is(#campus #academy-tabs,nav.main-tabs) button{font-size:10.5px}
 }
 @media(max-height:480px){
  #campus .hub-header{padding-block:0}
  #campus .campus-body{padding-top:6px}
- #campus #academy-tabs button{min-height:44px}
+ :is(#campus #academy-tabs,nav.main-tabs) button{min-height:44px}
 }
 @media(min-width:720px) and (min-height:520px){
  #campus{width:min(640px,94vw);border-radius:22px;height:min(94dvh,960px)}

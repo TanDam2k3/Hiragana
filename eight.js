@@ -65,8 +65,6 @@ function makeEight(ctx){
  function paths(){
   page('Học từng bước',learn,()=>panel('<b>'+seven.stageTitle()+'</b>'+note('Học có mẫu, tự nhớ, rồi quay lại kiểm tra sau một ngày.')+mainBtn('Học tiếp',()=>seven.stage(seven.current())))+wide('Ôn nhanh 3 phút',quick)+wide('Kiểm tra đầu vào',()=>ctx.exam('placement'))+wide(data().simple?'Hiện đầy đủ thư viện':'Thu gọn cho người mới',()=>{data().simple=!data().simple;save();learn()}))
  }
- const learnTop=()=>row('道','Học từng bước',seven.stageTitle(),paths)+row('辞','Từ và Kanji','2.000 mục từ · 500 Kanji',library)+row('文','Ngữ pháp từ đầu','80 mẫu · Giải thích và luyện câu',grammar)
- const practiceTop=()=>row('会','Sống ở Nhật','50 tình huống · 3 cách luyện',situations)+row('耳','Phòng nghe và gõ','Nhịp âm, chính tả, thu âm',lab)
  const profileTop=()=>row('★','Góc học của tôi','Nhật ký, thẻ tự tạo và huy hiệu',personalSpace)
  const testTop=()=>row('週','Đánh giá định kỳ','Ôn tuần, tháng và luyện N4',assessment)
  function library(){
@@ -330,7 +328,7 @@ function makeEight(ctx){
   pop.hidden=false
  })
  const syncLink=()=>fold('Đồng bộ qua tệp',note('Xuất bản sao trên máy thứ nhất. Chuyển tệp riêng tư sang máy này rồi chọn ghép. Giữ cài đặt và bài đang làm trên máy này, lấy lần ôn mới nhất của từng kỹ năng. Không tự gửi dữ liệu lên mạng.')+'<label class="merge8"><input type="checkbox" id="merge8"> Ghép tiến độ khi mở tệp</label>')
- return {data,learnTop,practiceTop,profileTop,testTop,pace,nudge,summary,retention,quick,paths,library,word,characters,character,grammar,pattern,situations,scene,lab,contrast,typing,personalSpace,custom,journal,assessment,test,syncLink,search}
+ return {data,profileTop,testTop,pace,nudge,summary,retention,quick,paths,library,word,characters,character,grammar,pattern,situations,scene,lab,contrast,typing,personalSpace,custom,journal,assessment,test,syncLink,search}
 }
 
 // Merge validated snapshots conservatively. Reimporting the same snapshot never doubles counts.

@@ -2,7 +2,7 @@
 <meta name="theme-color" content="#fff6f1"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon180.png">
 <link rel="icon" href="./avatar.png"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Hiragana"><title>Hiragana</title>
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="campus.css"><link rel="stylesheet" href="academy.css"><link rel="stylesheet" href="coach.css"><link rel="stylesheet" href="seven.css">
-<div id="storage-status" role="status"></div><script src="storage.js"></script><link rel="stylesheet" href="eight.css"><link rel="stylesheet" href="nine.css"><main></main><nav></nav>
+<div id="storage-status" role="status"></div><script src="storage.js"></script><link rel="stylesheet" href="eight.css"><link rel="stylesheet" href="nine.css"><main></main><nav class="main-tabs" aria-label="Điều hướng chính"></nav>
 <dialog id="reset-progress" aria-labelledby="title"><h2 id="title">Học lại từ đầu?</h2>
 <p>Tiến độ “Đã nhớ” sẽ về 0/46. Bạn sẽ bắt đầu một lượt học mới.</p>
 <label><input type="checkbox">Xóa cả dấu sao</label>
@@ -36,16 +36,16 @@
 <dialog id="settings" aria-labelledby="settings-title">
 <div class="row"><h2 id="settings-title">Cài đặt</h2><button autofocus aria-label="Đóng cài đặt" onclick="settingsBox.close()">×</button></div>
 <div class="settings-content">
-<button class="open-hub" onclick="settingsBox.close();campus.home()">Hôm nay · Lộ trình &amp; ôn tập <span>›</span></button>
-<button id="settings-theory" aria-haspopup="dialog" aria-controls="theory" onclick="openTheory()">Lý thuyết từ đầu <span aria-hidden="true">›</span></button>
-<button id="settings-tips" aria-haspopup="dialog" aria-controls="study-tips" onclick="openStudyTips()"><span>Mẹo học tập</span><span aria-hidden="true">›</span></button>
 <h3>Âm thanh</h3>
 <div class="settings-group" id="audio-options"></div>
 <h3>Học thẻ</h3>
 <div class="settings-group" id="study-options"></div>
+<h3>Hướng dẫn</h3>
+<button id="settings-theory" aria-haspopup="dialog" aria-controls="theory" onclick="openTheory()">Lý thuyết từ đầu <span aria-hidden="true">›</span></button>
+<button id="settings-tips" aria-haspopup="dialog" aria-controls="study-tips" onclick="openStudyTips()"><span>Mẹo học tập</span><span aria-hidden="true">›</span></button>
 <h3>Ứng dụng</h3>
-<a id="check-version" hidden href="hiragana://update"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Kiểm tra phiên bản <small>v9.0</small></a>
-<small id="offline-state" role="status">Đang lưu bộ thẻ ngoại tuyến…</small><div class="web-info">Hiragana <small>v9.0</small></div>
+<a id="check-version" hidden href="hiragana://update"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Kiểm tra phiên bản <small>v9.0.2</small></a>
+<small id="offline-state" role="status">Đang lưu bộ thẻ ngoại tuyến…</small><div class="web-info">Hiragana <small>v9.0.2</small></div>
 </div></dialog>
 <dialog id="theory" aria-labelledby="theory-title">
  <div class="row"><h2 id="theory-title">Lý thuyết</h2><button autofocus aria-label="Đóng lý thuyết" onclick="theoryBox.close()">×</button></div>
@@ -83,7 +83,7 @@
  <div class="num-body"></div>
 </dialog>
 <script src="numbers.js"></script><script src="number-sounds.js"></script><script src="number-lesson.js"></script><dialog id="campus" aria-labelledby="campus-title">
-<div class="hub-header"><button class="hub-back" aria-label="Quay lại">‹</button><h2 tabindex="-1" id="campus-title">Hôm nay</h2><button class="hub-close" aria-label="Đóng">×</button></div>
+<div class="hub-header"><button class="hub-back" aria-label="Quay lại">‹</button><h2 tabindex="-1" id="campus-title">Hôm nay</h2></div>
 <div class="campus-body"></div><div id="academy-tabs" role="navigation" aria-label="Điều hướng chính"></div>
 </dialog>
 <script src="conversations.js"></script><script src="course-sounds.js"></script><script src="trainer.js"></script><script src="voice.js"></script>

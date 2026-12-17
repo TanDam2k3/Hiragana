@@ -20,11 +20,11 @@ function makeStudio(ctx){
  const {get,groups}=L,{sounds,scenes:stories,verbs}=sixData
  const picture=id=>'<img class="vignette" alt="" src="'+(typeof pictures==='undefined'?'pics/'+id+'.svg':pictures[id])+'">'
  const list=(a,fn)=>a.map(fn).join('')
- function letters(group='hiragana'){
-  page('Xưởng luyện chữ',learn,()=>buttons(...['hiragana','kata','kanji'].map((k,i)=>btn(['Hiragana','Katakana','Kanji'][i],()=>letters(k),group===k?'picked':'')))+
-   '<div class="six-grid">'+list(groups[group],id=>btn(jp(get(id).face),()=>ink(id)))+'</div>')
+ function letters(group='hiragana',up=learn){
+  page('Xưởng luyện chữ',up,()=>buttons(...['hiragana','kata','kanji'].map((k,i)=>btn(['Hiragana','Katakana','Kanji'][i],()=>letters(k,up),group===k?'picked':'')))+
+   '<div class="six-grid">'+list(groups[group],id=>btn(jp(get(id).face),()=>ink(id,0,up)))+'</div>')
  }
- function ink(id,mode=0){
+ function ink(id,mode=0,up=learn){
   const c=get(id),index=+id.slice(1),h=c.group==='hiragana',kan=c.group==='kanji'
   const base=c.audio[0].normalize('NFD')[0],pos=alphabet.findIndex(x=>x[0]===base)
   const example=words.findIndex(w=>w[0].includes(c.audio))
@@ -35,15 +35,15 @@ function makeStudio(ctx){
   const tip=ch=>sixHints[ch.normalize('NFD')[0]]
   const shape=kan?[...c.face].filter(tip).map(ch=>ch+' · '+tip(ch)).join('<br>'):!h?(tip(c.face[0])+' · Âm '+c.audio):
    (h?'':'Liên hệ âm '+c.audio+' · ')+(letterHints[pos]||c.detail)
-  page('Tập viết · '+c.answer,()=>letters(c.group),()=>'<div class="six-mode">'+buttons(...['Tô mẫu','Mẫu mờ','Tự viết'].map((s,i)=>btn(s,()=>ink(id,i),i===mode?'picked':'')))+'</div>'+
+  page('Tập viết · '+c.answer,()=>letters(c.group,up),()=>'<div class="six-mode">'+buttons(...['Tô mẫu','Mẫu mờ','Tự viết'].map((s,i)=>btn(s,()=>ink(id,i,up),i===mode?'picked':'')))+'</div>'+
    '<div class="trainer"></div>'+feedback+audio(id)+
    '<details class="fold"><summary>Liên tưởng và ví dụ</summary><div class="hub-panel">'+photo+jp(c.face)+' · '+shape+'<br>'+
    (kan?c.detail:example>=0?jp(words[example][0])+' · '+words[example][1]:c.detail)+'</div>'+
-   (alt&&!kan?row(jp(base+' / '+alt),pair[1],'So sánh nét',()=>ink((h?'h':'k')+alphabet.findIndex(x=>x[0]===alt))):'')+'</details>')
+   (alt&&!kan?row(jp(base+' / '+alt),pair[1],'So sánh nét',()=>ink((h?'h':'k')+alphabet.findIndex(x=>x[0]===alt),0,up)):'')+'</details>')
   mountTrainer(area.querySelector('.trainer'),c.face,(ok,wrong,hint)=>{
    L.record(id,'write',ok,wrong,null,hint)
    show(note(ok?hint?'Đã theo đúng mẫu. Thử viết lại khi ẩn mẫu.':'Đã tự viết đúng.':esc(wrong))+
-    buttons(btn('Viết lại',()=>ink(id,mode)),btn('Xem mẫu',()=>ink(id,0)),btn('Tiếp',()=>ink(groups[c.group][(index+1)%groups[c.group].length],mode))))
+    buttons(btn('Viết lại',()=>ink(id,mode,up)),btn('Xem mẫu',()=>ink(id,0,up)),btn('Tiếp',()=>ink(groups[c.group][(index+1)%groups[c.group].length],mode,up))))
   },mode,kan?c.audio:c.answer)
  }
  function pronounce(i=0){

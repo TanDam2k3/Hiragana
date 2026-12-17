@@ -30,7 +30,6 @@ const campus=(()=>{
   clean();parent=up
   box.querySelector('h2').textContent=title
   box.querySelector('.hub-back').hidden=!up
-  box.querySelector('.hub-close').hidden=!!up
   area.dataset.view=title
   area.innerHTML=content()
   const rows=[...area.querySelectorAll(':scope > .hub-row')]
@@ -79,11 +78,13 @@ const campus=(()=>{
   }
  }
  function backHub(){
-  if(parent)parent()
-  else box.close()
+  if(!parent)return false
+  parent()
+  return true
  }
  box.querySelector('.hub-back').onclick=backHub
- box.querySelector('.hub-close').onclick=()=>box.close()
+ // The dashboard is the root screen. Escape must never expose the deck below it.
+ box.oncancel=e=>{e.preventDefault();backHub()}
  box.onclose=()=>{if(!box.open)clean()}
  area.onclick=e=>{
   const pressed=e.target.closest('[data-act]')
@@ -121,9 +122,9 @@ const campus=(()=>{
    const preview=done?'Ôn tổng hợp':L.plan[n].title
    const chars=done?'おめでとう':L.plan[n].items.slice(0,5).map(id=>get(id).face).join('  ')
    const total=groups.hiragana.slice(0,46).filter(id=>db.cards[id]?.level>0).length
-   return `<div class="hub-summary"><b>🔥 ${L.streak()} ngày liên tiếp</b><span>${minutes} / ${academy.coach.minutes()} phút</span></div>
+   return `<div class="hub-summary"><b>${L.streak()?'🔥 '+L.streak()+' ngày liên tiếp':'Mục tiêu hôm nay'}</b><span>${minutes>=academy.coach.minutes()?minutes+' phút · Đạt mục tiêu':minutes+' / '+academy.coach.minutes()+' phút'}</span></div>
    <progress max="${academy.coach.minutes()*60}" value="${Math.min(log.seconds,academy.coach.minutes()*60)}" aria-label="Thời gian học hôm nay"></progress>
-   ${academy.coach.hero()}${academy.coach.seven.links(0)}<details class="more-six"><summary>Lộ trình và học tự do</summary><div class="hub-hero"><div><small>${done?'Hoàn thành lộ trình':`BÀI ${n+1} / ${L.plan.length}`}</small><h3>${preview}</h3><div lang="ja">${chars}</div></div>
+   ${academy.coach.hero()}${academy.coach.seven.homeLinks()}<details class="more-six fold"><summary>Lộ trình và học tự do</summary>${academy.coach.reportLink(home)}<div class="hub-hero"><div><small>${done?'Hoàn thành lộ trình':`BÀI ${n+1} / ${L.plan.length}`}</small><h3>${preview}</h3><div lang="ja">${chars}</div></div>
     ${btn(done?'Ôn lại':db.sessions[n]?'Tiếp tục bài':'Vào học ngay',()=>done?review(groups.hiragana):lesson(n),'hero-start')}
     ${btn('Lộ trình',()=>route(),'hero-route')}</div>
 
@@ -134,7 +135,7 @@ const campus=(()=>{
     ${btn('<b>あ</b>Luyện viết',()=>drill(writingSet().map(id=>({id,skill:'write'})),home), 'gold')}
    </div>
    ${weak?row('!', 'Ôn ngay · '+jp(get(weak.id).face),skillNames[weak.skill]+' · Đã sai '+weak.count+' lần',()=>drill([weak],home)):''}
-   ${row('あ','Học thẻ tự do','Chữ, từ vựng và bài kiểm tra',()=>box.close())}
+   ${row('あ','Học thẻ tự do','Thẻ chữ, thẻ từ và bảng chữ',academy.learn)}
    <details class="fold"><summary>5 hoạt động tự chọn</summary>${academy.today()}</details>
    <label class="hub-pref"><input type="checkbox" ${records.get('openToday')!=='off'?'checked':''}>Mở Hôm nay khi vào app</label></details>`
   })
