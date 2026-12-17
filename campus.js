@@ -125,7 +125,7 @@ const campus=(()=>{
    const total=groups.hiragana.slice(0,46).filter(id=>db.cards[id]?.level>0).length
    return `<div class="hub-summary"><b>${L.streak()?'🔥 '+L.streak()+' ngày liên tiếp':'Mục tiêu hôm nay'}</b><span>${minutes>=academy.coach.minutes()?minutes+' phút · Đạt mục tiêu':minutes+' / '+academy.coach.minutes()+' phút'}</span></div>
    <progress max="${academy.coach.minutes()*60}" value="${Math.min(log.seconds,academy.coach.minutes()*60)}" aria-label="Thời gian học hôm nay"></progress>
-   ${academy.coach.hero()}${academy.coach.seven.homeLinks()}<details class="more-six fold"><summary>Lộ trình và học tự do</summary>${academy.coach.reportLink(home)}<div class="hub-hero"><div><small>${done?'Hoàn thành lộ trình':`BÀI ${n+1} / ${L.plan.length}`}</small><h3>${preview}</h3><div lang="ja">${chars}</div></div>
+   ${academy.coach.hero()}<details class="more-six fold"><summary>Lộ trình và bài tự chọn</summary>${academy.coach.reportLink(home)}<div class="hub-hero"><div><small>${done?'Hoàn thành lộ trình':`BÀI ${n+1} / ${L.plan.length}`}</small><h3>${preview}</h3><div lang="ja">${chars}</div></div>
     ${btn(done?'Ôn lại':db.sessions[n]?'Tiếp tục bài':'Vào học ngay',()=>done?review(groups.hiragana):lesson(n),'hero-start')}
     ${btn('Lộ trình',()=>route(),'hero-route')}</div>
 
@@ -136,6 +136,7 @@ const campus=(()=>{
     ${btn('<b>あ</b>Luyện viết',()=>drill(writingSet().map(id=>({id,skill:'write'})),home), 'gold')}
    </div>
    ${weak?row('!', 'Ôn ngay · '+jp(get(weak.id).face),skillNames[weak.skill]+' · Đã sai '+weak.count+' lần',()=>drill([weak],home)):''}
+   ${row('★','Đã lưu','Mở lại các mục đã đánh dấu',()=>academy.coach.seven.search(true))}
    ${row('あ','Học thẻ tự do','Thẻ chữ, thẻ từ và bảng chữ',academy.learn)}
    <details class="fold"><summary>5 hoạt động tự chọn</summary>${academy.today()}</details>
    <label class="hub-pref"><input type="checkbox" ${records.get('openToday')!=='off'?'checked':''}>Mở Hôm nay khi vào app</label></details>`
@@ -151,10 +152,10 @@ const campus=(()=>{
    (L.pending()<L.plan.length?mainBtn('Tiếp tục · Bài '+(L.pending()+1),()=>lesson(L.pending())):'')+
    academy.chapters())
  }
- function lesson(n){
+ function lesson(n,from){
   const l=L.plan[n]
   const backTo=box.querySelector('h2').textContent==='Lộ trình '+L.plan.length+' bài'?routeParent:home
-  page('Bài '+(n+1)+' · '+l.title,()=>route(backTo),()=>{
+  page('Bài '+(n+1)+' · '+l.title,typeof from==='function'?from:()=>route(backTo),()=>{
    const start=()=>drill(l.items.map((id,i)=>({id,skill:i%2&&soundEnabled?'listen':'read'})),()=>lesson(n),n)
    const theory=[1,2,2,2,2,2,2,2,2,2,4,4,5,5,5,6,7,10,10,11][n]??9
    return `<p>${l.tip}</p><div class="hub-buttons">${n>=130?btn('Mở bảng chữ',()=>library(n<141?'kata':'kanji')):btn('Xem lý thuyết',()=>{openTheory();showChapter(theory)})}${btn('Nghe & nhắc lại',()=>speak(l.items,0,()=>lesson(n)))}</div>

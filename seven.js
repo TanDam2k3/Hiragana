@@ -599,7 +599,15 @@ function makeSeven(ctx){
    focusButton()+wide('Mục tiêu và giao diện',ctx.preferencesPage)+wide('Sao lưu và khôi phục',ctx.backup))
  }
  function guide(){
-  page('Bắt đầu trong 3 bước',home,()=>panel('1. Chọn điểm bắt đầu và thời lượng phù hợp.')+wide('Chọn mục tiêu',ctx.preferencesPage)+panel('2. Nghe mẫu, đọc thành tiếng rồi tự nhớ. Hãy bắt đầu từ 5 nguyên âm.')+wide('Xem 12 chặng',roadmap)+panel('3. Trở lại Hôm nay để ôn đúng lịch. Bật chế độ tập trung trong Cá nhân → Hiển thị.')+mainBtn('Bắt đầu',()=>coach().start()))
+  page('Cách dùng ứng dụng',home,()=>note('Mới bắt đầu? Hãy học 5 nguyên âm trước. Chạm vào từng mục dưới đây để thử ngay.')+
+   row('あ','Học 5 nguyên âm','Nghe cách đọc rồi làm bài với あ い う え お.',()=>ctx.lesson(0,guide))+
+   row('本','Học bằng thẻ','Chạm thẻ để lật. Chọn Ôn lại hoặc Đã nhớ.',()=>ctx.openFree(()=>switchDeck(false)))+
+   row('筆','Tập viết','Chọn nhóm chữ và bấm Bắt đầu. Viết vào ô rồi bấm Chấm bài.',()=>ctx.configureTest(true))+
+   row('音','Luyện nghe','Chọn Nghe và chép chính tả để gõ lại từ vừa nghe.',()=>coach().eight.lab())+
+   row('試','Tự kiểm tra','Chọn đọc, nghe hoặc viết. Chạm từng nhóm để chọn hoặc bỏ chọn.',()=>ctx.configureTest())+
+   row('⚙','Chọn mục tiêu','Đổi thời lượng, cỡ chữ hoặc nền tối.',()=>ctx.preferencesPage(guide))+
+   note('Dùng thanh dưới để đổi mục. Chạm dấu + hoặc mũi tên xuống để mở thêm lựa chọn.')+
+   wide('Xem 12 chặng',roadmap)+mainBtn('Bắt đầu học hôm nay',()=>coach().start()))
  }
  function history(){
   const host=document.createElement('div')
@@ -655,7 +663,7 @@ function makeSeven(ctx){
  function homeLinks(){
   snapshot()
   return (box.classList.contains('focus7')?focusButton(true):'')+
-   buttons(btn(icon('star')+'Đã lưu',()=>search(true)),btn(icon('book')+'Hướng dẫn',()=>guide()))
+   row('?', 'Cách dùng ứng dụng','Học từ đầu, lật thẻ, nghe và tập viết',guide)
  }
  function focusButton(onHome=false){
   return wide(box.classList.contains('focus7')?'Thoát chế độ tập trung':'Bật chế độ tập trung',b=>{

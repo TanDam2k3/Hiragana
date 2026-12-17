@@ -126,11 +126,11 @@ function makeCoach(ctx){
    </svg>
    <div><small>Buổi học · ${minutes()} phút</small><h3>${title}</h3></div>
    ${mainBtn(busy?'Tiếp tục buổi học':active?'Học thêm một buổi':'Bắt đầu học hôm nay',start)}</section>`+
-   eleven.timerLabel()+nine.today()+
+   eleven.timerLabel()+
    '<div class="study-pair">'+
-   btn('<b>'+ (due.length?due.length+' mục đến hạn':'Ôn 10 thẻ')+'</b><small>'+(due[0]?skillNames[due[0].skill]+' · '+jp(get(due[0].id).face):'Hiragana ngẫu nhiên')+'</small>',()=>reviewDue())+
-   btn('<b>'+(weak.length?weak.length+' lỗi cần sửa':'Luyện viết')+'</b><small>'+(weak.length?'Xem theo kỹ năng':'Thử viết từ trí nhớ')+'</small>',weak.length?()=>notebook():()=>studio.letters('hiragana',home))+'</div>'+
-   '<details class="fold"><summary>Chi tiết buổi học</summary>'+eight.nudge()+seven.preview()+wide('Ôn nhanh 3 phút',ten.quick)+wide('Đổi thời lượng',()=>preferencesPage(home))+'</details>'
+   btn('<b>'+ (due.length?due.length+' mục cần ôn':'Ôn 10 thẻ')+'</b><small>'+(due[0]?skillNames[due[0].skill]+' · '+jp(get(due[0].id).face):'Hiragana ngẫu nhiên')+'</small>',()=>reviewDue())+
+   btn('<b>'+(weak.length?weak.length+' lỗi cần sửa':'Luyện viết')+'</b><small>'+(weak.length?'Xem theo kỹ năng':'Tập theo nét')+'</small>',weak.length?()=>notebook():()=>studio.letters('hiragana',home))+'</div>'+
+   seven.homeLinks()+nine.today()+'<details class="fold"><summary>Buổi học gồm những gì?</summary>'+eight.nudge()+seven.preview()+wide('Ôn nhanh 3 phút',ten.quick)+wide('Đổi thời lượng',()=>preferencesPage(home))+'</details>'
  }
  const reportLink=(up=personal)=>row('↗','Bản đồ kiến thức','7 ngày qua và kế hoạch tuần tới',()=>report(up))
  function report(up=personal){

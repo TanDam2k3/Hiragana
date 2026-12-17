@@ -194,7 +194,8 @@ function writingPad(){
   ${text.length>1?`<div class="pen-chars" role="group" aria-label="Vị trí chữ">${chars}</div>`:''}</section>
  <div class="pen-work"><div class="paper"><div class="pad"><span class="trace" aria-hidden="true" lang="ja" hidden></span>
  <canvas width="1024" height="1024" aria-label="Ô tập viết, chữ thứ ${character+1}"></canvas></div></div>
- <output id="pen-result" aria-live="polite"></output></div>
+ <div class="pen-feedback"><output id="pen-result" aria-live="polite"></output>
+ <small class="pen-hint" role="status"></small></div></div>
  <div class="pen-buttons">
   <button id="guide" aria-pressed="false" onclick="toggleGuide()"><svg viewBox="0 0 24 24"><path d="M9 18c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/></svg><span>Gợi ý</span></button>
   ${eraserButton()}
@@ -264,6 +265,7 @@ function toggleGuide(){
  }
  const button=main.querySelector('#guide')
  button.setAttribute('aria-pressed',guide)
+ penHint()
  button.querySelector('span').textContent=guide?'Ẩn mẫu':'Gợi ý'
 }
 function selectCharacter(i){
@@ -334,6 +336,7 @@ function bindEraser(canvas,button,read,preview,commit,busy){
   button.setAttribute('aria-pressed',String(active))
   button.title=active?'Chạm lại để viết':'Chạm hoặc kéo để gôm'
   canvas.classList.toggle('erasing',active)
+  if(main.contains(canvas))penHint()
   cursor.hidden=true
  }
  function move(e){
@@ -409,12 +412,20 @@ function paintInk(highlight=-1,strokes=ink[character]||[]){
  main.querySelector('#undo').disabled=!strokes.length&&!erasedInk.get(strokes)?.length
  main.querySelector('#erase').disabled=!strokes.length
 }
+function penHint(){
+ const hint=main.querySelector('.pen-hint')
+ if(!hint)return
+ const erasing=main.querySelector('.pad canvas').classList.contains('erasing')
+ hint.textContent=erasing?'Kéo để xóa · Chạm Gôm lần nữa để viết':guide&&!freeCorrection?'Tô theo từng nét trên mẫu':'Viết vào ô rồi chạm Chấm bài'
+}
 function bindInk(){
  guide=false
+ penHint()
  const canvas=main.querySelector('.pad canvas')
  let pointer=null,stroke,frame
  bindEraser(canvas,main.querySelector('.ink-eraser'),()=>ink[character]||[],lines=>paintInk(-1,lines),()=>{
   freeCorrection=guide
+  penHint()
   commitInkEdit()
  },()=>pointer!==null)
  function capture(e){
