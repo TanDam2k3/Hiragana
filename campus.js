@@ -29,7 +29,6 @@ const campus=(()=>{
   }
   clean();parent=up
   box.querySelector('h2').textContent=title
-  box.querySelector('.hub-back').hidden=!up
   area.dataset.view=title
   area.innerHTML=content()
   const rows=[...area.querySelectorAll(':scope > .hub-row')]
@@ -70,6 +69,8 @@ const campus=(()=>{
    if(title!=='Thư viện đọc')area.querySelectorAll(':scope > details').forEach((el,i)=>{if(saved.open[i]!=null)el.open=saved.open[i]})
   }
   academy.syncTabs(title)
+  // Keep system Back active. Focus mode hides the tab bar, so it still needs a way home.
+  box.querySelector('.hub-back').hidden=!up||(area.classList.contains('tab-screen')&&!box.classList.contains('focus7'))
   academy.coach.nine.applyView(title)
   area.scrollTop=scroll7.get(title)||0
   if(!box.open){
