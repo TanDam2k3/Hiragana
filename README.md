@@ -1,6 +1,6 @@
 # Hiragana cho iPhone, iPad và Android
 
-Học 124 thẻ chữ và âm, ôn 1.000 từ vựng, luyện nghe và tập viết bằng ngón tay.
+Học 124 thẻ chữ và âm, ôn 2.000 mục từ và 500 Kanji, luyện nghe và tập viết bằng ngón tay.
 
 **[Mở trang cài đặt](https://tandam2k3.github.io/Hiragana/)** · [Học trên trình duyệt](https://tandam2k3.github.io/Hiragana/app.html)
 
