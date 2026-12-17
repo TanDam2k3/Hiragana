@@ -65,7 +65,7 @@ function makeEight(ctx){
  function paths(){
   page('Học từng bước',learn,()=>panel('<b>'+seven.stageTitle()+'</b>'+note('Học có mẫu, tự nhớ, rồi quay lại kiểm tra sau một ngày.')+mainBtn('Học tiếp',()=>seven.stage(seven.current())))+wide('Ôn nhanh 3 phút',quick)+wide('Kiểm tra đầu vào',()=>ctx.exam('placement'))+wide(data().simple?'Hiện đầy đủ thư viện':'Thu gọn cho người mới',()=>{data().simple=!data().simple;save();learn()}))
  }
- const profileTop=()=>row('★','Góc học của tôi','Nhật ký, thẻ tự tạo và huy hiệu',personalSpace)
+ const profileTop=()=>row('★','Thành tích và bài đã lưu','Nhật ký, thẻ tự tạo và huy hiệu',personalSpace)
  const testTop=()=>row('週','Đánh giá định kỳ','Ôn tuần, tháng và luyện N4',assessment)
  function library(){
   page('Từ và Kanji',learn,()=>mainBtn('Tìm trong 2.000 mục từ',()=>seven.search(false,library))+row('山','500 Kanji','Âm đọc, bộ thủ và tập viết',characters)+row('★','Thẻ của tôi',data().cards.length+' thẻ',custom)+note('Bộ cũ giữ nguyên thứ tự. Chọn nhóm để đọc, nghe hoặc ôn từ mở rộng.')+all([5,4,3],n=>fold(n===3?'Đọc thêm':'Tham khảo N'+n,all(groups.extended.filter(id=>vocab8[+id.slice(1)][3]===n).filter((_,i)=>i%20===0),id=>{
@@ -209,7 +209,7 @@ function makeEight(ctx){
  }
  function personalSpace(){
   const d=data(),n=Object.keys(state().done),achievements=[['Bước đầu',Object.keys(db.cards).length,1],['Đều đặn',L.streak(),7],['Tác giả',d.entries.length,3],['Đi Nhật',n.filter(x=>x.startsWith('life')).length,10],['Thử sức',d.results.length,5]]
-  page('Góc học của tôi',personal,()=>row('日','Nhật ký tiếng Nhật',d.entries.length+' bài',journal)+row('字','Thẻ tự tạo',d.cards.length+' thẻ',custom)+row('↔','Đồng bộ tiến độ','Ghép dữ liệu qua tệp cá nhân',ctx.backup)+note('Huy hiệu của bạn')+all(achievements,([t,x,y])=>panel((x>=y?'🏅 ':'☆ ')+t+' · '+Math.min(x,y)+' / '+y)))
+  page('Thành tích và bài đã lưu',personal,()=>row('日','Nhật ký tiếng Nhật',d.entries.length+' bài',journal)+row('字','Thẻ tự tạo',d.cards.length+' thẻ',custom)+row('↔','Đồng bộ tiến độ','Ghép dữ liệu qua tệp cá nhân',ctx.backup)+note('Huy hiệu của bạn')+all(achievements,([t,x,y])=>panel((x>=y?'🏅 ':'☆ ')+t+' · '+Math.min(x,y)+' / '+y)))
  }
  function journal(){
   const d=data()
@@ -314,9 +314,13 @@ function makeEight(ctx){
   const sel=window.getSelection()
   const q=sel?.toString().trim()
   if(!q||q.length>30||!area.contains(sel.anchorNode)||!area.contains(sel.focusNode)||!/[ぁ-んァ-ヶ一-龥]/.test(q))return
+  explainSelection(q)
+ })
+ function explainSelection(q){
   const matched=[...groups.words,...groups.extended,...groups.kanji,...groups.hiragana,...groups.kata].map(get).find(c=>c.face===q||c.audio===q)
   const sign=kanji9.find(t=>t[0]===q)
-  const meaning=matched?matched.audio+' · '+matched.answer:sign?sign[1]+' · '+sign[2]:'Chưa có trong bộ từ. Chọn riêng một từ hoặc nghe cả cụm.'
+  const other=!matched&&!sign&&ctx.eleven.search(q).find(x=>x.a===q||x.b===q)
+  const meaning=other?other.b+' · '+(other.id?'':'EN · ')+other.c:matched?matched.audio+' · '+matched.answer:sign?sign[1]+' · '+sign[2]:'Chưa có trong bộ từ. Chọn riêng một từ hoặc nghe cả cụm.'
   pop.replaceChildren()
   const label=document.createElement('strong')
   label.textContent=q+' · '+meaning
@@ -326,7 +330,20 @@ function makeEight(ctx){
    el.textContent=name;el.onclick=fn;pop.append(el)
   }
   pop.hidden=false
+ }
+ // Pointer gesture on non-interactive Japanese text. Keep scrolling and selection available.
+ let hold
+ const cancelHold=()=>{clearTimeout(hold?.timer);hold=null}
+ area.addEventListener('pointerdown',e=>{
+  cancelHold()
+  const node=e.target.closest('[lang=ja]')
+  if(!node||node.closest('button,summary,a,textarea,[contenteditable]')||!e.isPrimary)return
+  const q=node.textContent.trim()
+  if(!q||q.length>30||!/[ぁ-んァ-ヶ一-龥]/.test(q))return
+  hold={x:e.clientX,y:e.clientY,timer:setTimeout(()=>{if(area.contains(node))explainSelection(q);cancelHold()},540)}
  })
+ area.addEventListener('pointermove',e=>{if(hold&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>9)cancelHold()})
+ for(const name of ['pointercancel','pointerup','scroll'])area.addEventListener(name,cancelHold,{passive:true})
  const syncLink=()=>fold('Đồng bộ qua tệp',note('Xuất bản sao trên máy thứ nhất. Chuyển tệp riêng tư sang máy này rồi chọn ghép. Giữ cài đặt và bài đang làm trên máy này, lấy lần ôn mới nhất của từng kỹ năng. Không tự gửi dữ liệu lên mạng.')+'<label class="merge8"><input type="checkbox" id="merge8"> Ghép tiến độ khi mở tệp</label>')
  return {data,profileTop,testTop,pace,nudge,summary,retention,quick,paths,library,word,characters,character,grammar,pattern,situations,scene,lab,contrast,typing,personalSpace,custom,journal,assessment,test,syncLink,search}
 }
@@ -376,6 +393,7 @@ function mergeEight(local,incoming){
   }
   if(y.seven&&!x.seven)x.seven=y.seven
   if(y.seven&&x.seven)x.seven.stars=[...new Set(x.seven.stars.concat(y.seven.stars))]
+  if(y.eleven)x.eleven=mergeEleven(x.eleven,y.eleven)
   if(y.ten)x.ten=mergeTen(x.ten,y.ten)
   result.academy5=JSON.stringify(x)
  }

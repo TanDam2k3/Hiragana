@@ -59,6 +59,7 @@ const compare9=`は／が|私はアンです。／私がアンです。|は gi�
 ある／いる|机があります。／猫がいます。|ある cho đồ vật, いる cho người và động vật.
 ている／た|今食べています。／もう食べました。|Trong ví dụ này, một hành động đang diễn ra và một hành động đã xong.
 てもいい／てはいけない|入ってもいいです。／入ってはいけません。|Một bên cho phép vào, bên kia cấm vào.`.split('\n').map(x=>x.split('|'))
+compare9.push(['もう／まだ','もう食べました。／まだ食べていません。','もう nói đã xong. まだ đi cùng phủ định để nói chưa làm.'],['あげる／もらう','友達に本をあげます。／友達に本をもらいます。','あげる nhìn từ người cho. もらう nhìn từ người nhận.'])
 const intro9=[
  ['Lần đầu gặp','はじめまして。アンです。ベトナムから来ました。よろしくお願いします。','Xin chào, mình là An, đến từ Việt Nam. Mong được giúp đỡ.'],
  ['Trong lớp','リンです。学生です。日本語を勉強しています。一緒に練習しましょう。','Mình là Linh, là sinh viên đang học tiếng Nhật. Cùng luyện nhé.'],

@@ -168,7 +168,36 @@ const handwriting=(()=>{
   const position=Math.abs(dx)>.14?(dx>0?'lệch phải':'lệch trái'):Math.abs(dy)>.14?(dy>0?'hơi thấp':'hơi cao'):''
   const close=distance(a,b)<.245
   const reordered=b.strokes.findIndex((r,i)=>i!==index&&align(x,r.features)<costs[index]*.45)
-  return {index,position,close,reordered}
+  const cross=(p,q,r)=>(q[0]-p[0])*(r[1]-p[1])-(q[1]-p[1])*(r[0]-p[0])
+  function geometry(shape){
+   let intersections=0,curve=0
+   const segments=[]
+   for(const [i,s] of shape.strokes.entries()){
+    const f=s.features
+    for(let j=1;j<f.length;j++){
+     const p=f[j-1],q=f[j]
+     curve+=Math.acos(Math.max(-1,Math.min(1,p[2]*q[2]+p[3]*q[3])))
+     for(const [k,l,r,t] of segments){
+      if(k===i&&j-l<=1)continue
+      if(cross(p,q,r)*cross(p,q,t)<0&&cross(r,t,p)*cross(r,t,q)<0)intersections++
+     }
+     segments.push([i,j,p,q])
+    }
+   }
+   return {intersections,curve}
+  }
+  const g=geometry(a),ref=geometry(b)
+  const score=Math.round(Math.max(0,1-distance(a,b))*100)
+  const ratio=Math.log(a.ratio/b.ratio)
+  return {index,position,close,reordered,score,crossings:g.intersections,expected:ref.intersections,
+   proportions:ratio>.35?'Hơi rộng':ratio<-.35?'Hơi hẹp':'Gần mẫu',
+   curve:g.curve>ref.curve*1.6+1?'Nét hơi gấp':g.curve<ref.curve*.6-1?'Nét hơi thẳng':'Gần mẫu'}
  }
- return {check,paths,feedback,inspect}
+ function rank(lines){
+  if(!lines?.length)return []
+  const a=normalize(lines)
+  if(!a)return []
+  return kanji9.filter(x=>x[6].length===lines.length).map(([c])=>[c,distance(a,model(c))]).sort((a,b)=>a[1]-b[1]).slice(0,8).map(x=>x[0])
+ }
+ return {check,paths,feedback,inspect,rank}
 })()

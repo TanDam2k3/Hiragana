@@ -123,7 +123,7 @@ function makeSeven(ctx){
   }
   speaking=false
  }
- function say(text,rate=1,next,vi=false){
+ function say(text,rate=1,next,vi=false,second=false){
   stop()
   const ticket=serial
   const message=area.querySelector('.hub-status')
@@ -149,6 +149,7 @@ function makeSeven(ctx){
   }else if(window.speechSynthesis){
    const u=new SpeechSynthesisUtterance(text)
    u.lang=vi?'vi-VN':'ja-JP';u.rate=rate
+   if(second){const v=speechSynthesis.getVoices().filter(v=>v.lang.startsWith("ja"));if(v[1])u.voice=v[1]}
    u.onend=()=>finish(true);u.onerror=()=>finish(false);speechSynthesis.speak(u)
   }else finish(false)
  }
@@ -564,7 +565,7 @@ function makeSeven(ctx){
  function search(stars=false,up=home,value='',offset=0,scroll=0){
   let restore
 
-  const records=[...coach().nine.search(()=>restore()),...Object.values(G).flat().map(id=>[id,get(id).face,get(id).answer+' '+get(id).detail,()=>id.startsWith('v')?coach().eight.word(id,restore):id.startsWith('w')?coach().wordPage(id,restore):drill([{id,skill:'self'}],restore)]),
+  const records=[...Object.entries({path:'Giáo trình cá nhân',desk:'Góc học của tôi',role:'100 tình huống',life:'Sống ở Nhật',listenLab:'Nghe từng câu',ink:'Viết từ trí nhớ',exam:'Thi thử theo giờ'}).map(([k,s])=>['new11'+k,s,'',()=>coach().eleven[k]()]),...coach().nine.search(()=>restore()),...Object.values(G).flat().map(id=>[id,get(id).face,get(id).answer+' '+get(id).detail,()=>id.startsWith('v')?coach().eight.word(id,restore):id.startsWith('w')?coach().wordPage(id,restore):drill([{id,skill:'self'}],restore)]),
    ...coach().eight.search(()=>restore()),
    ...library7.map(([title,s,v],i)=>['b'+i,title,s.replaceAll(' ','')+' '+v,()=>read(i)]),
    ...course5.grammar.map((g,i)=>['g'+i,g.title,g.text+' '+g.vi,()=>ctx.grammarPage(i)]),
@@ -585,6 +586,7 @@ function makeSeven(ctx){
    area.querySelector('#results7').innerHTML=note(found.length?found.length+' kết quả':query?'Chưa tìm thấy. Hãy thử từ khóa ngắn hơn.':'Chạm ☆ Lưu trên một từ hoặc bài đọc để xem lại ở đây.')+all(found.slice(start,start+12),([k,t,v,fn])=>'<div class="result7">'+wide(esc(t)+'<small>'+esc(v)+'</small>',()=>{const y=area.scrollTop;restore=()=>search(stars,up,original,start,y);fn()})+star(k,stars?()=>draw(start):null)+'</div>')+strip(start?tile('Trước',()=>draw(start-12)):'',start+12<found.length?tile('Sau',()=>draw(start+12)):'')
    area.scrollTop=0
   }
+  if(!stars)area.insertAdjacentHTML('beforeend',wide('Tra từ ngoại tuyến · Viết tay',()=>{const q=input().value.trim().slice(0,60),y=area.scrollTop;coach().eleven.lookup(q,0,()=>search(false,up,q,offset,y))}))
   input().type='search';input().value=value;input().oninput=()=>draw();draw(offset);area.scrollTop=scroll
  }
  function settings(){

@@ -18,7 +18,7 @@ const campus=(()=>{
  function page(title,up,content){
   const heading=box.querySelector('h2').textContent
 
-  const menus=['Hành trình 90 ngày','Giáo trình','Tủ sách','Hội thoại dài','Trạm thực hành','500 Kanji','Nhóm từ','Từ và Kanji','80 mẫu ngữ pháp','50 tình huống','Phòng nghe và gõ','Mục tiêu và giao diện','Cách hiển thị','Lộ trình '+L.plan.length+' bài','Phòng ghép câu','Xưởng luyện chữ','Vượt ải','Ngữ pháp N5','Hôm nay','Học tập','Thực hành','Kiểm tra','Cá nhân','12 chặng học','Thư viện đọc','Tình huống']
+  const menus=['Giáo trình cá nhân','100 tình huống','Góc học của tôi','Sống ở Nhật','Viết từ trí nhớ','Nghe từng câu','Hành trình 90 ngày','Giáo trình','Tủ sách','Hội thoại dài','Trạm thực hành','500 Kanji','Nhóm từ','Từ và Kanji','80 mẫu ngữ pháp','50 tình huống','Phòng nghe và gõ','Mục tiêu và giao diện','Cách hiển thị','Lộ trình '+L.plan.length+' bài','Phòng ghép câu','Xưởng luyện chữ','Vượt ải','Ngữ pháp N5','Hôm nay','Học tập','Thực hành','Kiểm tra','Cá nhân','12 chặng học','Thư viện đọc','Tình huống']
   if(menus.includes(heading)){
    scroll7.set(heading,area.scrollTop)
    menuStates.set(heading,{
@@ -370,12 +370,17 @@ const campus=(()=>{
    }
    const title=session?session.title:skillNames[skill]+' · '+(state.at+1)+' / '+state.items.length
    let locked=false
-   const began=performance.now()
+   let began=performance.now(),paused=0,away=0,guessed=false
+   const onVisibility=()=>{
+    if(document.hidden)paused=performance.now()
+    else if(paused){away+=performance.now()-paused;paused=0}
+   }
    function mark(ok,wrong='',hint=false){
     if(locked)return
     locked=true
     if(!ok)state.wrong.push(task)
-    L.record(id,skill,ok,wrong,null,hint,performance.now()-began)
+    hint=hint||guessed
+    L.record(id,skill,ok,wrong,null,hint,Math.max(0,performance.now()-began-away))
     state.at++
     if(session)session.answer(ok,hint)
     if(state.at===state.items.length)commitResult();else persist()
@@ -427,12 +432,19 @@ const campus=(()=>{
      }
      mark(id===x,'Đã chọn '+label(get(x)))
     },'',`data-key="${x}"`)).join('')}</div>
+    <label class="guess11"><input type="checkbox"> Tôi đang đoán</label>
     ${btn('Chưa chắc · Xem đáp án',b=>{
      if(locked)return
      area.querySelectorAll('.hub-choices button').forEach(el=>el.disabled=true)
      b.disabled=true;mark(false,'Cần xem đáp án',true)
     },'hub-wide')}
     <div class="hub-feedback" role="status"></div>`)
+   const guessedInput=area.querySelector('.guess11 input')
+   if(guessedInput){
+    guessedInput.onchange=()=>{guessed=guessedInput.checked}
+    document.addEventListener('visibilitychange',onVisibility)
+    dispose=()=>document.removeEventListener('visibilitychange',onVisibility)
+   }
    if(listen)play(id)
   }
   run()

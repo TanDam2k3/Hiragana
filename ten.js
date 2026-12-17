@@ -84,7 +84,7 @@ function makeTen(ctx,eight){
   },data().mode===i?'picked':'','aria-pressed="'+(data().mode===i)+'"')))+note(['Có gợi ý và phiên âm.','Tự giảm gợi ý khi đã nhớ.','Ẩn phiên âm và gợi ý dịch trong bài thực hành mới.'][data().mode])
  }
  function quick(){
-  const weak=L.errors().filter(e=>e.open)
+  const weak=L.errors().filter(e=>e.open&&(soundEnabled||e.skill!=='listen'))
   const ids=[...new Set([...weak.map(e=>e.id),...L.due(),...nine.suggestions(),...G.hiragana])].slice(0,5)
   drill(ids.map(id=>({id,skill:weak.find(e=>e.id===id)?.skill||'read'})),home)
  }
@@ -125,7 +125,7 @@ function makeTen(ctx,eight){
   let live=true,rec,timer
   function submit(s){
    if(!live)return
-   const k=[a,b].findIndex(t=>norm(t)===norm(s))
+   const k=i===4&&['一枚ください','袋をください'].includes(norm(s))?0:i===4&&['いいえ結構です','袋はいりません'].includes(norm(s))?1:[a,b].findIndex(t=>norm(t)===norm(s))
    if(k<0){show(note(s?'Chưa khớp hai mẫu trong bài. Cách diễn đạt khác vẫn có thể đúng.':'Chưa nhận được giọng nói. Hãy nhập hoặc chọn câu.'));return}
    if(timer)clearInterval(timer)
    talk(i,k)

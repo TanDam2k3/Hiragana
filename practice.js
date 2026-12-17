@@ -216,7 +216,9 @@ function gradeWriting(){
  main.querySelectorAll('.pen-chars button').forEach((button,i)=>{
   button.dataset.state=!ink[i]?.length?'empty':results[i]?'wrong':'right'
  })
- if(wrong>=0||focus<0){
+ const inspection=wrong>=0?handwriting.inspect(text[wrong],ink[wrong]):null
+ const uncertain=inspection?.close&&inspection.reordered<0&&!/chiều viết|Khép vòng/.test(results[wrong])
+ if(!uncertain&&(wrong>=0||focus<0)){
   const item=penData[penIds[writeIndex]]
   if(!checkedDraft.has(ink)){
    for(const [i,letter] of [...text].entries())if(ink[i]?.length)saveInk10(letter,ink[i])
@@ -231,10 +233,10 @@ function gradeWriting(){
  else if(text.length===1)output.textContent=results[focus]
  else output.textContent=wrong>=0?'Chữ '+(focus+1)+' · '+results[focus]:count+' / '+text.length+' đúng · Viết chữ '+(focus+1)
  if(wrong>=0){
-  const info=handwriting.inspect(text[wrong],ink[wrong])
+  const info=inspection
   if(info){
    paintInk(info.index)
-   if(info.close)output.textContent='Cần đối chiếu · '+output.textContent
+   if(uncertain)output.textContent='Chưa tính sai · '+output.textContent
    if(info.position)output.textContent+=' · Nét '+(info.index+1)+' '+info.position
   }
  }

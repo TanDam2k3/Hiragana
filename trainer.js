@@ -175,6 +175,27 @@ function mountTrainer(host,text,done,mode=0,label){
      next()
     }
     host.append(replay)
+    if(info){
+     const detail=document.createElement('details')
+     detail.className='fold'
+     const previous=readInk10().slice(1).find(x=>x[0]===letter)
+     const last=previous&&handwriting.inspect(letter,previous[1])
+     detail.innerHTML='<summary>Đối chiếu nét · '+info.score+' / 100</summary><p>Độ giống mẫu ước tính'+(last?' · Lần trước '+last.score+'/100':'')+'</p><p>Tỉ lệ · '+info.proportions+'<br>Đường cong · '+info.curve+'<br>Giao điểm ước tính · '+info.crossings+' (mẫu '+info.expected+')</p>'
+     const zoom=document.createElement('button')
+     zoom.textContent='Phóng to mẫu';zoom.className='hub-wide'
+     zoom.onclick=()=>{const pad=host.querySelector('.trainer-pad');pad.classList.toggle('zoom11');zoom.textContent=pad.classList.contains('zoom11')?'Thu nhỏ':'Phóng to mẫu';svg.style.visibility='visible';svg.style.opacity='.55'}
+     detail.append(zoom);host.append(detail)
+     if(error&&info.close&&info.reordered<0&&!/chiều viết|Khép vòng/.test(error)){
+      const uncertain=document.createElement('button')
+      uncertain.className='hub-wide'
+      uncertain.textContent='Tự xác nhận đúng · Có hỗ trợ'
+      uncertain.onclick=()=>{uncertain.disabled=true;done(true,'',true)}
+      host.append(uncertain)
+      const retry=document.createElement('button')
+      retry.className='hub-wide';retry.textContent='Viết lại để chấm';retry.onclick=restart;host.append(retry)
+      return
+     }
+    }
     done(!error,error?'Chữ '+(part+1)+' · '+error:'',helped)
    }else{part++;restart()}
   }

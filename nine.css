@@ -131,3 +131,27 @@ body{background:linear-gradient(#fff9f2,#f5f7fa 310px);background-attachment:fix
 #campus .ink10{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
 
 #campus .line10 .token7{display:inline-flex;vertical-align:middle;width:auto;margin:2px 3px;padding:2px 8px} #campus .line10 ruby{font-size:19px;line-height:1.35}
+
+.campus-body .lab11{display:grid;gap:10px;min-width:0;overflow-wrap:anywhere}
+.campus-body .field11,.campus-body .journal11{box-sizing:border-box;width:100%;min-width:0;min-height:48px;font-size:16px;margin:6px 0}
+.campus-body .journal11{height:11em;line-height:1.6}
+.draw11{background:#fff;display:block;width:min(100%,360px);aspect-ratio:1;margin:auto;touch-action:none;border:1px solid #9eaac1;border-radius:16px}
+.month11{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;font-size:14px}
+.month11 span{padding:6px 0;border-radius:8px}
+.month11 small{display:block}
+.studied11{background:#13675d;color:white}
+.contrast11 .campus-body :is(.hub-note,small,summary){color:inherit;opacity:1;font-weight:800}
+.contrast11 .campus-body button{outline:1px solid currentColor;outline-offset:-1px}
+.eco11 *,.eco11 *:before,.eco11 *:after{animation-duration:.001ms!important;animation-iteration-count:1!important;transition:none!important;scroll-behavior:auto!important;box-shadow:none!important}
+#print11{display:none}
+@media print{
+ body:has(#print11)>:not(#print11){display:none!important}
+ html:has(#print11),body:has(#print11){overflow:visible!important;height:auto!important;background:white!important;position:static!important}
+ #print11{display:block;color:black}#print11 p{display:flex;margin:3mm 0;break-inside:avoid}
+ #print11 p>*{width:21mm;height:21mm;text-align:center;border:1px solid #888;font:15mm/21mm sans-serif}
+ #print11 i{color:#ccc}
+}
+.trainer-pad.zoom11{transform:scale(1.42);transform-origin:center;pointer-events:none}
+.campus-body :has(>.trainer-pad.zoom11){overflow:hidden}
+.guess11{display:flex;align-items:center;gap:10px;min-height:44px;justify-content:center;font-weight:700}
+.guess11 input{width:20px;height:20px;accent-color:#a63251}

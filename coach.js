@@ -24,7 +24,8 @@ function makeCoach(ctx){
  }
  function reviewDue(){
   L.refresh()
-  const tasks=dueTasks().slice(0,15)
+  if(!soundEnabled&&dueTasks().length&&dueTasks().every(t=>t.skill==='listen'))return page('Ôn nghe',home,()=>note('Các bài nghe vẫn được giữ đến khi bạn bật âm thanh.')+mainBtn('Bật âm thanh',()=>{toggleSound();reviewDue()}))
+  const tasks=dueTasks().filter(t=>soundEnabled||t.skill!=='listen').slice(0,15)
   if(tasks.length)return drill(tasks,home)
   ctx.review(shuffle(groups.hiragana).slice(0,10))
  }
@@ -32,10 +33,11 @@ function makeCoach(ctx){
  const eight=makeEight(ctx)
  const nine=ctx.nine=makeNine(ctx,eight)
  const ten=ctx.ten=makeTen(ctx,eight)
+ const eleven=ctx.eleven=makeEleven(ctx,eight,ten)
  const studio=makeStudio(ctx),playroom=makePlayroom(ctx)
  function plan(){
   const goal=state().goal,scale=eight.pace(minutes()),items=[],now=day()
-  const queue=dueTasks(),errors=L.errors().filter(e=>e.open)
+  const queue=dueTasks().filter(t=>soundEnabled||t.skill!=='listen'),errors=L.errors().filter(e=>e.open)
   const last=Math.max(0,...Object.keys(db.days).filter(k=>db.days[k].total&&+k<now).map(Number))
   const returning=last&&now-last>=7&&!db.days[now]?.total
   const hard=t=>{
@@ -47,10 +49,10 @@ function makeCoach(ctx){
    if(!items.some(q=>q.id===t.id))items.push({skill:t.skill,id:t.id})
    if(items.length>=(returning?4:scale*3-1))break
   }
-  const range=[[...nine.suggestions(),...seven.path(),...groups.extended],groups.kata,groups.dialog,groups.kanji,groups.dialog,groups.dialog,groups.extended.filter(id=>vocab8[+id.slice(1)][3]===4)][goal]
+  const range=[[...nine.suggestions(),...seven.path(),...groups.extended],groups.kata,groups.dialog,groups.kanji,eleven.goal(4),eleven.goal(5),groups.extended.filter(id=>vocab8[+id.slice(1)][3]===4)][goal]
   const blocked=new Set([...errors,...queue].map(t=>t.id))
   const newIds=[...new Set([...range,...groups.words,...groups.extended])].filter(id=>!db.cards[id]&&!blocked.has(id))
-  const fresh=newIds.slice(0,nine.rest()||queue.length>=scale*4?0:returning?1:errors.length>=4||queue.some(t=>hard(t)>5)?Math.min(2,scale):scale+1)
+  const fresh=newIds.slice(0,eleven.rest()||nine.rest()||queue.length>=scale*4?0:returning?1:errors.length>=4||queue.some(t=>hard(t)>5)?Math.min(2,scale):scale+1)
   // Revisit missing skills in the active chapter before expanding the pool.
   if(!returning&&goal===0&&queue.length<scale*3){
    for(const id of nine.suggestions()){
@@ -60,13 +62,13 @@ function makeCoach(ctx){
     if(items.length>=scale)break
    }
   }
-  if(!fresh.length&&!items.length)items.push({id:range[0],skill:'read'})
+  if(!fresh.length&&!items.length)items.push({id:(eleven.rest()&&Object.keys(db.cards)[0])||range[0],skill:'read'})
   // Alternate new prompts with due reviews, leaving space before recall.
   for(const [i,id] of fresh.entries())items.splice(Math.min(1+i*2,items.length),0,{id,skill:'self'})
   for(const id of fresh)items.push({id,skill:'read'})
   const target=fresh.find(x=>/^[hkj]/.test(x))||groups.hiragana[now%46]
-  if(queue.length<scale*4&&minutes()>3&&!returning&&!items.some(t=>t.skill==='write'||t.id===target&&db.cards[target]))items.push({id:target,skill:'write'})
-  for(const id of fresh.slice(0,scale))items.push({id,skill:'listen'})
+  if(!eleven.rest()&&queue.length<scale*4&&minutes()>3&&!returning&&!items.some(t=>t.skill==='write'||t.id===target&&db.cards[target]))items.push({id:target,skill:'write'})
+  if(soundEnabled)for(const id of fresh.slice(0,scale))items.push({id,skill:'listen'})
   if(!returning&&fresh.length&&(goal>1||seven.current()>=7)){
   const g=course5.grammar.findIndex((_,i)=>!state().done['cg'+i]&&!state().done['g'+i])
   items.push({id:fresh[0],skill:'grammar',i:g<0?day()%36:g})
@@ -75,8 +77,8 @@ function makeCoach(ctx){
   items.push({id:fresh[0],skill:'scene',i:order.find(i=>!state().done['branch'+i])??order[day()%order.length]})
   }
   for(const id of shuffle(fresh).slice(0,Math.min(3,scale)))items.push({id,skill:'read'})
-  if(!returning&&!queue.length&&items.length<2)items.push({id:groups.hiragana[now%46],skill:'listen'})
-  if(!soundEnabled)for(const task of items)if(task.skill==='listen')task.skill='read'
+  if(soundEnabled&&!eleven.rest()&&!returning&&!queue.length&&items.length<2)items.push({id:groups.hiragana[now%46],skill:'listen'})
+
   return {day:day(),at:0,hit:0,items:items.slice(0,minutes()===3?5:100)}
  }
  function start(){
@@ -124,7 +126,7 @@ function makeCoach(ctx){
    </svg>
    <div><small>Buổi học · ${minutes()} phút</small><h3>${title}</h3></div>
    ${mainBtn(busy?'Tiếp tục buổi học':active?'Học thêm một buổi':'Bắt đầu học hôm nay',start)}</section>`+
-   nine.today()+
+   eleven.timerLabel()+nine.today()+
    '<div class="study-pair">'+
    btn('<b>'+ (due.length?due.length+' mục đến hạn':'Ôn 10 thẻ')+'</b><small>'+(due[0]?skillNames[due[0].skill]+' · '+jp(get(due[0].id).face):'Hiragana ngẫu nhiên')+'</small>',()=>reviewDue())+
    btn('<b>'+(weak.length?weak.length+' lỗi cần sửa':'Luyện viết')+'</b><small>'+(weak.length?'Xem theo kỹ năng':'Thử viết từ trí nhớ')+'</small>',weak.length?()=>notebook():()=>studio.letters('hiragana',home))+'</div>'+
@@ -155,5 +157,5 @@ function makeCoach(ctx){
   }
   render(0)
  }
- return {ten,nine,eight,seven,minutes,hero,reviewDue,plan,start,run,report,reportLink,...studio,playroom}
+ return {eleven,ten,nine,eight,seven,minutes,hero,reviewDue,plan,start,run,report,reportLink,...studio,playroom}
 }
