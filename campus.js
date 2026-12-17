@@ -18,7 +18,7 @@ const campus=(()=>{
  function page(title,up,content){
   const heading=box.querySelector('h2').textContent
 
-  const menus=['Mục tiêu và giao diện','Cách hiển thị','Lộ trình '+L.plan.length+' bài','Phòng ghép câu','Xưởng luyện chữ','Vượt ải','Ngữ pháp N5','Hôm nay','Học tập','Thực hành','Kiểm tra','Cá nhân','12 chặng học','Thư viện đọc','Tình huống']
+  const menus=['300 Kanji','Nhóm từ','Từ và Kanji','80 mẫu ngữ pháp','50 tình huống','Phòng nghe và gõ','Mục tiêu và giao diện','Cách hiển thị','Lộ trình '+L.plan.length+' bài','Phòng ghép câu','Xưởng luyện chữ','Vượt ải','Ngữ pháp N5','Hôm nay','Học tập','Thực hành','Kiểm tra','Cá nhân','12 chặng học','Thư viện đọc','Tình huống']
   if(menus.includes(heading)){
    scroll7.set(heading,area.scrollTop)
    menuStates.set(heading,{
@@ -93,6 +93,7 @@ const campus=(()=>{
   if(!soundEnabled){area.querySelector('.hub-status').textContent='Âm thanh đang tắt. Bật trong Cài đặt để nghe.';return}
   voice.stop()
   stopSound()
+  if(c.group==='extended')return academy.coach.seven.say(c.audio,slow?.7:1,ok=>done?.(!ok))
   const k=c.audio
   const clip=courseSounds[k]||syllableAudio[k]||numberSounds[k]||pronunciations[k]||academySounds[k]
   const a=new Audio('data:audio/mpeg;base64,'+clip)
@@ -400,7 +401,7 @@ const campus=(()=>{
    const pair=skill==='pair',listen=skill==='listen'&&soundEnabled
    const reverse=listen||pair
    const label=x=>reverse?x.face:x.answer
-   const sameSound=x=>romanize(x.audio).replace(/wo/g,'o').replace(/ou/g,'oo').replace(/ei/g,'ee')
+   const sameSound=x=>latin8(x.audio).replace(/wo/g,'o').replace(/ou/g,'oo').replace(/ei/g,'ee')
    const pairList=pair?task.pool||[...contrasts.find(a=>a[0].includes(c.face))[0]].map(letterId):null
    const topicPool=skill==='talk'?groups.dialog.filter(key=>key.split('-')[0]===id.split('-')[0]):null
    const candidates=pairList||topicPool||(routeMode&&L.plan[n].items.length>=4?L.plan[n].items:groups[c.group])

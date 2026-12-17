@@ -69,6 +69,7 @@ const learning=(()=>{
   add('n'+n,'number',String(n),k,k,romanize(k))
  }
  conversations.forEach(([title,...lines],i)=>lines.forEach(([jp,k,rom,vi],j)=>add('c'+i+'-'+j,'dialog',jp,vi,k,rom)))
+ vocab8.forEach(([face,kana,vi],i)=>add('v'+i,'extended',face,vi,kana,kana+' · '+latin8(kana)))
  const plan=[]
  function lesson(title,items,tip){plan.push({title,items,tip})}
  const h=groups.hiragana
@@ -108,7 +109,7 @@ const learning=(()=>{
  const map=x=>x&&typeof x==='object'&&!Array.isArray(x)
  const validators={
   cards:(id,c)=>catalog.has(id)&&count(c?.level)&&c.level<=5&&count(c.due)&&(!Object.hasOwn(c,'practice')||map(c.practice)&&Object.entries(c.practice).every(([s,p])=>
-   Object.hasOwn(skillNames,s)&&(p?.ms===undefined||count(p.ms))&&
+   Object.hasOwn(skillNames,s)&&(p?.stability===undefined||Number.isFinite(p.stability)&&p.stability>=0&&p.stability<=365)&&(p?.ms===undefined||count(p.ms))&&
    (s!=='write'||/^[hwkj]/.test(id))&&(s!=='talk'||id.startsWith('c'))&&
    (s!=='pair'||id.startsWith('h')&&contrasts.some(([v])=>[...v].includes(catalog.get(id).face)))&&['next','last','start','step','hits','tries','miss','hints'].every(f=>count(p?.[f]))&&p.hits<=p.tries&&p.step<=5)),
   errors:(key,e)=>catalog.has(e?.id)&&Object.hasOwn(skillNames,e.skill)&&key===e.skill+':'+e.id&&
@@ -212,14 +213,18 @@ const learning=(()=>{
   p.tries++
   if(ok)p.hits++
   if(hint)p.hints++
-  if(!ok){p.miss++;p.step=0;p.next=now}
-  else if(hint){p.next=Math.min(now+1,Math.max(now,p.next))}
+  if(!ok){p.stability=0;p.miss++;p.step=0;p.next=now}
+  else if(hint){p.next=p.step?Math.min(now+1,Math.max(now,p.next)):now}
   else if(now>=p.next||p.last>now){
    p.step=Math.min(5,p.step+1)
    // First recalls on day 1 and day 7. Repeating early never earns an extra step.
-   p.next=now+[0,1,6,Math.max(3,7-p.miss),Math.max(7,14-p.miss),Math.max(14,30-2*p.miss)][p.step]
+   const slow=elapsed>(skill==='write'?25000:skill==='speak'?18000:7000)
+   const ease=(slow?.72:1)/(1+Math.min(.55,(p.miss+p.hints*.5)/p.tries))
+   const prior=p.stability||Math.max(1,p.next-p.last)
+   p.stability=p.step===1?1:Math.max(1,Math.min(365,Math.round((p.step===2?6:prior*2.2)*ease)))
+   p.next=now+p.stability
   }
-  if(rating!==null)p.next=now+[0,1,3,7,14,30][rating]
+  if(rating!==null){p.stability=[0,1,3,7,14,30][rating];p.next=now+p.stability}
   p.last=now
   card.level=Math.max(...Object.values(skills).map(x=>x.step))
   card.due=Math.min(...Object.values(skills).map(x=>x.next))

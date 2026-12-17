@@ -208,7 +208,7 @@ function resetGrade(){
 }
 function gradeWriting(){
  const text=penData[penIds[writeIndex]][0]
- const results=[...text].map((letter,i)=>handwriting.check(letter,ink[i]))
+ const results=[...text].map((letter,i)=>handwriting.feedback(letter,ink[i]))
  const wrong=results.findIndex((error,i)=>error&&ink[i]?.length)
  const focus=wrong>=0?wrong:results.findIndex(Boolean)
  if(focus>=0&&focus!==character)selectCharacter(focus)

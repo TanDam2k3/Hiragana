@@ -39,25 +39,32 @@ function makeSeven(ctx){
  ['Ôn N5','Đọc câu hỏi trước. Khi nghe, chú ý giờ, giá và từ phủ định như ません.',[...G.kanji,...G.dialog,...G.words]]]
  const current=()=>{
   let i=data().stage
-  while(i<11&&stages[i][2].every(id=>db.cards[id]?.level>=1))i++
+
   return i
  }
  const stageTitle=()=>stages[current()][0]
  const path=()=>stages.slice(current()).flatMap(x=>x[2])
  const pool=()=>stages[current()][2]
- const roadmap=()=>page('12 chặng học',learn,()=>note('Có thể chọn bất kỳ chặng nào. Đạt 4/5 để chuyển chặng.')+all(stages,([t,,ids],i)=>row(state().done['stage'+i]?'✓':i+1,t,(i===current()?'Đang học · ':'')+new Set(ids).size+' mục',()=>stage(i)))+wide('Toàn bộ '+L.plan.length+' bài',()=>ctx.route(roadmap)))
+ const roadmap=()=>page('12 chặng học',learn,()=>note('Có thể chọn bất kỳ chặng nào. Đúng ít nhất 80% và ôn đủ độ phủ để chuyển chặng.')+all(stages,([t,,ids],i)=>row(state().done['stage'+i]?'✓':i+1,t,(i===current()?'Đang học · ':'')+new Set(ids).size+' mục',()=>stage(i)))+wide('Toàn bộ '+L.plan.length+' bài',()=>ctx.route(roadmap)))
  function stage(i){
   const [title,tip,list]=stages[i],ids=[...new Set(list)]
-  const sample=shuffle(ids).slice(0,5),up=()=>stage(i)
-  const examItems=i===7||i===8?shuffle(course5.grammar.map((_,j)=>'g'+j).slice(i===7?0:8,i===7?8:36)).slice(0,5):sample
+  const grammarStage=i===7||i===8
+  const bank=grammarStage?course5.grammar.map((_,j)=>'g'+j).slice(i===7?0:8,i===7?8:36):ids
+  const mastered=id=>id.startsWith('g')?!!(state().done[id]||state().done['c'+id]):(db.cards[id]?.practice?.read?.step||0)>=2
+  const coverage=()=>bank.filter(mastered).length
+  const needed=Math.ceil(bank.length*.8)
+  const sample=shuffle(ids).sort((a,b)=>Number(mastered(a))-Number(mastered(b))).slice(0,5),up=()=>stage(i)
+  const examItems=shuffle(bank).sort((a,b)=>Number(mastered(a))-Number(mastered(b))).slice(0,10)
   const train=(set,skill)=>drill(set.map(id=>({id,skill})),up)
   const lessons=L.plan.flatMap((p,n)=>p.items.some(id=>ids.includes(id))?[n]:[])
-  page(title,roadmap,()=>panel(tip)+all(sample.slice(0,2),id=>panel(glyph(id)+' · '+esc(get(id).answer)+ctx.audio(id)))+
+  page(title,roadmap,()=>panel(tip+note('Đủ điều kiện · '+coverage()+' / '+needed+' mục cần đạt. '+(grammarStage?'Tự trả lời đúng từng mẫu.':'Nhớ đúng khi đọc ở hai kỳ ôn khác nhau.')))+all(sample.slice(0,2),id=>panel(glyph(id)+' · '+esc(get(id).answer)+ctx.audio(id)))+
    strip(tile('Học có mẫu',()=>train(sample,'self')),tile('Tự nhớ',()=>train(sample,'read')),tile('Nghe',()=>train(sample,'listen')))+
    (i===11?wide('Thi thử N5',()=>ctx.exam('n5')):i===10?wide('Đọc và nói',books):[7,8].includes(i)?wide('Mẫu câu',()=>ctx.grammarPage(i===7?0:8)):i===5?wide('Giờ và ngày',()=>campus.academy.topicPage(0)):'')+
    mainBtn('Kiểm tra chặng',()=>quiz(examItems,up,score=>{
-    saveDay(score>=4,'stage'+i,'stage')
-    if(score>=4){data().stage=Math.min(i+1,11);save()}
+    const pass=score>=examItems.length*.8&&coverage()>=needed
+    saveDay(pass,'stage'+i,'stage')
+    if(pass&&i===current()){data().stage=Math.min(i+1,11);save()}
+    return pass?'Đã đạt chặng này.':'Cần đúng 80% và đủ độ phủ. Hiện đạt '+coverage()+' / '+needed+' mục.'
    }))+wide('Ôn mục yếu',()=>train(ids.sort((a,b)=>(db.cards[a]?.level||0)-(db.cards[b]?.level||0)).slice(0,5),'read'))+
    wide('Chọn chặng này cho Hôm nay',()=>{data().stage=i;state().goal=0;save();home()})+
    '<details><summary>'+lessons.length+' bài liên quan</summary>'+all(lessons,n=>wide(L.plan[n].title,()=>ctx.lesson(n)))+'</details>')
@@ -65,7 +72,7 @@ function makeSeven(ctx){
  function quiz(ids,up,finish){
   let at=0,score=0
   function next(){
-   if(at===ids.length){finish(score);return page('Kết quả',up,()=>panel(score+' / '+ids.length+' · Điểm luyện tập nội bộ')+mainBtn('Quay lại',up))}
+   if(at===ids.length){const message=finish(score);return page('Kết quả',up,()=>panel(score+' / '+ids.length+' · Điểm luyện tập nội bộ'+(typeof message==='string'?note(message):''))+mainBtn('Quay lại',up))}
    const id=ids[at],g=id.startsWith('g')?course5.grammar[+id.slice(1)]:null
    const c=g?{face:g.text,answer:g.vi}:get(id)
    const others=g?shuffle(course5.grammar).map(x=>x.vi):shuffle(G[c.group]).filter(k=>get(k).face!==c.face).map(k=>get(k).answer)
@@ -412,7 +419,8 @@ function makeSeven(ctx){
   function reply(v){
    if(!live)return
    const intent=clean(v)
-   const k=n&&/^(はい|ええ|おねがいします|そうです|いいですとも)/.test(intent)?0:n&&/^(いいえ|いりません|けっこうです|ちがいます)/.test(intent)?1:opts.findIndex(t=>intent===clean(t)||(!n&&intent.endsWith(clean(t))))
+   const exact=opts.findIndex(t=>intent===clean(t))
+   const k=exact>=0?exact:n&&/^(いいえ|いりません|けっこうです|ちがいます)/.test(intent)?1:n&&/^(はい|ええ|おねがいします|そうです|いいですとも)$/.test(intent)?0:opts.findIndex(t=>sameReply8(intent,clean(t))||(!n&&intent.endsWith(clean(t))))
    if(k<0)return show(note('Chưa khớp mẫu. Bạn có thể sửa câu hoặc xem các lựa chọn.'))
    if(n===0&&k)return show(note('Câu này phù hợp với tình huống '+missions[(i+1)%10][1]+'. Thử lại nhé.'))
    const next=log.concat([n?q:task,v.slice(0,120)])
@@ -514,7 +522,7 @@ function makeSeven(ctx){
   const log=data().events,now=day()
   const rows=['Hiragana','Katakana','Từ vựng','Kanji','Ngữ pháp','Nghe','Đọc hiểu','Giao tiếp','Viết'].map(()=>[])
   for(const [id,c] of Object.entries(db.cards)){
-   const index=['hiragana','kata','words','kanji'].indexOf(get(id).group)
+   const index=id.startsWith('v')?2:['hiragana','kata','words','kanji'].indexOf(get(id).group)
    for(const [skill,p] of Object.entries(c.practice||{})){
     const k=({listen:5,speak:7,talk:7,write:8})[skill]??(id.startsWith('c')?7:index)
     if(k>=0)rows[k].push([id,p.step,p.start])
@@ -556,7 +564,8 @@ function makeSeven(ctx){
  function search(stars=false,up=home,value='',offset=0,scroll=0){
   let restore
 
-  const records=[...Object.values(G).flat().map(id=>[id,get(id).face,get(id).answer+' '+get(id).detail,()=>id.startsWith('w')?coach().wordPage(id,restore):drill([{id,skill:'self'}],restore)]),
+  const records=[...Object.values(G).flat().map(id=>[id,get(id).face,get(id).answer+' '+get(id).detail,()=>id.startsWith('v')?coach().eight.word(id,restore):id.startsWith('w')?coach().wordPage(id,restore):drill([{id,skill:'self'}],restore)]),
+   ...coach().eight.search(()=>restore()),
    ...library7.map(([title,s,v],i)=>['b'+i,title,s.replaceAll(' ','')+' '+v,()=>read(i)]),
    ...course5.grammar.map((g,i)=>['g'+i,g.title,g.text+' '+g.vi,()=>ctx.grammarPage(i)]),
    ...L.plan.map((p,i)=>['p'+i,p.title,p.tip,()=>ctx.lesson(i)]),
@@ -663,5 +672,5 @@ function makeSeven(ctx){
   if(box.classList.contains('focus7')&&document.fullscreenElement===document.documentElement)document.exitFullscreen()
   box.classList.remove('focus7')
  })
- return {preview,path,stageTitle,links,history,context,track,explain,pool,current,roadmap,stage,books,read,mission,situations,react,reactions,radio,map,search,settings,guide,mistakes,example,compose,quiz,snapshot,stop}
+ return {say,recognize,preview,path,stageTitle,links,history,context,track,explain,pool,current,roadmap,stage,books,read,mission,situations,react,reactions,radio,map,search,settings,guide,mistakes,example,compose,quiz,snapshot,stop}
 }

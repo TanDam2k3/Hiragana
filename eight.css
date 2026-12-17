@@ -1,0 +1,28 @@
+#campus .box8{overflow-wrap:anywhere;line-height:1.55}
+#campus .big8{text-align:center;font-size:clamp(32px,10vw,56px);line-height:1.55;margin:.3em auto;font-weight:700}
+#campus .field8{display:block;width:100%;min-height:48px;padding:12px;margin-block:10px;border-radius:14px;box-sizing:border-box;font-size:16px}
+#campus textarea.field8{height:auto;min-height:112px;resize:vertical}
+#campus .merge8{display:flex;gap:12px;align-items:center;padding:12px}
+#merge8{width:22px;height:22px}
+#campus .campus-body :is(.hub-wide,.hub-action,.hub-row,.tile7,.token7,summary,.hub-buttons button,.hub-choices button){min-height:44px;height:auto;white-space:normal;overflow-wrap:anywhere}
+#campus .hub-buttons{flex-wrap:wrap}
+#campus .hub-buttons button{min-width:min(72px,100%);flex:1 1 auto}
+#campus .hub-panel ruby rt{font-size:.45em}
+#campus .box8 [lang=ja]{white-space:pre-wrap}
+#campus .box8 .hub-note{margin:.6em 0}
+#campus .campus-body .fold summary{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#campus .campus-body .fold summary:after{content:'＋';color:inherit}
+#campus .campus-body .fold[open]>summary:after{content:'−'}
+#campus .campus-body .fold summary::-webkit-details-marker{display:none}
+#campus .hub-row>span{min-width:0}
+#campus .trainer .replay8{margin-top:6px}
+#campus .hub-buttons .picked{background:#354477;color:white}
+#campus button:focus-visible,#campus summary:focus-visible{outline:3px solid #dc754d;outline-offset:-3px}
+
+#campus .campus-body :is(.hub-panel,.box8,.hub-note) [lang=ja]{user-select:text;-webkit-user-select:text}
+#campus .lookup8:not([hidden]){position:absolute;bottom:max(10px,env(safe-area-inset-bottom));left:10px;right:10px;background:#24345c;color:white;border-radius:16px;box-shadow:0 4px 20px #0003;z-index:20;display:flex;flex-wrap:wrap;gap:6px;padding:12px;overflow-wrap:anywhere}
+#campus .lookup8 strong{width:100%;max-height:25vh;overflow:auto}
+#campus .lookup8 button{background:white;color:#24345c;min-height:44px;border-radius:12px;flex:1}
+#campus .hub-wide ruby{line-height:1.8}
+#campus [data-view="Mục tiêu và giao diện"] .hub-buttons:has(>button:nth-child(6)){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#campus .hub-buttons:has(>button:nth-child(4)) button{min-width:0}

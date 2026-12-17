@@ -7,6 +7,7 @@ const handwriting=(()=>{
  function paths(letter){
   const [base,mark]=(small[letter]||letter).normalize('NFD')
   if(typeof sixPaths!=='undefined'&&sixPaths[letter])return sixPaths[letter]
+  if(typeof kanji8!=='undefined'){const found=kanji8.find(x=>x[0]===letter);if(found)return found[6]}
   return kanaPaths[base].concat(marks[mark]||[])
  }
  function model(letter){
@@ -114,13 +115,23 @@ const handwriting=(()=>{
   if(!lines?.length)return 'Chưa viết'
   const target=model(letter)
   const diff=lines.length-target.strokes.length
+  // Some printed forms connect the final two strokes. Split only if both halves
+  // fit the corresponding pen models, preserving the user's original ink.
+  if(diff===-1&&'きさり'.includes(letter)&&lines.at(-1).length>=8){
+   const joined=lines.at(-1)
+   for(let n=2;n<=Math.min(18,joined.length-2);n++){
+    const i=Math.round(joined.length*n/20)
+    const candidate=normalize([...lines.slice(0,-1),joined.slice(0,i+1),joined.slice(i)])
+    if(candidate?.size>=110&&distance(candidate,target)<.17)return ''
+   }
+  }
   if(diff)return (diff>0?'Thừa ':'Thiếu ')+Math.abs(diff)+' nét'
   const input=normalize(lines)
   if(!input||input.size<110)return 'Viết nét rõ hơn'
   const error=distance(input,target)
   if(letter==='ね'&&!input.loop&&error<.25)return 'Khép vòng nhỏ ở đuôi bên phải của ね'
   if(!(error<.215))return 'Xem lại hình và thứ tự nét'
-  if(typeof sixPaths!=='undefined'&&sixPaths[letter])return ''
+  if(!kanaPaths[letter.normalize('NFD')[0]]||typeof sixPaths!=='undefined'&&sixPaths[letter])return ''
   // Avoid accepting a similar kana (e.g. め for ぬ) just because it is close.
   const [base,mark]=(small[letter]||letter).normalize('NFD')
   for(const other in kanaPaths){
@@ -134,6 +145,11 @@ const handwriting=(()=>{
   if(!error||!error.startsWith('Xem lại'))return error
   const a=normalize(lines),b=model(letter)
   const scores=a.strokes.map((s,i)=>align(s.features,b.strokes[i].features)+.065*Math.abs(Math.log(s.length/b.strokes[i].length)))
+  for(const [i,s] of a.strokes.entries()){
+   const ref=b.strokes[i].features,pts=s.features
+   const delta=(p,q)=>Math.hypot(p[0]-q[0],p[1]-q[1])
+   if(delta(pts[0],ref.at(-1))+delta(pts.at(-1),ref[0])+.35<delta(pts[0],ref[0])+delta(pts.at(-1),ref.at(-1)))return 'Nét '+(i+1)+' · Kiểm tra chiều viết, từ chấm xanh đến chấm đỏ.'
+  }
   const i=scores.indexOf(Math.max(...scores)),ratio=a.strokes[i].length/b.strokes[i].length
   return 'Nét '+(i+1)+' · '+(ratio<.68?'Hơi ngắn so với thân chữ':ratio>1.5?'Hơi dài so với thân chữ':'So lại hướng đi và đường cong với mẫu')+'. Bạn có thể tự đối chiếu.'
  }

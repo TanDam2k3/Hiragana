@@ -71,7 +71,8 @@ function makeStudio(ctx){
   }
   function match(value){
    if(!live)return
-   const k=choices.findIndex(x=>compact(value)===compact(x))
+   const exact=choices.findIndex(x=>compact(value)===compact(x))
+   const k=exact>=0?exact:choices.findIndex(x=>sameReply8(compact(value),compact(x)))
    if(k>=0)return accept(k)
    first=false
    show(note('Chưa khớp hai câu mẫu. Câu khác vẫn có thể đúng. Hãy sửa lời nhập hoặc chọn câu gần nghĩa.'))
@@ -110,7 +111,7 @@ function makeStudio(ctx){
   function search(q,offset=0){
    const norm=s=>compact(s).toLowerCase()
    const query=norm(q)
-   const results=groups.words.filter(id=>[get(id).face,get(id).answer,get(id).detail].some(v=>norm(v).includes(query)))
+   const results=groups.words.concat(groups.extended).filter(id=>[get(id).face,get(id).answer,get(id).detail].some(v=>norm(v).includes(query)))
    const matches=verbs.flatMap((v,i)=>v.slice(0,3).some(x=>norm(x).includes(query))?[i]:[])
    const target=area.querySelector('#six-results')
    function render(n){
@@ -127,6 +128,7 @@ function makeStudio(ctx){
   search(value,offset);area.scrollTop=y
  }
  function wordPage(id,up=dictionary){
+  if(id.startsWith("v"))return campus.academy.coach.eight.word(id,up)
   const c=get(id),index=+id.slice(1),topic=words[index][2]
   const i=verbs.findIndex(v=>v[1]===c.face||conjugate6(v[1],v[3]).includes(c.face))
   const example=course5.grammar.find(g=>g.parts.includes(c.face))

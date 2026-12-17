@@ -14,7 +14,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    q.part===(e.kind==='n5'?Math.floor(i/20):0)&&q.minutes===(e.kind==='n5'?[20,40,30][q.part]:0)&&
    (q.id==null||typeof q.id==='string'&&!!get(q.id))&&(q.audio==null||text(q.audio)&&q.audio===get(q.id)?.audio)&&
    Array.isArray(q.options)&&q.options.length>=2&&q.options.length<=4&&q.options.every(x=>text(x)&&x.trim())&&new Set(q.options).size===q.options.length&&q.options.includes(q.correct))
- const valid=x=>x?.v===1&&validCoach(x)&&validSeven(x.seven)&&Number.isInteger(x.goal)&&!!goals[x.goal]&&['done','mistakes','saved','days'].every(k=>map(x[k]))&&
+ const valid=x=>x?.v===1&&validCoach(x)&&validEight(x.eight)&&validSeven(x.seven)&&Number.isInteger(x.goal)&&!!goals[x.goal]&&['done','mistakes','saved','days'].every(k=>map(x[k]))&&
   Object.values(x.mistakes).every(natural)&&Object.values(x.days).every(day=>natural(day?.count)&&natural(day.hits))&&
   Object.keys(x.saved).every(k=>{
    const [i,j]=k.split('-')
@@ -58,7 +58,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
  const reveal=(id,rom)=>state.romaji==='off'||state.romaji!=='on'&&db.cards[id]?.level>=(state.seven?.hide||2)?'':rom
  function detail(id){
   const c=get(id)
-  if(c.group==='words'||c.group==='dialog')return reveal(id,c.detail)
+  if(c.group==='extended'||c.group==='words'||c.group==='dialog')return reveal(id,c.detail)
   if(['kanji','age','number'].includes(c.group)&&!reveal(id,'x'))return c.audio
   return c.detail
  }
@@ -83,7 +83,8 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
  function openFree(fn){box.close();fn()}
  const groupTitle=t=>'<h3 class="group-title">'+t+'</h3>'
  function learn(){
-  page('Học tập',home,()=>coach.seven.links(1)+groupTitle('Bài học và công cụ')+
+  if(state.eight?.simple)return page('Học tập',home,()=>coach.eight.learnTop()+mainBtn('Tiếp tục bài học',()=>coach.seven.stage(coach.seven.current()))+wide('Hiện toàn bộ thư viện',()=>{state.eight.simple=false;save();learn()}))
+  page('Học tập',home,()=>coach.eight.learnTop()+coach.seven.links(1)+groupTitle('Bài học và công cụ')+
    coach.learnLinks()+row('道','Lộ trình '+L.plan.length+' bài','Tiếp tục theo thứ tự từng bài',()=>route(learn))+
    groupTitle('Tiếng Nhật cơ bản')+
    row('文','Ngữ pháp N5','36 mẫu câu và bài tập',()=>catalog(false))+
@@ -98,7 +99,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    groupTitle('Hướng dẫn')+buttons(btn('Lý thuyết',openTheory),btn('Mẹo học',openStudyTips)))
  }
  function practiceMenu(){
-  page('Thực hành',home,()=>coach.seven.links(2)+groupTitle('Nghe và nói')+coach.practiceLinks()+
+  page('Thực hành',home,()=>coach.eight.practiceTop()+coach.seven.links(2)+groupTitle('Nghe và nói')+coach.practiceLinks()+
    row('話','Phản xạ hội thoại','Chọn lời đáp cho 11 tình huống',dialogs)+
    row('私','Giới thiệu bản thân','Tạo bài theo thông tin của bạn',intro)+
    row('耳','Nghe chép chính tả','4 mức độ và bàn phím kana',dictation)+
@@ -431,7 +432,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
  function tests(){
   refreshAcademy()
   page('Kiểm tra',home,()=> (state.exam?mainBtn('Tiếp tục · '+esc(state.exam.label),()=>runExam(state.exam)):'')+
-   row('初','Kiểm tra đầu vào','12 câu · Gợi ý điểm bắt đầu',()=>exam('placement'))+
+   coach.eight.testTop()+row('初','Kiểm tra đầu vào','12 câu · Gợi ý điểm bắt đầu',()=>exam('placement'))+
    row('N5','Thi thử N5','3 phần có đồng hồ · 90 phút',()=>exam('n5'))+
    row('5','Kiểm tra nhanh','5 câu · Khoảng 3 phút',()=>exam('daily'))+
    row('あ','Tùy chọn bài kiểm tra','Đọc, nghe, viết theo bộ',()=>openFree(openTestSetup))+
@@ -534,7 +535,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
  function personal(){
   const total=Object.values(db.days).reduce((n,x)=>n+x.total,0)
   const badges=[['Khởi động',total,1],['Đều đặn',L.streak(),3],['Nhớ mặt chữ',groups.hiragana.slice(0,46).filter(k=>db.cards[k]?.level).length,46],['Ghép câu',grammar.filter((_,i)=>state.done['g'+i]).length,10],['Mọt sách',stories.filter((_,i)=>state.done['r'+i]).length,6],['Thi thử',Number(!!state.done['exam-n5']),1]]
-  page('Cá nhân',home,()=>coach.seven.links(3)+groupTitle('Tiến độ')+coach.reportLink()+
+  page('Cá nhân',home,()=>coach.eight.profileTop()+coach.seven.links(3)+groupTitle('Tiến độ')+coach.reportLink()+
    row('↗','Tiến độ theo kỹ năng',total+' lượt học',stats)+row('!','Sổ lỗi sai','Luyện lại từng mục',()=>notebook('all',false,personal))+
    groupTitle('Thiết lập')+row('◎','Mục tiêu và giao diện',goals[state.goal]+' · Nhắc học, chữ và màu',preferencesPage)+
    row('↓','Sao lưu và khôi phục','Chuyển tiến độ bằng tệp JSON',backup)+
@@ -622,8 +623,13 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   const output=area.querySelector('.hub-status')
   if(!box.open||!area.querySelector('#restore-file'))return
   try{
-   const data=parseBackup(text)
-   if(!confirm('Thay tiến độ trên máy bằng bản sao đã chọn?'))return
+   let data=parseBackup(text)
+   const merge=area.querySelector('#merge8')?.checked
+   if(merge){
+    const combined=mergeEight(parseBackup(exportText()),data)
+    data=parseBackup(JSON.stringify({app:'Hiragana',version:1,data:combined}))
+   }
+   if(!confirm(merge?'Ghép kỹ năng, thẻ cá nhân và nhật ký từ bản sao?':'Thay tiến độ trên máy bằng bản sao đã chọn?'))return
    const changes=new Map()
    for(const k of keys){
     changes.set(k,data[k])
@@ -638,16 +644,16 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   }catch{output.textContent='Không thể khôi phục. Kiểm tra tệp sao lưu và dung lượng còn trống.'}
  }
  function backup(){
-  page('Sao lưu tiến độ',personal,()=>note('Tệp chứa tiến độ, bài đang học, mục tiêu và thông tin tự giới thiệu của bạn. Hãy giữ tệp ở nơi riêng tư. Không kèm bản ghi âm.')+
-   mainBtn('Xuất bản sao',()=>{
+  page('Sao lưu tiến độ',personal,()=>note('Tệp chứa tiến độ, nhật ký, thẻ tự tạo, mục tiêu và thông tin tự giới thiệu của bạn. Hãy giữ tệp ở nơi riêng tư. Không kèm bản ghi âm.')+
+   coach.eight.syncLink()+mainBtn('Xuất bản sao',()=>{
     if(android)location.href='hiragana://export'
     else download('Hiragana.json','application/json',exportText())
    })+wide('Chọn tệp khôi phục',()=>{
     if(android)location.href='hiragana://import'
-    else area.querySelector('input').click()
+    else area.querySelector('#restore-file').click()
    })+'<input id="restore-file" type="file" accept=".json,application/json" hidden>'+status)
   coach.seven.history()
-  area.querySelector('input').onchange=async e=>{
+  area.querySelector('#restore-file').onchange=async e=>{
    const f=e.target.files[0]
    if(!f)return
    try{importText(f.size<=6000000?await f.text():'')}catch{importText('')}

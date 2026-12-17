@@ -8,11 +8,18 @@ function penModel(letter){
 function animateStroke(svg,index){
  const demo=svg.querySelector('.pen-demo'),arrow=svg.querySelector('.pen-arrow')
  const target=svg.querySelectorAll('.pen-dash')[index]
- if(!target){demo.style.display=arrow.style.display='none';return}
+ if(!target){svg.querySelectorAll('.dot8').forEach(n=>n.remove());demo.style.display=arrow.style.display='none';return}
  demo.style.display=arrow.style.display=''
  demo.setAttribute('d',target.getAttribute('d'))
  const len=demo.getTotalLength()
  demo.style.strokeDasharray=len+' '+len
+ for(const dot of svg.querySelectorAll('.dot8'))dot.remove()
+ for(const [offset,color] of [[0,'#138362'],[len,'#c04c57']]){
+  const p=demo.getPointAtLength(offset),dot=document.createElementNS(svg.namespaceURI,'circle')
+  dot.setAttribute('class','dot8');dot.setAttribute('cx',p.x);dot.setAttribute('cy',p.y)
+  dot.setAttribute('r',1.7);dot.setAttribute('fill',color);dot.setAttribute('stroke','none')
+  demo.parentNode.append(dot)
+ }
  const start=performance.now()
  function frame(time){
   if(!svg.isConnected||demo.dataset.start!==String(start))return
@@ -114,6 +121,26 @@ function mountTrainer(host,text,done,mode=0,label){
     for(const b of host.querySelectorAll('button'))b.disabled=true
     canvas.style.pointerEvents='none'
     status.textContent=error||'Hoàn thành'
+    const replay=document.createElement('button')
+    replay.className='hub-wide replay8'
+    replay.textContent='Xem lại nét của tôi'
+    replay.onclick=()=>{
+     replay.disabled=true
+     svg.style.visibility='visible';svg.style.opacity='.55'
+     animateStroke(svg,count)
+     let i=0
+     ctx.clearRect(0,0,1024,1024)
+     function next(){
+      if(!canvas.isConnected)return
+      ctx.beginPath()
+      for(const [x,y] of lines[i++])ctx.lineTo(x,y)
+      ctx.stroke()
+      if(i<lines.length)setTimeout(next,motionAllowed()?360:0)
+      else replay.disabled=false
+     }
+     next()
+    }
+    host.append(replay)
     done(!error,error?'Chữ '+(part+1)+' · '+error:'',helped)
    }else{part++;restart()}
   }
