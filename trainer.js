@@ -83,10 +83,11 @@ function mountTrainer(host,text,done,mode=0,label){
    if(!tracing){helped=true;faded=false;tracing=true;restart();return}
    animateStroke(svg,stage%count)
   }
-  function paint(){
+  function paint(wrong=-1){
    ctx.clearRect(0,0,1024,1024)
    ctx.strokeStyle='#243869';ctx.lineWidth=22;ctx.lineCap=ctx.lineJoin='round'
-   for(const line of lines){
+   for(const [index,line] of lines.entries()){
+    ctx.strokeStyle=index===wrong?"#be2745":"#243869"
     ctx.beginPath()
     for(const [x,y] of line)ctx.lineTo(x,y)
     ctx.stroke()
@@ -118,6 +119,9 @@ function mountTrainer(host,text,done,mode=0,label){
    if(pointer!=null)return
    const error=handwriting.feedback(letter,lines)
    if(error||part===text.length-1){
+    const wrong=error?.match?.(/^Nét (\d+)/)
+    if(wrong)paint(Number(wrong[1])-1)
+    else if(error?.includes?.('vòng'))paint(lines.length-1)
     for(const b of host.querySelectorAll('button'))b.disabled=true
     canvas.style.pointerEvents='none'
     status.textContent=error||'Hoàn thành'

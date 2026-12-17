@@ -18,7 +18,7 @@ const campus=(()=>{
  function page(title,up,content){
   const heading=box.querySelector('h2').textContent
 
-  const menus=['300 Kanji','Nhóm từ','Từ và Kanji','80 mẫu ngữ pháp','50 tình huống','Phòng nghe và gõ','Mục tiêu và giao diện','Cách hiển thị','Lộ trình '+L.plan.length+' bài','Phòng ghép câu','Xưởng luyện chữ','Vượt ải','Ngữ pháp N5','Hôm nay','Học tập','Thực hành','Kiểm tra','Cá nhân','12 chặng học','Thư viện đọc','Tình huống']
+  const menus=['Hành trình 90 ngày','Giáo trình','Tủ sách','Hội thoại dài','Trạm thực hành','500 Kanji','Nhóm từ','Từ và Kanji','80 mẫu ngữ pháp','50 tình huống','Phòng nghe và gõ','Mục tiêu và giao diện','Cách hiển thị','Lộ trình '+L.plan.length+' bài','Phòng ghép câu','Xưởng luyện chữ','Vượt ải','Ngữ pháp N5','Hôm nay','Học tập','Thực hành','Kiểm tra','Cá nhân','12 chặng học','Thư viện đọc','Tình huống']
   if(menus.includes(heading)){
    scroll7.set(heading,area.scrollTop)
    menuStates.set(heading,{
@@ -71,6 +71,7 @@ const campus=(()=>{
    if(title!=='Thư viện đọc')area.querySelectorAll(':scope > details').forEach((el,i)=>{if(saved.open[i]!=null)el.open=saved.open[i]})
   }
   academy.syncTabs(title)
+  academy.coach.nine.applyView(title)
   area.scrollTop=scroll7.get(title)||0
   if(!box.open){
    box.showModal()
@@ -199,8 +200,8 @@ const campus=(()=>{
    page('Ôn tập · '+list.length+' thẻ',home,()=>`<p>Tự đọc hoặc đoán nghĩa trước khi xem đáp án.</p>
     <div class="hub-panel hub-face">${jp(c.face)}</div>${audio(id)}
     ${mainBtn('Xem đáp án',b=>{
-     b.outerHTML=`<div class="hub-panel"><b>${c.answer}</b> · ${academy.detail(id)}</div><div class="hub-tiles">${['Quên · ôn lại','Khó · 1 ngày','Nhớ · 3 ngày','Tốt · 7 ngày','Vững · 14 ngày','Rất vững · 30 ngày'].map((label,i)=>btn(label,()=>{
-      L.record(id,'self',i>0,'Tự đánh giá',i)
+     b.outerHTML=`<div class="hub-panel"><b>${c.answer}</b> · ${academy.detail(id)}</div><div class="hub-tiles">${['Quên · ôn lại','Khó','Nhớ','Dễ'].map((label,i)=>btn(label,()=>{
+      L.record(id,'self',i>0,'Tự đánh giá',i+1)
       list.shift()
       if(!i)list.splice(2,0,id)
       show()

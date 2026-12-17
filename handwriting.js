@@ -7,7 +7,7 @@ const handwriting=(()=>{
  function paths(letter){
   const [base,mark]=(small[letter]||letter).normalize('NFD')
   if(typeof sixPaths!=='undefined'&&sixPaths[letter])return sixPaths[letter]
-  if(typeof kanji8!=='undefined'){const found=kanji8.find(x=>x[0]===letter);if(found)return found[6]}
+  if(typeof kanji9!=='undefined'){const found=kanji9.find(x=>x[0]===letter);if(found)return found[6]}
   return kanaPaths[base].concat(marks[mark]||[])
  }
  function model(letter){
@@ -56,7 +56,7 @@ const handwriting=(()=>{
   }
   // A small loop can fall between the samples used for stroke alignment.
   const tail=sample(lines[lines.length-1],72).points
-  return {strokes,size,loop:tailLoop(tail,size)}
+  return {strokes,size,ratio:(right-left+size*.08)/(bottom-top+size*.08),loop:tailLoop(tail,size)}
  }
  // Compare local direction as well as position. Allow nearby samples to align
  // when a handwritten bend or loop takes up a different share of the stroke.
@@ -109,7 +109,9 @@ const handwriting=(()=>{
    worst=Math.max(worst,error)
   }
   const loopPenalty=input.loop===target.loop?0:.045
-  return .65*sum/input.strokes.length+.35*worst+loopPenalty
+  const stretch=Math.abs(Math.log(input.ratio/target.ratio))
+  const shapePenalty=input.strokes.length>1?Math.max(0,stretch-.45)*.09:0
+  return .65*sum/input.strokes.length+.35*worst+loopPenalty+shapePenalty
  }
  function check(letter,lines){
   if(!lines?.length)return 'Chưa viết'
@@ -144,6 +146,8 @@ const handwriting=(()=>{
   const error=check(letter,lines)
   if(!error||!error.startsWith('Xem lại'))return error
   const a=normalize(lines),b=model(letter)
+  if(!a||a.strokes.length!==b.strokes.length)return error
+  if(a.strokes.length>1&&Math.abs(Math.log(a.ratio/b.ratio))>.75)return a.ratio>b.ratio?'Thân chữ hơi bè ngang. So lại chiều cao với mẫu.':'Thân chữ hơi hẹp. So lại chiều rộng với mẫu.'
   const scores=a.strokes.map((s,i)=>align(s.features,b.strokes[i].features)+.065*Math.abs(Math.log(s.length/b.strokes[i].length)))
   for(const [i,s] of a.strokes.entries()){
    const ref=b.strokes[i].features,pts=s.features

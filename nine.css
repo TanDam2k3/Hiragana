@@ -1,0 +1,32 @@
+#campus .lesson9{padding:14px;border-radius:18px}
+#campus .lesson9 [lang=ja]{line-height:1.75}
+#campus .grid9,#campus .pad9{display:grid;gap:10px;grid-template-columns:repeat(2,minmax(0,1fr));margin-block:12px}
+#campus .pad9{grid-template-columns:repeat(3,minmax(0,1fr))}
+#campus .pad9 button{min-height:50px;border-radius:14px;font-size:20px;touch-action:none}
+#campus :is(select.entry,.input9,#photo9){box-sizing:border-box;width:100%;min-width:0;max-width:100%;font-size:16px;min-height:46px;margin-block:5px;padding:8px;border-radius:12px}
+#campus.focus9 .coach-six ~ :not(.hub-wide){display:none}
+#campus.hand9 .campus-body>.hub-action:last-child{position:sticky;bottom:2px;z-index:1}
+#campus.hand9 .campus-body{scroll-padding-bottom:76px}
+#campus .merge8 input[type=checkbox]{height:24px;width:24px;flex-shrink:0}
+#campus .line9.picked{outline:2px solid currentColor}
+#campus .grid9 label{font-size:.9em;font-weight:700}
+#campus .tone9{display:inline-block;padding:3px 5px;margin:8px 1px;line-height:1.35;font-size:1.15rem;border-bottom:3px solid currentColor}
+#campus .tone9.high9{border-bottom-color:transparent;border-top:3px solid currentColor}
+#campus.hand9 .hub-header{flex-direction:row-reverse}
+#campus.hand9 .hub-header h2{margin-right:auto}
+#campus select,#campus .hub-buttons select,#campus select.entry{appearance:none;-webkit-appearance:none;height:46px;padding-right:26px;background-image:linear-gradient(45deg,transparent 50%,currentColor 50%),linear-gradient(135deg,currentColor 50%,transparent 50%);background-position:calc(100% - 14px) 52%,calc(100% - 9px) 52%;background-size:5px 5px;background-repeat:no-repeat}
+#campus label.choice9{display:block;font-weight:800;font-size:.88rem;margin:0;min-height:0}
+#campus label.choice9 select{display:block;margin:4px 0 0}
+#campus .grid9{gap:8px 14px}
+#campus .regions9{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;border-radius:18px;padding:10px;background:linear-gradient(125deg,#8bbce62b,#93d4c34a)}
+#campus .region9{font-size:clamp(11px,3.2vw,14px);background:#245b56;color:white;min-height:46px;overflow-wrap:anywhere;border-radius:12px;padding:2px}
+#campus .region9:nth-child(even){background:#355086}
+/* Use the checkbox label as a single tap target, including on short screens. */
+#reset-progress label{min-height:44px;cursor:pointer;display:flex;align-items:center}
+#reset-progress input[type=checkbox]{width:24px;height:24px;margin:0 12px 0 0;flex:none}
+@media(max-height:599px){
+ .pen-modes button,.pen-title .pick-letter,.setup-tabs button,.num-tabs button{min-height:40px}
+ .progress button.daily{min-height:40px}
+ .progress button.daily:after{inset:0}
+}
+.pen-buttons button,.pen-next button{min-height:40px}

@@ -109,7 +109,7 @@ const learning=(()=>{
  const map=x=>x&&typeof x==='object'&&!Array.isArray(x)
  const validators={
   cards:(id,c)=>catalog.has(id)&&count(c?.level)&&c.level<=5&&count(c.due)&&(!Object.hasOwn(c,'practice')||map(c.practice)&&Object.entries(c.practice).every(([s,p])=>
-   Object.hasOwn(skillNames,s)&&(p?.stability===undefined||Number.isFinite(p.stability)&&p.stability>=0&&p.stability<=365)&&(p?.ms===undefined||count(p.ms))&&
+   Object.hasOwn(skillNames,s)&&schedule9.valid(p?.memory)&&(p?.stability===undefined||Number.isFinite(p.stability)&&p.stability>=0&&p.stability<=365)&&(p?.ms===undefined||count(p.ms))&&
    (s!=='write'||/^[hwkj]/.test(id))&&(s!=='talk'||id.startsWith('c'))&&
    (s!=='pair'||id.startsWith('h')&&contrasts.some(([v])=>[...v].includes(catalog.get(id).face)))&&['next','last','start','step','hits','tries','miss','hints'].every(f=>count(p?.[f]))&&p.hits<=p.tries&&p.step<=5)),
   errors:(key,e)=>catalog.has(e?.id)&&Object.hasOwn(skillNames,e.skill)&&key===e.skill+':'+e.id&&
@@ -148,6 +148,7 @@ const learning=(()=>{
  function save(){
   records.write('study4',db)
   snapshot=records.get('study4')
+  window.autoBackup9?.()
  }
  window.addEventListener('storage',e=>{if(e.key==='study4')refresh()})
  const key=item=>refs.get(item)
@@ -213,18 +214,18 @@ const learning=(()=>{
   p.tries++
   if(ok)p.hits++
   if(hint)p.hints++
-  if(!ok){p.stability=0;p.miss++;p.step=0;p.next=now}
+  if(!ok){p.memory=schedule9.review(p.memory,now,1);p.stability=0;p.miss++;p.step=0;p.next=now}
   else if(hint){p.next=p.step?Math.min(now+1,Math.max(now,p.next)):now}
   else if(now>=p.next||p.last>now){
    p.step=Math.min(5,p.step+1)
-   // First recalls on day 1 and day 7. Repeating early never earns an extra step.
    const slow=elapsed>(skill==='write'?25000:skill==='speak'?18000:7000)
-   const ease=(slow?.72:1)/(1+Math.min(.55,(p.miss+p.hints*.5)/p.tries))
-   const prior=p.stability||Math.max(1,p.next-p.last)
-   p.stability=p.step===1?1:Math.max(1,Math.min(365,Math.round((p.step===2?6:prior*2.2)*ease)))
+   p.memory=schedule9.review(p.memory,now,rating==null?(slow?2:3):rating)
+   p.stability=p.memory[2]
    p.next=now+p.stability
   }
-  if(rating!==null){p.stability=[0,1,3,7,14,30][rating];p.next=now+p.stability}
+  // An early independent recall on another day advances display mastery only.
+  // Leave FSRS due dates unchanged until the scheduled review.
+  else if(now>p.last)p.step=Math.min(5,p.step+1)
   p.last=now
   card.level=Math.max(...Object.values(skills).map(x=>x.step))
   card.due=Math.min(...Object.values(skills).map(x=>x.next))

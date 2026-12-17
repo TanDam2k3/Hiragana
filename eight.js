@@ -42,6 +42,7 @@ function makeEight(ctx){
  const kanaMode=(text,reading)=>state().seven?.ruby===false||text===reading?jp(text):'<ruby lang="ja">'+esc(text)+'<rt>'+esc(reading)+'</rt></ruby>'
  const toggleRuby=again=>wide(state().seven?.ruby===false?'Hiện Furigana':'Ẩn Furigana',()=>{seven.current();state().seven.ruby=!state().seven.ruby;save();again()})
  function retention(p){
+  if(p.step&&p.memory)return 'Ước tính nhớ '+schedule9.recall(p.memory,day())+'%'
   if(!p.step)return 'Chưa vững'
   const stability=p.stability||Math.max(1,p.next-p.last)
   return 'Ước tính nhớ '+Math.round(100/(1+Math.max(0,day()-p.last)/(9*stability)))+'%'
@@ -64,12 +65,12 @@ function makeEight(ctx){
  function paths(){
   page('Học từng bước',learn,()=>panel('<b>'+seven.stageTitle()+'</b>'+note('Học có mẫu, tự nhớ, rồi quay lại kiểm tra sau một ngày.')+mainBtn('Học tiếp',()=>seven.stage(seven.current())))+wide('Ôn nhanh 3 phút',quick)+wide('Kiểm tra đầu vào',()=>ctx.exam('placement'))+wide(data().simple?'Hiện đầy đủ thư viện':'Thu gọn cho người mới',()=>{data().simple=!data().simple;save();learn()}))
  }
- const learnTop=()=>row('道','Học từng bước',seven.stageTitle(),paths)+row('辞','Từ và Kanji','2.000 mục từ · 300 Kanji',library)+row('文','Ngữ pháp từ đầu','80 mẫu · Giải thích và luyện câu',grammar)
+ const learnTop=()=>row('道','Học từng bước',seven.stageTitle(),paths)+row('辞','Từ và Kanji','2.000 mục từ · 500 Kanji',library)+row('文','Ngữ pháp từ đầu','80 mẫu · Giải thích và luyện câu',grammar)
  const practiceTop=()=>row('会','Sống ở Nhật','50 tình huống · 3 cách luyện',situations)+row('耳','Phòng nghe và gõ','Nhịp âm, chính tả, thu âm',lab)
  const profileTop=()=>row('★','Góc học của tôi','Nhật ký, thẻ tự tạo và huy hiệu',personalSpace)
  const testTop=()=>row('週','Đánh giá định kỳ','Ôn tuần, tháng và luyện N4',assessment)
  function library(){
-  page('Từ và Kanji',learn,()=>mainBtn('Tìm trong 2.000 mục từ',()=>seven.search(false,library))+row('山','300 Kanji','Âm đọc, bộ thủ và tập viết',characters)+row('★','Thẻ của tôi',data().cards.length+' thẻ',custom)+note('Bộ cũ giữ nguyên thứ tự. Chọn nhóm để đọc, nghe hoặc ôn từ mở rộng.')+all([5,4,3],n=>fold(n===3?'Đọc thêm':'Tham khảo N'+n,all(groups.extended.filter(id=>vocab8[+id.slice(1)][3]===n).filter((_,i)=>i%20===0),id=>{
+  page('Từ và Kanji',learn,()=>mainBtn('Tìm trong 2.000 mục từ',()=>seven.search(false,library))+row('山','500 Kanji','Âm đọc, bộ thủ và tập viết',characters)+row('★','Thẻ của tôi',data().cards.length+' thẻ',custom)+note('Bộ cũ giữ nguyên thứ tự. Chọn nhóm để đọc, nghe hoặc ôn từ mở rộng.')+all([5,4,3],n=>fold(n===3?'Đọc thêm':'Tham khảo N'+n,all(groups.extended.filter(id=>vocab8[+id.slice(1)][3]===n).filter((_,i)=>i%20===0),id=>{
    const start=+id.slice(1),ids=groups.extended.slice(start,start+20).filter(k=>vocab8[+k.slice(1)][3]===n)
    return wide(get(id).face+' → '+get(ids.at(-1)).face+' · '+ids.length,()=>collection(ids))
   }))))
@@ -81,25 +82,25 @@ function makeEight(ctx){
  function word(id,back=library){
   const c=get(id),[x,y,vi,,group]=vocab8[+id.slice(1)],v=group||sixData.verbs.find(t=>t[1]===y)?.[3]
   const again=()=>word(id,back)
-  const related=kanji8.filter(([ch])=>x.includes(ch))
+  const related=kanji9.filter(([ch])=>x.includes(ch))
   const rom=state().romaji==='off'||state().romaji!=='on'&&db.cards[id]?.level>=(state().seven?.hide||2)?'':latin8(y)
   const samples=patterns8.filter(t=>t[1].replace(/[\[\]]/g,'').split(' ').includes(y)&&y.length>1).slice(0,2)
   const situations=scenes8.filter(t=>t.slice(3).some(line=>line.includes(x))&&x.length>1)
   const sentence=contexts8[x]?.split('|')[0]||situations[0]?.slice(3).find(line=>line.includes(x))||samples[0]?.[1].replace(/[\[\] ]/g,'')||'「'+x+'」はどういう意味ですか。'
   const meaning=contexts8[x]?contexts8[x].split('|')[1]:situations.length?'Tình huống · '+situations[0][0]:samples[0]?.[2]||'“'+x+'” có nghĩa là gì?'
   page('Học từ',back,()=>panel('<div class="big8">'+kanaMode(x,y)+'</div>'+note(rom)+'<b>'+esc(vi)+'</b>')+ctx.audio(id)+mainBtn('Tự nhớ',()=>drill([{id,skill:'read'}],again))+buttons(btn('Lưu thẻ',()=>addCard(x,vi)),btn('Gõ lại',()=>typing(id,again)))+status+
-   panel(jp(sentence)+note(esc(meaning))+hear(sentence,'Nghe câu'))+
+   ctx.nine.wordPanel(id)+(contexts8[x]?panel(jp(sentence)+note(esc(meaning))+hear(sentence,'Nghe câu')):'')+
    wide('Thêm vào bộ từ',()=>coach().mySets(id))+
    (v?fold('Chia động từ',all(conjugate6(y,v),(f,i)=>wide(['Từ điển','Lịch sự','Phủ định','Phủ định lịch sự','Quá khứ','Quá khứ lịch sự','Quá khứ phủ định','Quá khứ phủ định lịch sự','Thể て','Mong muốn'][i]+' · '+f,()=>seven.say(f)))):'')+
    all(related,t=>row(t[0],t[1],t[3],()=>character(t,again)))+toggleRuby(again))
  }
- function characters(){page('300 Kanji',library,()=>all(kanji8,t=>row(t[0],esc(t[1]),esc(t[2]),()=>character(t))))}
+ function characters(){page('500 Kanji',library,()=>all(kanji9,t=>row(t[0],esc(t[1]),esc(t[2]),()=>character(t))))}
  function character(t,back=characters){
   const [ch,hv,vi,rad,on,kun,paths]=t,again=()=>character(t,back)
   const examples=groups.extended.concat(groups.kanji).filter(id=>get(id).face.includes(ch))
-  const similar=kanji8.filter(x=>x!==t&&x[3].split(' ')[1]===rad.split(' ')[1])
+  const similar=kanji9.filter(x=>x!==t&&x[3].split(' ')[1]===rad.split(' ')[1])
   const tips={休:'Một người 亻 tựa cây 木 để nghỉ.',明:'Mặt trời 日 và trăng 月 cùng tỏa sáng.',林:'Hai cây 木 đứng cạnh nhau thành rừng thưa.',好:'Nhớ hai phần 女 và 子 cạnh nhau.',男:'Dùng sức 力 trên ruộng 田.',森:'Ba cây 木 tạo rừng rậm.'}
-  page('Kanji · '+ch,back,()=>panel('<div class="big8">'+ch+'</div><b>'+esc(hv)+'</b> · '+paths.length+' nét'+note(esc(vi))+'Bộ '+esc(rad)+note('On · '+on.map(s=>s.replace(/[ぁ-ん]/g,c=>String.fromCharCode(c.charCodeAt(0)+96))).join('、')+'<br>Kun · '+kun.join('、'))+note(tips[ch]||'Tìm bộ '+rad.split(' ')[1]+' trong mẫu rồi che chữ và viết lại.'))+mainBtn('Viết từng nét',()=>ink(ch,again))+all(examples.slice(0,5),id=>wide(jp(get(id).face)+' · '+get(id).audio+' · '+get(id).answer,()=>seven.say(get(id).audio)))+status+fold('So sánh cùng bộ',all(similar.slice(0,4),s=>wide(s[0]+' · '+s[1],()=>character(s,again)))))
+  page('Kanji · '+ch,back,()=>panel('<div class="big8">'+ch+'</div><b>'+esc(hv)+'</b> · '+paths.length+' nét'+note(esc(vi))+'Bộ '+esc(rad)+note('On · '+on.map(s=>s.replace(/[ぁ-ん]/g,c=>String.fromCharCode(c.charCodeAt(0)+96))).join('、')+'<br>Kun · '+kun.join('、'))+note(tips[ch]||'Tìm bộ '+rad.split(' ')[1]+' trong mẫu rồi che chữ và viết lại.'))+mainBtn('Viết từng nét',()=>ink(ch,again))+ctx.nine.components(ch)+all(examples.slice(0,5),id=>wide(jp(get(id).face)+' · '+get(id).audio+' · '+get(id).answer,()=>seven.say(get(id).audio)))+status+fold('So sánh cùng bộ',all(similar.slice(0,4),s=>wide(s[0]+' · '+s[1],()=>character(s,again)))))
  }
  function ink(ch,up,mode=0){
   page('Viết · '+ch,up,()=>buttons(btn('Tô mẫu',()=>ink(ch,up)),btn('Tự viết',()=>ink(ch,up,2)))+'<div class="trainer"></div>'+feedback)
@@ -108,7 +109,7 @@ function makeEight(ctx){
    show(note(esc(error)||(hint?'Đã tập theo mẫu':'Đã tự viết'))+mainBtn('Thử lại',()=>ink(ch,up,2)))
   },mode,ch)
  }
- const search=back=>[...kanji8.map((t,i)=>['kan8'+i,t[0],t[1]+' '+t[2]+' '+t[4].join(' '),()=>character(t,back)]),...patterns8.map(([title,s,v],i)=>['pat8'+i,title,s+' '+v,()=>pattern(i,back)]),...scenes8.map(([title,q,t],i)=>['sc8'+i,title,q+' '+t,()=>scene(i,0,back)])]
+ const search=back=>[...kanji9.map((t,i)=>['kan8'+i,t[0],t[1]+' '+t[2]+' '+t[4].join(' '),()=>character(t,back)]),...patterns8.map(([title,s,v],i)=>['pat8'+i,title,s+' '+v,()=>pattern(i,back)]),...scenes8.map(([title,q,t],i)=>['sc8'+i,title,q+' '+t,()=>scene(i,0,back)])]
  function grammar(){
   page('80 mẫu ngữ pháp',learn,()=>note('Bắt đầu từ câu danh từ. Chạm từng mẫu, đọc ví dụ rồi thử điền phần còn thiếu.')+fold('Cơ bản · 36 mẫu',all(course5.grammar,(g,i)=>wide(g.title,()=>ctx.grammarPage(i))))+all(['Trợ từ và tính chất','Thứ tự, ý định và khả năng','Yêu cầu và hành động','Điều kiện và sắc thái'],(name,j)=>fold(name,all(patterns8.slice(j*11,j*11+11),([title],k)=>wide((state().done['p8'+(j*11+k)]?'✓ ':'')+title,()=>pattern(j*11+k))))))
  }
@@ -121,7 +122,7 @@ function makeEight(ctx){
   })))+status+feedback+fold('Xem lý thuyết',note(rule)+jp(text)))
  }
  function situations(){
-  page('50 tình huống',practiceMenu,()=>note('Chọn một vai để nghe và đáp. Nhận dạng giọng nói tùy thiết bị, có thể cần mạng.')+all(['Làm quen','Ăn uống','Mua sắm','Di chuyển','Đi làm','Đi học','Phòng khám','Sinh hoạt','Du lịch','Cần giúp đỡ'],(t,i)=>fold(t,all(scenes8.slice(i*5,i*5+5),([name],j)=>wide((state().done['life'+(i*5+j)]?'✓ ':'')+name,()=>scene(i*5+j))))))
+  page('50 tình huống',practiceMenu,()=>mainBtn('Hội thoại dài',ctx.nine.dialogs)+note('Chọn một vai để nghe và đáp. Nhận dạng giọng nói tùy thiết bị, có thể cần mạng.')+all(['Làm quen','Ăn uống','Mua sắm','Di chuyển','Đi làm','Đi học','Phòng khám','Sinh hoạt','Du lịch','Cần giúp đỡ'],(t,i)=>fold(t,all(scenes8.slice(i*5,i*5+5),([name],j)=>wide((state().done['life'+(i*5+j)]?'✓ ':'')+name,()=>scene(i*5+j))))))
  }
  function scene(i,m=0,back=situations){
   const [title,q,task,a,b,x,y]=scenes8[i],choices=[a,b]
@@ -137,7 +138,7 @@ function makeEight(ctx){
     return
    }
    solved=true
-   saveDay(true,'life'+i,'talk')
+   if(m&&first&&!area.querySelector('details')?.open)saveDay(true,'life'+i,'talk')
    const response=[x,y][k]
    show(panel('Bạn · '+jp(v)+note('Đối phương · '+jp(response))+note(first&&m?'Khớp lời đáp. Máy chỉ kiểm tra văn bản.':'Đã tập theo mẫu. Thử lại khi ẩn gợi ý.'))+hear(response,'Nghe phản hồi')+wide('Thử cách khác',()=>scene(i,m,back))+mainBtn('Tình huống tiếp',()=>scene((i+1)%50,m,back)))
    seven.say(response)
@@ -214,7 +215,7 @@ function makeEight(ctx){
  }
  function journal(){
   const d=data()
-  page('Nhật ký tiếng Nhật',personalSpace,()=>note('Hôm nay bạn đã làm gì? Thử bắt đầu bằng きょうは…')+'<textarea class="entry field8" maxlength="600" aria-label="Viết nhật ký" rows="4"></textarea>'+mainBtn('Lưu bài viết',()=>{
+  page('Nhật ký tiếng Nhật',personalSpace,()=>ctx.nine.journalTools()+note('Hôm nay bạn đã làm gì? Thử bắt đầu bằng きょうは…')+'<textarea class="entry field8" maxlength="600" aria-label="Viết nhật ký" rows="4"></textarea>'+mainBtn('Lưu bài viết',()=>{
    const s=area.querySelector('textarea').value.trim()
    if(!s||d.entries.length>=180)return show(note('Nhập nội dung. Tối đa 180 bài, hãy sao lưu trước khi xóa.'))
    d.entries.unshift([day(),s]);save();journal()
@@ -231,9 +232,9 @@ function makeEight(ctx){
  }
  function custom(){
   const d=data()
-  page('Thẻ tự tạo',personalSpace,()=>input('Mặt trước · tiếng Nhật')+input('Mặt sau · nghĩa')+wide('Thêm thẻ',()=>{
+  page('Thẻ tự tạo',personalSpace,()=>ctx.nine.customPanel()+input('Mặt trước · tiếng Nhật')+input('Mặt sau · nghĩa')+wide('Thêm thẻ',()=>{
    if(addCard(...Array.from(area.querySelectorAll('.field8'),el=>el.value.trim())))custom()
-  })+status+(d.cards.length?mainBtn('Ôn '+d.cards.length+' thẻ',()=>reviewCustom(shuffle(d.cards)))+all(d.cards,([a,b],i)=>fold(jp(a),panel(esc(b))+buttons(btn('Nghe',()=>seven.say(a)),btn('Xóa',()=>{if(confirm('Xóa thẻ này?')){d.cards.splice(i,1);save();custom()}})))):''))
+  })+status+(d.cards.length?mainBtn('Ôn '+d.cards.length+' thẻ',()=>reviewCustom(shuffle(d.cards)))+all(d.cards,([a,b],i)=>fold(jp(a),panel(esc(b))+buttons(btn('Nghe',()=>seven.say(a)),btn('Xóa',()=>{if(confirm('Xóa thẻ này?')){d.cards.splice(i,1);if(state().nine)state().nine.reviews=state().nine.reviews.filter(r=>r[0]!==JSON.stringify([a,b]));save();custom()}})))):''))
  }
  function reviewCustom(list,at=0){
   const [a,b]=list[at]
@@ -316,7 +317,7 @@ function makeEight(ctx){
   const q=sel?.toString().trim()
   if(!q||q.length>30||!area.contains(sel.anchorNode)||!area.contains(sel.focusNode)||!/[ぁ-んァ-ヶ一-龥]/.test(q))return
   const matched=[...groups.words,...groups.extended,...groups.kanji,...groups.hiragana,...groups.kata].map(get).find(c=>c.face===q||c.audio===q)
-  const sign=kanji8.find(t=>t[0]===q)
+  const sign=kanji9.find(t=>t[0]===q)
   const meaning=matched?matched.audio+' · '+matched.answer:sign?sign[1]+' · '+sign[2]:'Chưa có trong bộ từ. Chọn riêng một từ hoặc nghe cả cụm.'
   pop.replaceChildren()
   const label=document.createElement('strong')
@@ -363,6 +364,17 @@ function mergeEight(local,incoming){
   else if(y.eight)for(const k of ['entries','cards','results']){
    const items=x.eight[k],known=new Set(items.map(v=>JSON.stringify(v)))
    for(const v of y.eight[k])if(!known.has(JSON.stringify(v)))items.push(v)
+  }
+  if(y.nine&&!x.nine)x.nine=y.nine
+  if(y.nine&&x.nine){
+   const recent=new Map(x.nine.reviews.map(r=>[r[0],r]))
+   for(const r of y.nine.reviews){
+    const old=recent.get(r[0])
+    if(!old||old[1][6]<r[1][6]||old[1][6]===r[1][6]&&old[1][3]<r[1][3])recent.set(r[0],r)
+   }
+   const kept=new Set((x.eight?.cards||[]).map(t=>JSON.stringify(t)))
+   x.nine.reviews=[...recent.values()].filter(r=>kept.has(r[0]))
+   while(x.nine.at<90&&x.done['day9'+(x.nine.at+1)])x.nine.at++
   }
   if(y.seven&&!x.seven)x.seven=y.seven
   if(y.seven&&x.seven)x.seven.stars=[...new Set(x.seven.stars.concat(y.seven.stars))]

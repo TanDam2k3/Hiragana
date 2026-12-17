@@ -564,7 +564,7 @@ function makeSeven(ctx){
  function search(stars=false,up=home,value='',offset=0,scroll=0){
   let restore
 
-  const records=[...Object.values(G).flat().map(id=>[id,get(id).face,get(id).answer+' '+get(id).detail,()=>id.startsWith('v')?coach().eight.word(id,restore):id.startsWith('w')?coach().wordPage(id,restore):drill([{id,skill:'self'}],restore)]),
+  const records=[...coach().nine.search(()=>restore()),...Object.values(G).flat().map(id=>[id,get(id).face,get(id).answer+' '+get(id).detail,()=>id.startsWith('v')?coach().eight.word(id,restore):id.startsWith('w')?coach().wordPage(id,restore):drill([{id,skill:'self'}],restore)]),
    ...coach().eight.search(()=>restore()),
    ...library7.map(([title,s,v],i)=>['b'+i,title,s.replaceAll(' ','')+' '+v,()=>read(i)]),
    ...course5.grammar.map((g,i)=>['g'+i,g.title,g.text+' '+g.vi,()=>ctx.grammarPage(i)]),
