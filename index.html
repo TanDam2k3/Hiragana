@@ -32,9 +32,24 @@ ol{padding:0;margin:18px 0;text-align:left;list-style:none;counter-reset:n}
 li{display:flex;align-items:center;gap:12px;margin:12px 0}
 li:before{counter-increment:n;content:counter(n);border-radius:50%;background:#ffebe8;color:#ae3950;text-align:center;font-weight:900;flex:none;width:28px;line-height:28px}
 b{font-weight:900}
-a{display:block;background:#254878;color:white;margin:10px 20px 0}
+a{display:block;background:#254878;color:white;margin:18px 16px 0}
 article a{background:#237461;margin:0}
-section img{width:100%;display:block;aspect-ratio:3.7;object-fit:cover;object-position:center bottom;mask-image:linear-gradient(transparent,#000 40%);-webkit-mask-image:linear-gradient(transparent,#000 40%)}
+h2{font-size:19px;margin:18px 0 0}
+.landscape{width:100%;display:block;aspect-ratio:3.8;object-fit:cover;object-position:center 68%;border-radius:20px;margin:20px 0}
+.start{margin:0}
+.start span{padding-left:8px}
+article a{margin-bottom:18px}
+@media(min-width:820px){
+ main{width:min(93%,1020px);display:grid;grid-template-columns:1.15fr 1fr;column-gap:clamp(32px,5vw,82px);text-align:left;align-items:center}
+ header{justify-content:start}
+ h1{font-size:42px}
+ p{font-size:18px}
+ section{grid-column:2;grid-row:1/5;align-self:stretch;padding:12px 12px 24px;box-shadow:0 10px 42px #1e34540c}
+ section,h2,.start{text-align:center}
+ h2{font-size:24px}
+ .landscape{aspect-ratio:2.45;margin:24px 0 0}
+ small{grid-column:1/-1;text-align:center;margin-top:32px}
+}
 small{display:block;margin:15px 5px 0;color:#565f7b;font-weight:750}
 svg{width:18px;height:18px;fill:none;stroke:#256ac4;stroke-width:2;vertical-align:-3px}
 </style>
@@ -43,7 +58,10 @@ svg{width:18px;height:18px;fill:none;stroke:#256ac4;stroke-width:2;vertical-alig
 <main>
 <header><img src="avatar.png" alt=""><h1>Hiragana</h1></header>
 <p>124 thẻ chữ và âm · 2.000 mục từ · 500 Kanji</p>
+<a href="./app.html" class="start">Học ngay trên trình duyệt <span aria-hidden="true">→</span></a>
+<img class="landscape" src="spring.webp" alt="">
 <section>
+<h2>Cài trên điện thoại</h2>
 <nav aria-label="Thiết bị"><button onclick="choose(false)">iPhone / iPad</button><button onclick="choose(true)">Android</button></nav>
 <article id="ios">
 <ol>
@@ -59,10 +77,8 @@ svg{width:18px;height:18px;fill:none;stroke:#256ac4;stroke-width:2;vertical-alig
 </ol>
 <a href="https://github.com/TanDam2k3/Hiragana/releases/latest/download/Hiragana.apk">Tải APK cho Android</a>
 </article>
-<a href="./app.html">Học ngay trên trình duyệt</a>
-<img src="spring.webp" alt="">
 </section>
-<small>Mở app lần đầu khi có mạng để tải bộ thẻ. Tiến độ được lưu riêng trên từng thiết bị.</small>
+<small>Mở app lần đầu khi có mạng để tải bộ thẻ. Để học tiếp trên máy khác, vào Cá nhân → Đồng bộ tiến độ.</small>
 </main>
 <script>
 function choose(android){

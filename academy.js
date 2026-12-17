@@ -98,6 +98,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
  box.querySelector('.hub-header').append(searchTab)
  function syncTabs(title){
   const active=tabNames.indexOf(title)
+  if(active>=0){progress.onTab();window.webUpdate15?.()}
   area.classList.toggle('tab-screen',active>=0)
   searchTab.hidden=tabs.hidden=active<0
   searchTab.onclick=()=>coach.seven.search(false,tabActions[active])
@@ -122,10 +123,22 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
  }
  // Each main tab has direct actions and progressively disclosed groups.
  const groupTitle=t=>'<h3 class="group-title">'+t+'</h3>'
- const menuHint='<p class="menu-hint">Chạm vào từng nhóm để xem các bài bên trong.</p>'
+ const menuHint=()=>btn('Mở tất cả nhóm',()=>{
+  const open=!!area.querySelector(':scope > details.category:not([open])')
+  for(const el of area.querySelectorAll(':scope > details.category'))el.open=open
+  updateExpand()
+ },'expand15','aria-expanded="false"')
  const glyph=k=>Object.hasOwn(paths,k)?icon(k):'<span lang="ja">'+k+'</span>'
  const shortcuts=items=>'<div class="shortcuts">'+items.map(([key,name,fn,hint])=>
   btn('<i>'+glyph(key)+'</i><span><b>'+name+'</b><small>'+hint+'</small></span>',()=>fn(),'shortcut')).join('')+'</div>'
+ function updateExpand(){
+  const toggle=area.querySelector('.expand15')
+  if(!toggle)return
+  const open=!area.querySelector(':scope > details.category:not([open])')
+  toggle.setAttribute('aria-expanded',String(open))
+  toggle.textContent=open?'Thu gọn các nhóm':'Mở tất cả nhóm'
+ }
+ area.addEventListener('toggle',e=>{if(e.target.matches('details.category'))updateExpand()},true)
  const category=(key,title,hint,body)=>'<details class="category"><summary><i>'+glyph(key)+'</i><span><b>'+title+'</b><small>'+hint+'</small></span>'+icon('right')+'</summary><div>'+body+'</div></details>'
  function learn(){
   const compact=state.eight?.simple
@@ -134,7 +147,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    ['あ','Hiragana',()=>openFree(()=>switchDeck(false,1)),'Xem bảng chữ'],['lookup','Tra từ',()=>openFree(()=>switchDeck(true,1)),'Tìm theo chủ đề']
   ])+buttons(btn('Lý thuyết',openTheory),btn('Mẹo học',openStudyTips),btn('Số đếm và tuổi',openNumbers))+row('辞','Từ điển ngoại tuyến','Tra nghĩa, chia động từ và viết tay',coach.eleven.lookup)+
   (compact?mainBtn('Tiếp tục bài học',()=>coach.seven.stage(coach.seven.current()))+wide('Hiện toàn bộ thư viện',()=>{state.eight.simple=false;save();learn()}):
-   groupTitle('Thư viện')+menuHint+
+   groupTitle('Thư viện')+menuHint()+
    category('ア','Chữ và từ vựng','Katakana, Kanji, từ điển và tập viết',
     row('ア','Katakana','Bảng chữ và 11 bài học',()=>library('kata'))+
     row('山','Kanji','100 chữ cơ bản',()=>library('kanji'))+
@@ -157,7 +170,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   page('Thực hành',home,()=>resumeTest()+groupTitle('Luyện ngay')+shortcuts([
    ['speaker','Luyện nghe',coach.eight.lab,'Nghe và gõ'],['筆','Luyện viết',()=>configureTest(true),'Viết và chấm'],
    ['wave','Hội thoại',coach.nine.dialogs,'Tập đối đáp'],['spark','Trò chơi',coach.playroom.menu,'Ôn qua trò chơi']
-  ])+groupTitle('Luyện theo kỹ năng')+menuHint+
+  ])+groupTitle('Luyện theo kỹ năng')+menuHint()+
   category('speaker','Nghe và phát âm','Chép chính tả, thu âm và luyện theo mẫu',
    row('耳','Nghe từng câu','6 mức · Nghe, nhắc lại và chép',coach.eleven.listenLab)+row('音','Nghe âm dễ nhầm','Âm dài, âm ghép và âm ngắt',()=>coach.ten.ear())+
    row('耳','Nghe chép chính tả','4 mức độ và bàn phím Kana',dictation)+
@@ -616,6 +629,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    ['chart','9 kỹ năng',coach.seven.map,'Xem tiến độ'],['gear','Hiển thị',coach.seven.settings,'Chữ Nhật, tập trung']
   ])+
    groupTitle('Thiết lập')+
+   row('↻','Đồng bộ tiến độ','Web và Android',progress.settings)+
    row('◎','Mục tiêu và giao diện',coach.minutes()+' phút mỗi ngày · Màu nền và cỡ chữ',preferencesPage)+
    row('⚙','Cài đặt ứng dụng','Âm thanh, cập nhật và bộ thẻ',openSettings)+
    row('↓','Sao lưu và khôi phục','Lưu và chuyển tiến độ học',backup)+
@@ -646,7 +660,8 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    mainBtn('Thêm vào lịch',calendar)+(android?buttons(btn('Nhắc khi đến hạn',()=>{
     const t=area.querySelector('[type=time]').value
     if(t){const [h,m]=t.split(':').map(Number);location.href='hiragana://reminder?minute='+(h*60+m)}
-   }),btn('Tắt nhắc ôn',()=>location.href='hiragana://reminder?minute=-1'))+note('Android có thể dời giờ nhắc để tiết kiệm pin.'):'')+status+'</details>'+
+   }),btn('Tắt nhắc ôn',()=>location.href='hiragana://reminder?minute=-1'))+note('Android có thể dời giờ nhắc để tiết kiệm pin.'):
+   buttons(btn('Nhắc khi đến hạn',()=>window.remind15?.(area.querySelector('[type=time]').value||null)),btn('Tắt nhắc ôn',()=>window.remind15?.('')))+note('Web nhắc khi trang đang chạy. Thêm vào lịch để được nhắc cả khi đóng trình duyệt.')+'<output id="remind15" role="status"></output>')+status+'</details>'+
    wide('Kiểm tra đầu vào',()=>exam('placement')))
   area.querySelector('[name=goal]').onchange=e=>{state.goal=Number(e.target.value);save()}
   area.querySelector('[name=duration]').onchange=e=>{state.minutes6=Number(e.target.value);save()}
@@ -764,7 +779,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
  }
  function backup(){
   page('Sao lưu tiến độ',personal,()=>note('Tệp chứa tiến độ, nhật ký, thẻ tự tạo, mục tiêu và thông tin tự giới thiệu của bạn. Hãy giữ tệp ở nơi riêng tư. Không kèm bản ghi âm.')+
-   cloud10({area,btn,note,exportText,parseBackup,importText})+coach.eight.syncLink()+mainBtn('Xuất bản sao',()=>{
+   wide('Đồng bộ tự động giữa Web và App',progress.settings)+cloud10({area,btn,note,exportText,parseBackup,importText})+coach.eight.syncLink()+mainBtn('Xuất bản sao',()=>{
     if(android)location.href='hiragana://export'
     else download('Hiragana.json','application/json',exportText())
    })+wide('Chọn tệp khôi phục',()=>{
@@ -779,5 +794,10 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    e.target.value=''
   }
  }
- return {coach,today,syncTabs,syncDeck,backFromDeck,enterTest,detail,reveal,chapters,learn,practiceMenu,tests,personal,preferencesPage,lookup,grammarPage,topicPage,assemble,scenario,dictate,story,intro,exam,exportText,parseBackup,importText,backup}
+ const progress=progressSync({area,box,page,personal,wide,mainBtn,note,esc,exportText,parseBackup,refresh(){
+  L.refresh();refreshAcademy()
+  const i=tabNames.indexOf(area.dataset.view)
+  if(i>=0)tabActions[i]()
+ }})
+ return {progress,coach,today,syncTabs,syncDeck,backFromDeck,enterTest,detail,reveal,chapters,learn,practiceMenu,tests,personal,preferencesPage,lookup,grammarPage,topicPage,assemble,scenario,dictate,story,intro,exam,exportText,parseBackup,importText,backup}
 }

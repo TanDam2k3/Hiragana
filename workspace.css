@@ -1,0 +1,184 @@
+/* Web navigation and the deck occupy mutually exclusive page surfaces. */
+:root{--rail-width:0px;--page-limit:1120px;--page-pad:clamp(16px,3.6vw,58px)}
+html body{background:var(--screen);color:var(--heading)}
+.web-rail,#campus:not([open]),body:has(#campus[open])>main,body:has(#campus[open])>nav.main-tabs,#campus .hub-search span{display:none}
+body:has(#campus[open],.reader[open]){overflow:hidden;padding-block:0}
+body #campus[open],body #campus[open]:has(.tab-screen){
+ display:flex;flex-direction:column;position:relative;inset:auto;margin:0;
+ width:100%;max-width:none;height:100dvh;max-height:none;border-radius:0;box-shadow:none;
+ padding:0;background:var(--screen);color:var(--heading)
+}
+#campus .hub-header{padding:calc(6px + env(safe-area-inset-top)) 16px 6px;flex:none}
+#campus .campus-body{min-height:0;min-width:0;flex:1;overflow:auto;overscroll-behavior:contain}
+#campus .hub-header h2{margin:0;font-weight:950}
+#campus #academy-tabs[hidden]{display:none}
+#campus .campus-body :is(p,li,[lang=ja]),dialog:is(#theory,#numbers,#study-tips,#settings).reader :is(p,li){user-select:text}
+body dialog:is(#theory,#numbers,#study-tips,#settings).reader[open]:not(:modal){
+ display:flex;flex-direction:column;position:fixed;inset:0 0 0 var(--rail-width);margin:0;
+ max-width:none;width:auto;max-height:none;height:100dvh;border:0;border-radius:0;box-shadow:none;
+ z-index:40;overflow:hidden;background:var(--screen);color:var(--heading);
+ padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)
+}
+dialog:is(#theory,#numbers,#study-tips,#settings).reader:not(:modal)>.row:first-child{padding:10px 16px;flex:none}
+dialog:is(#theory,#numbers,#study-tips,#settings).reader:not(:modal)>:is(.num-body,.tips-body,.theory-body,.settings-content){flex:1;min-height:0}
+body:has(.reader[open]) :is(#campus .campus-body,#campus .hub-header,main){visibility:hidden}
+#campus .expand15{margin:0 0 10px}
+#campus .tab-screen>.group-title:has(+.expand15){display:inline-flex;align-items:center;min-height:44px;margin-block:12px}
+#campus .tab-screen>.group-title+.expand15{float:right;margin:12px 0;background:none;border:none;color:var(--control);padding:4px 0;font-size:14px}
+#campus .tab-screen>.category{clear:both}
+@media(max-width:420px){
+ #campus .tab-screen>.group-title+.expand15{font-size:12px}
+ #campus .tab-screen>.group-title:has(+.expand15){font-size:14px}
+}
+@media(min-width:700px){
+ #campus .hub-header,#campus .campus-body,body dialog:is(#theory,#numbers,#study-tips,#settings).reader[open]:not(:modal)>*{
+  --width:var(--page-limit);
+  padding-inline:max(var(--page-pad),calc((100% - var(--width)) / 2))
+ }
+ #campus .campus-body:not(.tab-screen),#campus:not(:has(.tab-screen)) .hub-header{--width:800px}
+ #campus .campus-body{padding-block:8px 50px;scrollbar-gutter:stable}
+ #campus .hub-header{padding-block:26px 14px;gap:10px}
+ #campus .hub-header h2{font-size:clamp(24px,2.3vw,32px);line-height:1.25;letter-spacing:-.6px}
+ #campus .hub-header .hub-search:not([hidden]){display:flex;width:auto;gap:9px;border-radius:22px;background:var(--surface);border:1px solid var(--outline);padding:0 18px;color:var(--subtle)!important}
+ #campus .hub-search span{display:inline;font-size:14px;font-weight:800}
+ #campus .hub-search svg{width:18px;height:18px}
+ #campus .hub-header .hub-back{width:40px;border:1px solid var(--outline);border-radius:12px;background:var(--surface)}
+ #campus .tab-screen .group-title{font-size:19px;font-weight:900;margin:24px 0 12px}
+ #campus .tab-screen>.group-title:first-child{margin-top:2px}
+ #campus .tab-screen>.shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+ #campus .tab-screen .shortcut{display:flex;justify-content:flex-start;align-items:flex-start;text-align:left;flex-direction:column;gap:12px;padding:18px;min-height:136px}
+ #campus .tab-screen .shortcut i{height:39px;width:39px}
+ #campus .tab-screen .shortcut b,#campus .tab-screen .hub-row b,#campus .tab-screen .category summary b{font-size:17px}
+ #campus .tab-screen .shortcut small,#campus .tab-screen .hub-row small,#campus .tab-screen .category small{font-size:14px;margin-top:3px}
+ #campus .tab-screen>.hub-buttons{gap:14px;margin-block:14px}
+ #campus .tab-screen>.hub-buttons button{min-height:48px;font-size:15px}
+ #campus .tab-screen :is(.shortcut,.category,.hub-row,.hub-wide,.fold,.study-pair button){border:1px solid var(--outline);border-radius:16px;background:var(--surface);box-shadow:0 2px 4px #142f5604}
+ #campus .tab-screen>.hub-row,#campus .tab-screen .category>summary{padding:16px 20px;gap:16px;min-height:78px}
+ #campus .tab-screen>.category,#campus .tab-screen>.hub-row{margin:0 0 10px}
+ #campus .tab-screen .category>div{padding:12px;gap:10px}
+ #campus .tab-screen .category>div>.hub-row{padding:14px;border-radius:12px}
+ #campus .tab-screen>.hub-action{min-height:60px;font-size:18px;margin:0 0 18px}
+ #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2){
+  position:relative;justify-content:flex-start;text-align:left;min-height:148px;border:none;padding:24px 30px;color:#213856;
+  background:linear-gradient(100deg,#fff3e3 28%,#fff3e3e8 44%,transparent 71%),url(spring.webp) right 56% / 62% auto no-repeat,#fff3e3
+ }
+ #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2) b{font-size:24px;color:#203753}
+ #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2) b::after{content:" ›";padding-left:8px}
+ #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2) small{color:#475973;font-size:15px}
+ #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2) i{display:none}
+ #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2) svg{display:none}
+ #campus .tab-screen>.coach-six{margin:20px 0 16px;padding:32px 34px;border-radius:22px;background:linear-gradient(115deg,#203960,#345888 64%,#537eb1)}
+ #campus .coach-six h3{font-size:34px;color:white}
+ #campus .coach-six .fuji{width:min(44%,350px);bottom:-2px}
+ #campus .coach-six .hub-action{width:max-content;max-width:60%;padding:0 25px;margin-top:25px}
+ #campus .tab-screen>.study-pair{gap:16px;margin-bottom:16px}
+ #campus .study-pair button{padding:20px;text-align:left}
+ #campus .study-pair b{font-size:18px}
+ #campus .tab-screen>.fold summary{padding:16px 12px}
+ #campus .tab-screen>.hub-summary{font-size:16px}
+ #campus .tab-screen:is([data-view="Kiểm tra"],[data-view="Cá nhân"],[data-view="Thực hành"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;column-gap:14px;grid-auto-rows:max-content}
+ #campus .tab-screen:is([data-view="Kiểm tra"],[data-view="Cá nhân"],[data-view="Thực hành"])>*{grid-column:1/-1}
+ #campus .tab-screen:is([data-view="Kiểm tra"],[data-view="Cá nhân"],[data-view="Thực hành"])>.hub-row{grid-column:auto}
+ #campus .tab-screen[data-view="Cá nhân"]>.hub-row:has(+details),#campus .tab-screen[data-view="Cá nhân"]>.hub-row:last-child{grid-column:1/-1}
+ #campus .tab-screen[data-view="Thực hành"]>.group-title:has(+.expand15){grid-column:1;margin-block:14px}
+ #campus .tab-screen[data-view="Thực hành"]>.expand15{grid-column:2;justify-self:end}
+ body dialog:is(#theory,#numbers,#study-tips,#settings).reader[open]:not(:modal)>*{width:100%;--width:824px}
+ body dialog:is(#numbers,#study-tips).reader[open]:not(:modal)>:is(.num-tabs,.tips-tabs){width:min(824px,100% - 2 * var(--page-pad));margin:0 auto 16px;padding:4px}
+ body #theory.reader[open]:not(:modal):has(.theory-resume)>*{--width:980px}
+ body dialog:is(#theory,#numbers,#study-tips,#settings).reader[open]:not(:modal)>.row:first-child{padding-block:22px 14px}
+ body dialog:is(#theory,#numbers,#study-tips,#settings).reader[open]:not(:modal) h2{font-size:26px}
+ body dialog:is(#theory,#numbers,#study-tips,#settings).reader[open]:not(:modal)>:is(.theory-body,.num-body,.tips-body,.settings-content){font-size:17px;line-height:1.65;padding-bottom:60px}
+ #theory.reader .theory-body:has(.theory-resume){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;gap:10px}
+ #theory.reader .theory-body:has(.theory-resume)>:not(.theory-row){grid-column:1/-1}
+ #theory.reader .theory-body .theory-row{height:100%;margin:0;padding:16px}
+}
+@media(min-width:960px){
+ :root{--rail-width:clamp(216px,18vw,262px);--bottom:0px;--top:0px}
+ html body{padding-left:var(--rail-width);padding-bottom:0;background:var(--screen)}
+ .web-rail{display:flex;flex-direction:column;position:fixed;inset:0 auto 0 0;width:var(--rail-width);background:var(--surface);border-right:1px solid var(--outline);padding:0 18px 22px;z-index:42}
+ .web-brand{justify-content:flex-start;font-size:23px;font-weight:1000;letter-spacing:-.7px;gap:11px;padding:0 9px;height:94px;flex:none}
+ .web-brand img{width:39px;border-radius:12px}
+ .web-nav-slot{height:278px;flex:none}
+ body #campus:not(.focus7) #academy-tabs,body:not(:has(#campus[open])) nav.main-tabs{
+  display:flex;position:fixed;inset:94px auto auto 18px;width:calc(var(--rail-width) - 36px);
+  max-width:none;transform:none;margin:0;padding:0;flex-direction:column;gap:6px;z-index:45;
+  height:auto;background:transparent;border:0;box-shadow:none
+ }
+ body:has(#campus[open])>nav.main-tabs{display:none}
+ body :is(#campus #academy-tabs,nav.main-tabs) button,.web-resources button{
+  flex-direction:row;justify-content:flex-start;gap:14px;font:800 16px KanaRi,Nunito,sans-serif;
+  height:48px;min-height:48px;padding:0 16px;max-width:none;width:100%;border-radius:13px;color:var(--subtle);background:transparent
+ }
+ body :is(#campus #academy-tabs,nav.main-tabs) button[aria-current=page],.web-resources button[aria-current=page]{background:var(--selected);color:var(--selected-text);font-weight:950}
+ body :is(#campus #academy-tabs,nav.main-tabs) button svg,.web-resources :is(svg,b){width:21px;height:21px}
+ .web-resources{padding-top:22px;border-top:1px solid var(--outline)}
+ .web-resources h3{margin:0 0 10px 16px;text-transform:uppercase;font-size:12px;letter-spacing:1.2px;color:var(--subtle)}
+ .web-resources button{font-size:15px}
+ .web-goal{margin-top:auto;border-radius:16px;background:var(--screen);padding:16px;display:grid;gap:6px;font-size:14px}
+ .web-goal span{font-size:13px;color:var(--subtle)}
+ .web-goal progress{accent-color:#16876b;width:100%;height:12px}
+ body main[data-page=study],body main[data-page=quiz]{height:100dvh;max-width:1140px;gap:12px 26px;padding:26px}
+ body main[data-page=chart]{max-width:1040px;padding-inline:var(--page-pad)}
+ body main[data-page=writing]{max-width:1040px}
+ body main .sidebar{min-width:0}
+ body main .sidebar .deck-picker button{border-radius:14px;background:var(--surface);border-color:var(--outline)}
+ body main>header{background:var(--screen)}
+}
+@media(min-width:960px) and (max-height:740px){.web-goal{display:none}}
+@media(min-width:960px) and (max-height:585px){.web-resources{display:none}}
+@media(min-width:960px) and (max-height:380px){
+ .web-brand{height:52px}
+ body #campus:not(.focus7) #academy-tabs,body:not(:has(#campus[open])) nav.main-tabs{top:52px;max-height:calc(100dvh - 52px);overflow:auto}
+}
+@media(hover:hover){
+ .web-rail button:hover,body :is(#campus #academy-tabs,nav.main-tabs) button:hover{background:var(--rail);color:var(--control)}
+ #campus .tab-screen :is(.hub-row,.shortcut,.hub-wide,.hub-buttons button,.category>summary):hover{background-color:var(--tint);border-color:var(--control)}
+}
+:focus-visible{outline:3px solid var(--control);outline-offset:2px}
+
+@media(min-width:960px) and (min-height:586px){
+ #campus .tab-screen[data-view="Học tập"]>.hub-buttons{display:none}
+ #campus .tab-screen[data-view="Học tập"]>.shortcuts{margin-bottom:14px}
+}
+@media(min-width:960px){
+ body:has(.reader[open]) :is(#campus #academy-tabs,nav.main-tabs) button[aria-pressed=true]{background:transparent!important;color:var(--subtle)!important}
+ body:has(#campus[open].focus7){padding-left:0;--rail-width:0px}
+ body:has(#campus[open].focus7) .web-rail{display:none}
+}
+@media print{.web-rail,#academy-tabs,nav.main-tabs{display:none!important}body{padding:0!important}}
+
+body dialog.reader[open]:not(:modal)>.row:first-child{justify-content:flex-start;gap:14px}
+body dialog.reader[open]:not(:modal)>.row:first-child>button{order:-1;background:var(--surface);border:1px solid var(--outline);border-radius:12px;color:var(--control)}
+dialog.reader>.row:first-child>button svg{transform:rotate(180deg);width:18px}
+body dialog.reader[open]:not(:modal) h2:focus{outline:none}
+body #campus .hub-header h2:focus{outline:none}
+.web-goal progress{appearance:none;height:7px;border:0;border-radius:8px;overflow:hidden;background:var(--outline)}
+.web-goal progress::-webkit-progress-bar{background:var(--outline)}
+.web-goal progress::-webkit-progress-value{background:#248875;border-radius:8px}
+@media(min-width:700px){
+ #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2)>span{max-width:54%;margin:0;text-align:left}
+ #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2) small{white-space:normal;line-height:1.4}
+ #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2):hover{box-shadow:0 0 0 2px var(--control)}
+ #campus .campus-body[data-view="Lộ trình 151 bài"] .hub-panel[open]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #campus .campus-body[data-view="Lộ trình 151 bài"] .hub-panel summary{grid-column:1/-1}
+}
+@media(min-width:960px) and (max-width:1100px){
+ body main[data-page=study],body main[data-page=quiz]{padding:18px;column-gap:16px}
+ body main[data-page=study] .sidebar .deck-picker button{padding-inline:8px;gap:7px}
+ body main[data-page=study] .sample{width:35px;height:38px;font-size:19px}
+}
+
+/* The shared night theme paints every activity button; keep the lesson artwork
+   and its text on the same dark surface. */
+@media(min-width:700px){
+ .night #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2){
+  background:linear-gradient(100deg,#273450 34%,#273450ed 46%,#27345040 80%),url(spring.webp) right 56% / 62% auto no-repeat,#273450!important
+ }
+ .night #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2) b{color:var(--heading)!important}
+ .night #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2) small{color:var(--subtle)!important}
+ .night #campus .tab-screen .expand15{background:transparent!important;color:var(--control)!important}
+ .night #campus .category>div .hub-row i{background:#d8e3ff!important}
+}
+@media(min-width:960px){
+ .night body :is(#campus #academy-tabs,nav.main-tabs){background:transparent!important}
+}

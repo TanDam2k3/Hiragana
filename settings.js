@@ -35,7 +35,7 @@ function openSettings(){
     <span class="pref-icon">${icon('restart')}</span>
     <span>Học lại từ đầu<small>${scope} · ${s.known.length}/${ids.length} đã nhớ</small></span>${icon('right')}</button>`
  syncSettings()
- settingsBox.showModal()
+ showReadingPage(settingsBox)
  settingsBox.querySelector('.settings-content').scrollTop=0
 }
 settingsBox.onclick=e=>{

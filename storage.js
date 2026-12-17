@@ -24,7 +24,7 @@ const records=(()=>{
  }
  function write(key,value){
   const raw=JSON.stringify(value)
-  if(get(key)!==raw)put(key,raw)
+  if(get(key)!==raw){put(key,raw);window.dispatchEvent(new CustomEvent('study-saved',{detail:key}))}
   if(get(key+'.backup')!==raw)put(key+'.backup',raw)
  }
  function parse(raw){

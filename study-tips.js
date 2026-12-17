@@ -56,7 +56,7 @@ function openStudyTips(){
   return `<details data-guide="${k}" ${k===key?'open':''}><summary><span lang="ja">${symbol}</span>${name}</summary><p>${steps}</p><p>${trial}</p></details>`
  }).join('')
  showTips('plan')
- tipsBox.showModal()
+ showReadingPage(tipsBox)
 }
 tipsBox.onclick=e=>{
  const tab=e.target.closest('[data-tips]')

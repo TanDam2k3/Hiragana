@@ -357,7 +357,7 @@ let chapterIndex=-1
 function openTheory(){
  stopSound()
  menuScroll=0
- theoryBox.showModal()
+ showReadingPage(theoryBox)
  theoryMenu()
 }
 function backTheory(){

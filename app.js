@@ -531,7 +531,7 @@ function topicPicker(list){
 function positionTopics(menu=document.querySelector('#topic-menu[open]')){
  if(!menu)return
  const r=document.querySelector('#topic-trigger').getBoundingClientRect()
- const below=nav.getBoundingClientRect().top-r.bottom-18
+ const below=(matchMedia("(min-width: 960px)").matches?innerHeight:nav.getBoundingClientRect().top)-r.bottom-18
  const above=r.top-18
  const available=Math.max(above,below)
  const height=Math.max(1,Math.min(8,Math.floor((available-12)/54)))*54+12
@@ -612,7 +612,7 @@ function answer(i){
   celebrate(main.querySelector('.right'))
  }else animateUI(main.querySelector('.wrong'),[0,-6,5,-3,2,0].map(x=>({transform:'translateX('+x+'px)'})),300)
  const next=main.querySelector("#feedback button")
- const overflow=next.getBoundingClientRect().bottom-nav.getBoundingClientRect().top+10
+ const overflow=next.getBoundingClientRect().bottom-(matchMedia("(min-width: 960px)").matches?innerHeight:nav.getBoundingClientRect().top)+10
  if(overflow>0)window.scrollBy(0,overflow)
 }
 // Keep the same answer order and any already-graded choice across process restarts.

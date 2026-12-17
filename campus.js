@@ -74,7 +74,7 @@ const campus=(()=>{
   academy.coach.nine.applyView(title)
   area.scrollTop=scroll7.get(title)||0
   if(!box.open){
-   box.showModal()
+   box.open=true;area.scrollTop=scroll7.get(title)||0
    box.querySelector('h2').focus({preventScroll:true})
   }
  }

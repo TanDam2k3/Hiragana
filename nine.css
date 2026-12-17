@@ -310,3 +310,24 @@ main.kana-chart .filters button.selected:after{background:currentColor}
 .theory-more[open] summary:after{content:"−"}
 #theory .theory-more p{margin:0;padding:0 12px 12px}
 #theory .lesson-check button{min-width:0;overflow-wrap:anywhere}
+
+/* Keep discovery controls inside the library, away from the navigation bar. */
+#campus .expand15{display:block;min-height:44px;padding:6px 14px;color:var(--heading);background:var(--paper);border:1px solid var(--line);border-radius:14px;font-size:14px;margin:0 0 10px auto}
+#campus :is(.link15,.listen15){display:grid;gap:12px;overflow-wrap:anywhere}
+#campus .link15 label{display:grid;gap:4px;font-size:15px;font-weight:800}
+#campus .link15 .entry{margin:0;box-sizing:border-box;width:100%;font-size:16px}
+#campus .link15 :is(button,details){margin:0}
+#campus .link15 ol{padding-inline-start:24px;line-height:1.55}
+#campus .listen15 audio{width:100%}
+@media(min-width:800px){
+ #campus::backdrop{background:var(--rail,#e9eef5)}
+ #campus:has(.tab-screen){width:min(92vw,880px);box-shadow:0 12px 50px #14294918}
+ #campus .tab-screen>.shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #campus .tab-screen{padding-inline:26px}
+ #campus .tab-screen .shortcut{padding:14px 10px}
+ #campus .tab-screen .category>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 14px}
+ #campus .tab-screen .category>div>.hub-row{margin:0;border-radius:12px}
+ #campus .tab-screen>.group-title:has(+.expand15){display:inline-block}
+ #campus .tab-screen>.group-title+.expand15{float:right;margin-top:6px}
+ #campus .tab-screen .category{clear:both}
+}

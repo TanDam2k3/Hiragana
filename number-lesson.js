@@ -148,5 +148,5 @@ const openNumbers=(()=>{
  }
  box.onclose=stop
  document.addEventListener('visibilitychange',()=>{if(document.hidden&&box.open)stop()})
- return ()=>{round=null;show();box.showModal();body.scrollTop=0}
+ return ()=>{round=null;show();showReadingPage(box);body.scrollTop=0}
 })()
