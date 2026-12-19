@@ -6,6 +6,8 @@ Vào **Học tập → Tự học → Katakana** để xem bảng chữ. Để l
 
 Vào **Kiểm tra → Ghép chữ** để nhìn Hiragana và chọn Katakana tương ứng (あ → ア), luyện chiều ngược lại hoặc kết hợp cả hai chiều. Có 104 cặp chữ và bạn có thể luyện lại riêng những câu sai.
 
+Vào **Kiểm tra → Romaji** để nhìn cách đọc và chọn chữ tương ứng. Ví dụ, với `ka`, chọn か khi đề yêu cầu Hiragana hoặc カ khi đề yêu cầu Katakana. Chọn **Trộn** để luyện cả hai bảng trong cùng một bài.
+
 **[Mở trang cài đặt](https://tandam2k3.github.io/Hiragana/)** · [Học trên trình duyệt](https://tandam2k3.github.io/Hiragana/app.html)
 
 <a href="https://tandam2k3.github.io/Hiragana/"><img src="QR-Hiragana-Mobile.png" width="320" alt="Quét để cài Hiragana trên iPhone, iPad hoặc Android"></a>
