@@ -2,6 +2,8 @@
 
 Học 124 thẻ Hiragana và 104 thẻ Katakana, ôn 2.000 mục từ và 500 Kanji, luyện nghe và tập viết bằng ngón tay.
 
+Chọn **Luyện theo hàng** trên bảng Hiragana hoặc Katakana, rồi chọn một hoặc nhiều hàng chữ. Ví dụ, chọn か và さ để ôn 10 chữ trong hai hàng này. Bạn cũng có thể chọn **Theo hàng** trong phần **Kiểm tra → Tùy chọn bài kiểm tra**.
+
 Vào **Học tập → Tự học → Katakana** để xem bảng chữ. Để luyện cả hai bảng, vào **Kiểm tra → Tùy chọn bài kiểm tra → Trộn**. Chọn đọc, nghe hoặc viết, rồi làm bài nhanh 5 câu mỗi bảng hoặc luyện hết bộ đã chọn.
 
 Vào **Kiểm tra → Ghép chữ** để nhìn Hiragana và chọn Katakana tương ứng (あ → ア), luyện chiều ngược lại hoặc kết hợp cả hai chiều. Có 104 cặp chữ và bạn có thể luyện lại riêng những câu sai.
