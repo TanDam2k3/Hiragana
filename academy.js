@@ -119,7 +119,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   }
  }
  function resumeTest(){
-  return mode===2?wide('Tiếp tục · '+(writing?'Luyện viết':listening?'Luyện nghe':'Bài đọc'),()=>box.close()):''
+  return mode===2?wide('Tiếp tục · '+(matchDirection?'Ghép chữ':writing?'Luyện viết':listening?'Luyện nghe':'Bài đọc'),()=>box.close()):''
  }
  // Each main tab has direct actions and progressively disclosed groups.
  const groupTitle=t=>'<h3 class="group-title">'+t+'</h3>'
@@ -520,6 +520,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   page('Kiểm tra',home,()=>resumeTest()+
    (state.exam?mainBtn('Tiếp tục · '+esc(state.exam.label),()=>runExam(state.exam))+row('5','Kiểm tra nhanh','5 câu · Khoảng 3 phút',()=>exam('daily')):
     mainBtn('Kiểm tra nhanh · 5 câu',()=>exam('daily')))+
+   row('↔','Ghép chữ','Hiragana → Katakana, chiều ngược lại hoặc cả hai',openMatching)+
    row('あ','Tùy chọn bài kiểm tra','Chọn đọc, nghe hoặc viết rồi chọn một hay nhiều nhóm thẻ',()=>configureTest())+
    row('初','Kiểm tra đầu vào','12 câu để tìm điểm bắt đầu',()=>exam('placement'))+
    groupTitle('Theo dõi tiến bộ')+coach.nine.top(3)+coach.eight.testTop()+
@@ -711,9 +712,9 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   }
   if(data.activeQuiz!==null){
    const q=records.parse(data.activeQuiz),size=deckSize(q?.key)
-   const mixed=q?.groups===undefined?null:mixedPool(q.groups,q.key)
-   if(q?.key===blendKey&&!mixed)throw Error()
-   if(q?.groups!==undefined&&(!mixed||q.q?.length!==(q.fullQuiz?mixed.length:Math.min(10,mixed.length))))throw Error()
+   const mixed=q?.groups===undefined?null:matchPool(q.groups,q.key,q.direction)
+   if(!q||!validMatchRound(q,mixed)||q.key===blendKey&&!mixed||q.direction&&data.activeWriting!==null)throw Error()
+   if(q?.groups!==undefined&&(!mixed||!q.direction&&q.q?.length!==(q.fullQuiz?mixed.length:Math.min(10,mixed.length))))throw Error()
    const allowed=id=>natural(id)&&id<size&&(!mixed||mixed.includes(id))
    if(!size||!unique(q.q,allowed)||!natural(q.step)||q.step>=q.q.length||
       !unique(q.options,allowed)||q.options.length!==4||!q.options.includes(q.q[q.step])||

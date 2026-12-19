@@ -125,6 +125,13 @@ const kataDecks=hiraDecks.slice(0,4).map(({key,name,cards,columns})=>{
 const kataCards=kataDecks.flatMap(d=>d.cards)
 kataDecks.push({key:'allKata1',name:'Toàn bộ',kata:true,cards:kataCards})
 // This quiz-only collection shares card references and never replaces letterDeck.
+const counterparts=new Map()
+const hiraByFace=new Map(allCards.map(card=>[card[0],card]))
+for(const kata of kataCards){
+ const hira=hiraByFace.get(kata[2])
+ counterparts.set(hira,kata[0])
+ counterparts.set(kata,hira[0])
+}
 const blendKey='bothKana1'
 const blendDecks=kataDecks.map(({name,cards},i)=>({
  name,cards:[...(i===kataDecks.length-1?allCards:hiraDecks[i].cards),...cards]
@@ -219,8 +226,8 @@ function openDecks(){
  deckBox.querySelector('[aria-pressed=true]').focus()
 }
 function brand(){
- const name='<strong>'+(blended()?'Trộn':(writing?!penWords():!vocab)&&letters.kata?'Katakana':'Hiragana')+'</strong>'
- const label=blended()?'あ + ア · '+(writing?penIds.length+' thẻ':q.length+' câu'):writing?penName()+' · '+penIds.length+(penWords()?' từ':penCategory()===0?' chữ':' thẻ'):mode===2&&quizGroups?quizGroups.length+' nhóm · '+q.length+' câu':vocab?wordGroups[group]+' · '+ids.length+' từ':letters.name+' · '+ids.length+' thẻ'
+ const name='<strong>'+(matchDirection?'Đối chiếu':blended()?'Trộn':(writing?!penWords():!vocab)&&letters.kata?'Katakana':'Hiragana')+'</strong>'
+ const label=matchDirection?({h:'あ → ア',k:'ア → あ',both:'あ ↔ ア'})[matchDirection]+' · '+q.length+' câu':blended()?'あ + ア · '+(writing?penIds.length+' thẻ':q.length+' câu'):writing?penName()+' · '+penIds.length+(penWords()?' từ':penCategory()===0?' chữ':' thẻ'):mode===2&&quizGroups?quizGroups.length+' nhóm · '+q.length+' câu':vocab?wordGroups[group]+' · '+ids.length+' từ':letters.name+' · '+ids.length+' thẻ'
  return `<h1><button class="deck-back" aria-label="Quay lại" onclick="campus.academy.backFromDeck()">‹</button><button class="deck-trigger" aria-haspopup="dialog" aria-controls="${mode===2&&(writing?mixedPen():quizGroups)?'test-setup':writing?'pen-picker':'decks'}" onclick="openDecks()">${name}<span>${label} ${icon('right')}</span></button></h1>`
 }
 function kanaTip(i){
@@ -243,6 +250,7 @@ function kanaTip(i){
 }
 function loadDeck(useWords,blend=false){
  quizGroups=undefined
+ matchDirection=undefined;matchRetry=false
  vocab=useWords
  data=blend?blendDecks.at(-1).cards:vocab?words:letters.cards
  ids=data.map((_,i)=>i)
@@ -336,10 +344,11 @@ function openMode(m,keepRound=false){
   if(mode!==2||m!==2)listening=writing=false
  }
 
- if(m!==2){fullQuiz=false;quizGroups=undefined}
+ if(m!==2){fullQuiz=false;quizGroups=undefined;matchDirection=undefined}
  mode=m;back=false;window.scrollTo(0,0)
  if(m===2){
   // A finished deck remains available for quizzes without resetting study progress.
+  matchRetry=false
   q=quizGroups?mixedRound(fullQuiz,true):fullQuiz?shuffle(ids):learning.shortRound()
   options=[];quizMissed=[]
   step=score=0
@@ -646,12 +655,19 @@ function chart(){
  ${vocab?'':'<div class="kana-list">'+kanaGrid(list)+'</div>'}`
 }
 let options=[],quizMissed=[]
+function retryMatching(){
+ const missed=new Set(quizMissed.map(e=>e.id))
+ q=shuffle(q.filter(i=>missed.has(learning.key(data[i]))))
+ matchRetry=true
+ options=[];quizMissed=[];step=score=0;choice=null
+ window.scrollTo(0,0);render();enterPage()
+}
 function answer(i){
  if(choice!==null)return
  choice=i
  const skill=listening?'listen':'read',id=learning.key(data[q[step]])
  if(i!==q[step])quizMissed.push({id,skill})
- learning.record(id,skill,i===q[step],'Đã chọn '+data[i][listening?0:1])
+ learning.record(id,skill,i===q[step],'Đã chọn '+(matchDirection?counterparts.get(data[i]):data[i][listening?0:1]))
  cue(i===q[step]?'correct':'wrong')
  if(i===q[step])score++
  render()
@@ -666,19 +682,20 @@ function answer(i){
 // Keep the same answer order and any already-graded choice across process restarts.
 function restoreQuiz(){
  const x=records.parse(records.get('activeQuiz'))
- const pool=x?.groups===undefined?ids:mixedPool(x.groups,x.key)
+ const pool=x?.groups===undefined?ids:matchPool(x.groups,x.key,x.direction)
  if(!pool||x?.groups&&vocab&&group!==0)return
  const allowed=new Set(pool)
  const validIds=a=>Array.isArray(a)&&a.length<=allowed.size&&new Set(a).size===a.length&&a.every(i=>allowed.has(i))
- if(!x||blended()&&!x.groups||x.key!==storageKey||!validIds(x.q)||(x.fullQuiz===true?x.q.length!==pool.length:x.groups?x.q.length!==Math.min(10,pool.length):x.q.length>10)||
+ if(!x||blended()&&!x.groups||x.key!==storageKey||!validIds(x.q)||!validMatchRound(x,pool)||(!x.direction&&(x.fullQuiz===true?x.q.length!==pool.length:x.groups?x.q.length!==Math.min(10,pool.length):x.q.length>10))||
     !Number.isInteger(x.step)||x.step<0||x.step>=x.q.length||
     !validIds(x.options)||x.options.length!==4||!x.options.includes(x.q[x.step])||
     (x.choice!==null&&!x.options.includes(x.choice))||
     (x.listening!==undefined&&typeof x.listening!=='boolean')||
-    new Set(x.options.map(i=>x.listening?soundKey(i):data[i][1])).size!==4||
+    new Set(x.options.map(i=>x.direction?counterparts.get(data[i]):x.listening?soundKey(i):data[i][1])).size!==4||
     !Number.isInteger(x.score)||x.score<Number(x.choice===x.q[x.step])||x.score>x.step+Number(x.choice===x.q[x.step]))return
  const answered=new Set(x.q.slice(0,x.step+Number(x.choice!==null)).map(i=>vocab?'w'+i:isKata(data[i])?'k'+kataCards.indexOf(data[i]):'h'+allCards.indexOf(data[i])))
  quizMissed=Array.isArray(x.missed)?x.missed.filter(e=>e&&e.skill===(x.listening?'listen':'read')&&answered.delete(e.id)):[]
+ matchDirection=x.direction;matchRetry=x.retry===true
  quizGroups=x.groups
  fullQuiz=x.fullQuiz===true
  listening=x.listening===true
@@ -687,11 +704,15 @@ function restoreQuiz(){
 }
 function quiz(){
  if(writing&&step===q.length)return writingPad()
- if(step===q.length)return `<div class="panel finish">${art}<h2>Kết quả</h2><strong class="answer">${score}/${q.length}</strong>câu đúng${quizMissed.length?'<button class="retry-errors" onclick="campus.drill(quizMissed,()=>campus.box.close())">Luyện lại '+quizMissed.length+' câu sai</button>':''}<button class="primary" onclick="openMode(2,true)">Làm lại</button></div>`
+ if(step===q.length)return `<div class="panel finish">${art}<h2>Kết quả</h2><strong class="answer">${score}/${q.length}</strong>câu đúng${quizMissed.length?'<button class="retry-errors" onclick="'+(matchDirection?'retryMatching()':'campus.drill(quizMissed,()=>campus.box.close())')+'">Luyện lại '+quizMissed.length+' câu sai</button>':''}<button class="primary" onclick="openMode(2,true)">Làm lại</button></div>`
  const i=q[step]
  if(choice===null&&!options.includes(i)){
   const candidates=new Map()
   for(const j of quizPool()){
+   if(matchDirection){
+    if(j!==i&&isKata(data[j])===isKata(data[i]))candidates.set(counterparts.get(data[j]),j)
+    continue
+   }
    if(blended()&&listening&&isKata(data[j])!==isKata(data[i]))continue
    const key=listening?soundKey(j):data[j][1]
    if(key!==(listening?soundKey(i):data[i][1]))candidates.set(key,j)
@@ -700,9 +721,9 @@ function quiz(){
  }
  if(writing)return writingPad()
  const prompt=listening?listeningPanel():`<div class="panel question">${art}${vocab||origin.get(data[i])?.deck.columns===2?wordFace(data[i][0]):`<span class="glyph" lang="ja">${data[i][0]}</span>`}</div>`
- const feedback=choice===i?'Chính xác!':'Đáp án đúng là '+data[i][1]
- return progress(blended()&&listening?'Nghe · '+scriptName(data[i]):listening?'Nghe và chọn':vocab?'Chọn nghĩa tiếng Việt':'Chọn cách đọc',step+1,q.length)+prompt+`
- <div class="choices">${options.map(j=>`<button class="${choice===null?'':j===i?'right':j===choice?'wrong':''}" onclick="answer(${j})">${listening?`<span lang="ja">${data[j][0]}</span>`:data[j][1]}</button>`).join('')}</div>
+ const feedback=matchDirection?(choice===i?'Đúng! ':'Đáp án: ')+data[i][0]+' → '+counterparts.get(data[i])+' · '+data[i][1]:choice===i?'Chính xác!':'Đáp án đúng là '+data[i][1]
+ return progress(matchDirection?(isKata(data[i])?'Chọn Hiragana':'Chọn Katakana'):blended()&&listening?'Nghe · '+scriptName(data[i]):listening?'Nghe và chọn':vocab?'Chọn nghĩa tiếng Việt':'Chọn cách đọc',step+1,q.length)+prompt+`
+ <div class="choices">${options.map(j=>`<button class="${choice===null?'':j===i?'right':j===choice?'wrong':''}" onclick="answer(${j})">${matchDirection||listening?`<span lang="ja">${matchDirection?counterparts.get(data[j]):data[j][0]}</span>`:data[j][1]}</button>`).join('')}</div>
  <div id="feedback" role="status">${choice===null?'':(listening?(choice===i?'Đúng! ':'Đáp án: ')+data[i][0]+' · '+data[i][1]:feedback)+ `<button class="primary" onclick="nextQuestion()">${step===q.length-1?'Xem kết quả':'Câu tiếp theo'} ${icon('right')}</button>`}</div>`
 }
 function bindSwipe(){
@@ -905,10 +926,11 @@ function render(){
  main.classList.toggle('vocab',vocab)
  main.dataset.page=writing?'writing':['study','chart','quiz'][mode]
  main.classList.toggle('listening',listening&&!writing)
+ main.classList.toggle('matching',!!matchDirection)
  const kanaChart=mode===1&&!vocab
  main.classList.toggle('kana-chart',kanaChart)
  main.innerHTML=`<header>${brand()}<div class="tools">${kanaChart?kanaOption(kanaDecks.at(-1),kanaDecks.length-1):''}${mode===2?practicePicker():''}<button class="settings-trigger" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="settings" onclick="openSettings()">${icon('gear')}</button></div></header>`+[study,chart,quiz][mode]()
- if(mode===2&&step<q.length)records.put('activeQuiz',JSON.stringify({key:storageKey,groups:quizGroups,q,step,score,choice,options,listening,fullQuiz,missed:quizMissed}))
+ if(mode===2&&step<q.length)records.put('activeQuiz',JSON.stringify({key:storageKey,groups:quizGroups,direction:matchDirection,retry:matchRetry||undefined,q,step,score,choice,options,listening,fullQuiz,missed:quizMissed}))
  else if(records.get('activeQuiz')!==null)records.put('activeQuiz',null)
  const search=main.querySelector('.word-search')
  if(search){

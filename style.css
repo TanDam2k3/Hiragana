@@ -1027,3 +1027,11 @@ header .tools .theory-trigger{width:auto;padding:0 9px}
  .setup-tabs:has([data-words]){display:grid;grid-template-columns:1fr 1fr}
 }
 .setup-groups .blend-all{grid-column:1/-1}
+#test-setup .setup-tabs[hidden]{display:none}
+#test-setup [data-kind]{padding-inline:2px;font-size:clamp(12px,3.2vw,13px);white-space:nowrap}
+#test-setup .directions button{flex-direction:column;gap:2px;padding:7px 1px;font-size:12px}
+.directions [lang=ja]{font-size:19px;line-height:1.25}
+main.matching .choices button span{font-size:clamp(24px,4.3vh,38px);line-height:1.1}
+@media(max-width:365px),(orientation:landscape) and (max-width:710px) and (max-height:540px){
+ #test-setup .setup-tabs:has([data-kind]){display:grid;grid-template-columns:1fr 1fr}
+}
