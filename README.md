@@ -2,17 +2,22 @@
 
 Học 124 thẻ Hiragana và 104 thẻ Katakana, ôn 2.000 mục từ và 500 Kanji, luyện nghe và tập viết bằng ngón tay.
 
-Chọn **Luyện theo hàng** trên bảng Hiragana hoặc Katakana, rồi chọn một hoặc nhiều hàng chữ. Ví dụ, chọn か và さ để ôn 10 chữ trong hai hàng này. Bạn cũng có thể chọn **Theo hàng** trong phần **Kiểm tra → Tùy chọn bài kiểm tra**.
+**[Mở trang cài đặt](https://tandam2k3.github.io/Hiragana/)** · [Học trên trình duyệt](https://tandam2k3.github.io/Hiragana/app.html) · [Tải APK Android](https://github.com/TanDam2k3/Hiragana/releases/latest/download/Hiragana.apk)
 
-Vào **Học tập → Tự học → Katakana** để xem bảng chữ. Để luyện cả hai bảng, vào **Kiểm tra → Tùy chọn bài kiểm tra → Trộn**. Chọn đọc, nghe hoặc viết, rồi làm bài nhanh 5 câu mỗi bảng hoặc luyện hết bộ đã chọn.
+## Bắt đầu với Hiragana 13.0
 
-Vào **Kiểm tra → Ghép chữ** để nhìn Hiragana và chọn Katakana tương ứng (あ → ア), luyện chiều ngược lại hoặc kết hợp cả hai chiều. Có 104 cặp chữ và bạn có thể luyện lại riêng những câu sai.
+- **Hôm nay** cho phép bạn bắt đầu buổi học hoặc tiếp tục từ mục đang học dở.
+- **Học tập → Bảng chữ cái** có hai nút **Hiragana** và **Katakana**. Mở một bảng, chọn **Luyện theo hàng** rồi đánh dấu các hàng muốn ôn. Chẳng hạn, chọn hàng か và さ để luyện 10 chữ.
+- **Học tập → Học từng nét** hướng dẫn cách viết. Để tự viết, vào **Thực hành → Viết có chấm**, viết vào ô rồi nhấn **Chấm bài**. Mở **Công cụ** để xem gợi ý, dùng gôm hoặc hoàn tác.
+- **Kiểm tra** có bài nhanh 5 câu và 6 dạng luyện tập. Với bài đọc, nghe hoặc viết, chọn **Trộn** để luyện cả hai bảng. Bạn cũng có thể chọn **Theo hàng** khi thiết lập bài.
 
-Vào **Kiểm tra → Romaji** để nhìn cách đọc và chọn chữ tương ứng. Ví dụ, với `ka`, chọn か khi đề yêu cầu Hiragana hoặc カ khi đề yêu cầu Katakana. Chọn **Trộn** để luyện cả hai bảng trong cùng một bài.
+## Luyện chuyển đổi giữa hai bảng chữ và Romaji
 
-Vào **Kiểm tra → Nhập Romaji** để tự gõ cách đọc của chữ trên thẻ. Ví dụ, khi thấy き hoặc キ, gõ `ki` rồi nhấn **Enter** hoặc **Kiểm tra**. Bạn có thể luyện riêng từng bảng hoặc chọn **Trộn**.
+- **Ghép chữ** cho phép luyện 104 cặp chữ theo từng chiều hoặc cả hai chiều, chẳng hạn あ ↔ ア.
+- **Chọn Kana** hiển thị Romaji để bạn chọn chữ tương ứng. Với `ka`, hãy chọn か nếu đề yêu cầu Hiragana hoặc カ nếu đề yêu cầu Katakana.
+- **Nhập Romaji** yêu cầu bạn tự gõ cách đọc. Khi thấy き hoặc キ, gõ `ki` rồi nhấn **Enter** hoặc **Kiểm tra**.
 
-**[Mở trang cài đặt](https://tandam2k3.github.io/Hiragana/)** · [Học trên trình duyệt](https://tandam2k3.github.io/Hiragana/app.html)
+Sau khi làm bài, bạn có thể xem lại đáp án và luyện riêng những câu sai.
 
 <a href="https://tandam2k3.github.io/Hiragana/"><img src="QR-Hiragana-Mobile.png" width="320" alt="Quét để cài Hiragana trên iPhone, iPad hoặc Android"></a>
 
@@ -20,7 +25,7 @@ Vào **Kiểm tra → Nhập Romaji** để tự gõ cách đọc của chữ tr
 
 Mở trang cài đặt trong Safari, chọn **Chia sẻ → Thêm vào Màn hình chính**. Bật **Mở dưới dạng ứng dụng web** nếu có rồi nhấn **Thêm**.
 
-Mở biểu tượng Hiragana trên Màn hình chính trong lúc có mạng. Khi phần **Cài đặt → Ứng dụng** báo **Sẵn sàng học ngoại tuyến**, bạn có thể học khi mất mạng. Tiến độ lưu riêng trên từng thiết bị và có thể bị xóa khi bạn xóa dữ liệu web. Hãy học từ biểu tượng vừa cài để giữ cùng một nơi lưu tiến độ.
+Mở biểu tượng Hiragana trên Màn hình chính trong lúc có mạng. Khi phần **Cá nhân → Cài đặt ứng dụng** báo **Sẵn sàng học ngoại tuyến**, bạn có thể học khi mất mạng. Tiến độ lưu riêng trên từng thiết bị và có thể bị xóa khi bạn xóa dữ liệu web. Hãy học từ biểu tượng vừa cài để giữ cùng một nơi lưu tiến độ.
 
 ## Android
 
