@@ -17,7 +17,7 @@ function makeNine(ctx,eight){
   return {title,ids:list.slice(offset,offset+size)}
  }
  const current=()=>Math.min(90,data().at+1),suggestions=()=>ctx.eleven?.current()?.ids||batch(current()).ids
- function today(){const custom=ctx.eleven.current();if(custom&&!data().focus)return wide(custom.title,ctx.eleven.path);return (data().focus?wide('Hiện đầy đủ',()=>{data().focus=false;save();home()}):'')+btn((data().at===90?'✓ Ôn lại':rest()?'Nghỉ một chút · Ôn nhẹ':'Ngày '+(data().resume||current())+'/90')+' · '+batch(data().resume||current()).title,()=>rest()?remedy():ctx.ten.roadmap(),'hub-wide')}
+ function today(){const custom=ctx.eleven.current();if(custom&&!data().focus)return wide(custom.title,ctx.eleven.path);return (data().focus?wide('Hiện đầy đủ',()=>{data().focus=false;save();home()}):'')+btn(icon('book')+(data().at===90?'✓ Ôn lại':rest()?'Nghỉ một chút · Ôn nhẹ':'Ngày '+(data().resume||current())+'/90')+' · '+batch(data().resume||current()).title+icon('right'),()=>rest()?remedy():ctx.ten.roadmap(),'hub-wide journey-link')}
  function after(){return L.errors().some(e=>e.open)?wide('Luyện lại lỗi vừa gặp',remedy):wide('Hành trình 90 ngày',journey)}
  function remedy(){const items=L.errors().filter(x=>x.open).slice(0,4).map(({id,skill})=>({id,skill}));drill(items.length?items:suggestions().slice(0,3).map(id=>({id,skill:'read'})),home)}
  function journey(){page('Hành trình 90 ngày',study,()=>mainBtn('Tiếp tục · Ngày '+current(),()=>daily(current()))+note('Tiến theo bài đã hoàn thành. Nghỉ vài ngày vẫn giữ nguyên vị trí.')+all(blocks(),([end,title],i,a)=>{

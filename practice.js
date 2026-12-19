@@ -22,18 +22,19 @@ function validTypedAnswer(x,item){
 }
 const matchingAnswer=item=>romanQuiz(matchDirection)?item[0]:counterparts.get(item)
 const rounds=new Map()
-const practiceNames=['Đọc','Luyện nghe','Luyện viết']
+const practiceNames=['Đọc','Nghe chọn chữ','Viết có chấm']
 const practiceBox=document.getElementById('practice-box')
 function practicePicker(){
- if(matchDirection)return `<button class="practice-picker" aria-haspopup="dialog" aria-controls="test-setup" onclick="openTestSetup()">${typingQuiz(matchDirection)?'Nhập Romaji':romanQuiz(matchDirection)?'Romaji':'Ghép chữ'}${icon('right')}</button>`
+ // The title already opens the same setup in both Kana and Romaji matching.
+ if(matchDirection)return ''
  const current=writing?2:listening?1:0
- return `<button class="practice-picker" aria-haspopup="dialog" aria-controls="practice-box" onclick="openPractice()">${practiceNames[current]}${icon('right')}</button>`
+ return `<button class="practice-picker" aria-haspopup="dialog" aria-controls="practice-box" onclick="openPractice()" aria-label="${practiceNames[current]}"><span class="picker-full">${practiceNames[current]}</span><span class="picker-mini">${['Đọc','Nghe','Viết'][current]}</span>${icon('right')}</button>`
 }
 function openPractice(){
  const current=writing?2:listening?1:0
  practiceBox.innerHTML=practiceNames.map((name,i)=>
   `<button aria-pressed="${i===current}" onclick="practiceBox.close();practice(${i})">${name}${i===current?icon('yes'):''}</button>`).join('')
- practiceBox.insertAdjacentHTML('beforeend','<button onclick="practiceBox.close();openMatching()">Ghép chữ</button><button onclick="practiceBox.close();openRomanQuiz()">Romaji</button><button onclick="practiceBox.close();openTypingQuiz()">Nhập Romaji</button>')
+ practiceBox.insertAdjacentHTML('beforeend','<button onclick="practiceBox.close();openMatching()">Ghép chữ</button><button onclick="practiceBox.close();openRomanQuiz()">Chọn Kana</button><button onclick="practiceBox.close();openTypingQuiz()">Nhập Romaji</button>')
  practiceBox.showModal()
  positionPractice()
  practiceBox.querySelector('[aria-pressed=true]').focus({preventScroll:true})
@@ -223,25 +224,58 @@ function writingPad(){
  <canvas width="1024" height="1024" aria-label="Ô tập viết, chữ thứ ${character+1}"></canvas></div></div>
  <div class="pen-feedback"><output id="pen-result" aria-live="polite"></output>
  <small class="pen-hint" role="status"></small></div></div>
- <div class="pen-buttons">
-  <button id="guide" aria-pressed="false" onclick="toggleGuide()"><svg viewBox="0 0 24 24"><path d="M9 18c0-4-4-4-4-9a7 7 0 0 1 14 0c0 5-4 5-4 9zM10 21h4"/></svg><span>Gợi ý</span></button>
-  ${eraserButton()}
-  <button id="undo" onclick="undoInk()">Hoàn tác</button>
-  <button id="erase" onclick="clearInk()">Xóa hết</button>
+ <div class="pen-next">
+  <button id="pen-tools-open" aria-controls="pen-tools-dialog" aria-haspopup="dialog">${icon('pen')}Công cụ</button>
+  <button id="grade" onclick="gradeWriting()">Chấm bài</button>
+  <button id="pen-forward" onclick="advancePen(1)">${character+1<text.length?'Chữ tiếp':writeIndex+1===penIds.length?'Về đầu':penCategory()===0?'Chữ tiếp':'Thẻ tiếp'} ${icon('right')}</button>
  </div>
- <div class="pen-next"><button onclick="advancePen(-1)">Quay lại</button>
- <button id="grade" onclick="gradeWriting()">Chấm bài</button>
- <button class="primary" onclick="advancePen(1)">${character+1<text.length?'Chữ tiếp':writeIndex+1===penIds.length?'Về đầu':penCategory()===0?'Chữ tiếp':'Thẻ tiếp'} ${icon('right')}</button></div>`
+ <dialog id="pen-tools-dialog" aria-labelledby="pen-tools-heading">
+  <div class="row"><h2 id="pen-tools-heading">Công cụ viết</h2>
+   <button aria-label="Đóng công cụ" autofocus><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+  </div>
+  <div class="pen-buttons">
+   <button id="guide" aria-pressed="false" onclick="toggleGuide()">${icon('spark')}<span>Gợi ý</span></button>
+   ${eraserButton()}
+   <button id="undo" onclick="undoInk()">${icon('restart')}Hoàn tác</button>
+   <button id="erase" onclick="clearInk()"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7"/></svg>Xóa hết</button>
+  </div>
+  <button id="pen-previous">${icon('left')}${character>0||penCategory()===0?'Chữ trước':'Thẻ trước'}</button>
+ </dialog>`
+}
+function bindPenTools(){
+ const dialog=main.querySelector('#pen-tools-dialog')
+ main.querySelector('#pen-tools-open').onclick=()=>dialog.showModal()
+ dialog.onclick=e=>{
+  const button=e.target.closest('button')
+  if(button){
+   dialog.close()
+   if(button.id==='pen-previous')advancePen(-1)
+  }else if(e.target===dialog){
+   const r=dialog.getBoundingClientRect()
+   if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dialog.close()
+  }
+ }
+}
+function syncPenActions(){
+ const graded=checkedDraft.has(ink)
+ const panel=main.querySelector('.pen-next')
+ panel.classList.toggle('graded',graded)
+ panel.querySelector('#grade').disabled=!ink.some(lines=>lines?.length)
+}
+function stopPenEraser(){
+ main.querySelector('.pen-buttons .ink-eraser[aria-pressed="true"]')?.click()
 }
 const checkedDraft=new WeakSet(),hintedDraft=new WeakSet()
 function resetGrade(){
  checkedDraft.delete(ink)
+ syncPenActions()
  const result=main.querySelector('#pen-result')
  result.textContent=''
  result.removeAttribute('data-state')
  for(const button of main.querySelectorAll('.pen-chars [data-state]'))button.removeAttribute('data-state')
 }
 function gradeWriting(){
+ stopPenEraser()
  const text=penData[penIds[writeIndex]][0]
  const results=[...text].map((letter,i)=>handwriting.feedback(letter,ink[i]))
  const wrong=results.findIndex((error,i)=>error&&ink[i]?.length)
@@ -262,6 +296,7 @@ function gradeWriting(){
    saveWriting()
   }
  }
+ syncPenActions()
  const count=results.filter(error=>!error).length
  output.dataset.state=wrong>=0?'wrong':focus>=0?'empty':'right'
  if(focus<0)output.textContent=text.length===1?'✓ Đúng rồi!':'✓ Đúng cả '+text.length+' chữ!'
@@ -278,6 +313,7 @@ function gradeWriting(){
 }
 let freeCorrection=false
 function toggleGuide(){
+ stopPenEraser()
  freeCorrection=false
  guide=!guide
  if(guide){hintedDraft.add(ink);saveWriting()}
@@ -443,9 +479,12 @@ function penHint(){
  const hint=main.querySelector('.pen-hint')
  if(!hint)return
  const erasing=main.querySelector('.pad canvas').classList.contains('erasing')
- hint.textContent=erasing?'Kéo để xóa · Chạm Gôm lần nữa để viết':guide&&!freeCorrection?'Tô theo từng nét trên mẫu':'Viết vào ô rồi chạm Chấm bài'
+ main.querySelector('#pen-tools-open').classList.toggle('using-tool',erasing||guide)
+ hint.textContent=erasing?'Kéo để xóa · Vào Công cụ để tắt Gôm':guide&&!freeCorrection?'Tô theo từng nét trên mẫu':'Viết vào ô rồi chạm Chấm bài'
 }
 function bindInk(){
+ bindPenTools()
+ syncPenActions()
  guide=false
  penHint()
  const canvas=main.querySelector('.pad canvas')
@@ -533,16 +572,17 @@ function openRowPractice(){
 function showRows(){
  const both=rowMultiplier()===2
  const kata=testKind===3?testDirection==='k':testKind>=4?testScript==='roman-k':testFamily===kataDecks
- let section='',html=''
+ const sections=new Map()
  for(const [id,row] of kanaRows){
-  if(section!==row.section){
-   section=row.section
-   html+='<strong>'+section+'</strong>'
-  }
+  if(!sections.has(row.section))sections.set(row.section,[])
   const hira=row.chars.join(' '),sample=kata?toKata(hira):hira
-  html+=`<button data-kana-row="${id}" aria-pressed="${rowSelection.has(id)}"><span lang="ja">${sample}${both?'<br>'+toKata(hira):''}</span></button>`
+  sections.get(row.section).push(`<button data-kana-row="${id}" aria-pressed="${rowSelection.has(id)}"><span lang="ja">${sample}${both?'<br>'+toKata(hira):''}</span></button>`)
  }
- testSetup.querySelector('.row-grid').innerHTML=html
+ const selected=new Set([...rowSelection].map(id=>kanaRows.get(id).section))
+ testSetup.querySelector('.row-sections').innerHTML=[...sections].map(([title,buttons],i)=>{
+  const open=selected.size?selected.has(title):i===0
+  return `<details ${open?'open':''}><summary>${title}<span></span></summary><div class="row-grid">${buttons.join('')}</div></details>`
+ }).join('')
 }
 function syncRows(){
  let total=0
@@ -551,8 +591,12 @@ function syncRows(){
   b.setAttribute('aria-pressed',String(on))
   if(on)total+=kanaRows.get(id).chars.length*rowMultiplier()
  }
+ for(const section of testSetup.querySelectorAll('.row-sections details')){
+  const n=section.querySelectorAll('[aria-pressed=true]').length
+  section.querySelector('summary span').textContent=n?' · '+n+' hàng':''
+ }
  testSetup.querySelector('[data-clear-rows]').disabled=!total
- testSetup.querySelector('.row-summary').textContent=total?rowSelection.size+' hàng · '+total+' thẻ':'Chọn một hoặc nhiều hàng'
+ testSetup.querySelector('.row-summary').textContent=total?rowSelection.size+' hàng đã chọn':'Chọn một hoặc nhiều hàng'
  return total
 }
 
@@ -646,13 +690,14 @@ function openTestSetup(requestedKind){
  testDirection=!roman&&!typing&&matchDirection||'both'
  testScript=typing?matchDirection.replace('type-','roman-'):roman?matchDirection:!vocab&&letters.kata?'roman-k':'roman-h'
  testFull=writing?penFull:mode===2&&fullQuiz
- testKind=[3,4,5].includes(requestedKind)?requestedKind:mode===2?(typing?5:roman?4:matchDirection?3:writing?2:listening?1:0):0
+ testKind=[0,1,2,3,4,5].includes(requestedKind)?requestedKind:mode===2?(typing?5:roman?4:matchDirection?3:writing?2:listening?1:0):0
  testWords=writing?penWords():vocab
  testFamily=blended()?blendDecks:kanaDecks
  testChoices=Array.from({length:7},(_,i)=>new Set([i===1?group:0]))
  testChoices[kanaDecks===kataDecks?2:0]=new Set([kanaDecks.indexOf(letters)])
  if(quizGroups&&!byRow)testChoices[typing?6:roman?5:matchDirection?4:blended()?3:vocab?1:kanaDecks===kataDecks?2:0]=new Set(quizGroups)
  if(testKind<3&&writing&&!mixedPen())testChoices[testTab()]=new Set([testWords?penGroup-wordOffset:penGroup])
+ kindField.value=String(testKind)
  testSetup.showModal()
  showTestGroups()
  testSetup.querySelector('.setup-body').scrollTop=0
@@ -701,7 +746,7 @@ function syncTestSetup(){
  const two=bothScripts(testKind>=4?testScript:testDirection)
  for(const b of testSetup.querySelectorAll('[data-target-script]'))b.setAttribute('aria-pressed',String(b.dataset.targetScript===testScript))
  for(const b of testSetup.querySelectorAll('[data-direction]'))b.setAttribute('aria-pressed',String(b.dataset.direction===testDirection))
- for(const [key,value] of Object.entries({full:Number(testFull),kind:testKind,words:testTab()})){
+ for(const [key,value] of Object.entries({full:Number(testFull),words:testTab()})){
   testSetup.querySelectorAll('[data-'+key+']').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset[key]===value)))
  }
  const selected=testChoices[testTab()]
@@ -712,12 +757,20 @@ function syncTestSetup(){
   if(on)total+=match?kataDecks[i].cards.length*(two?2:1):testWords?groupIds[i].length:testFamily[i].cards.length
  }
  if(choosingRows())total=syncRows()
- testSetup.querySelector('#test-count').textContent=choosingRows()?(rowSelection.size?rowSelection.size+' hàng':'Chọn hàng'):!total?'Chọn ít nhất 1 nhóm':match?total+' câu':testTab()===3?'Hiragana + Katakana':selected.size===1?'Có thể chọn nhiều nhóm':selected.size+' nhóm · '+total+(testWords?' từ':' thẻ')
+ testSetup.querySelector('#test-count').textContent=choosingRows()?'':!total?'Chọn ít nhất 1 nhóm':selected.size>1?selected.size+' nhóm đã chọn':'Có thể chọn nhiều nhóm'
  testSetup.querySelector('#start-test').disabled=!total
  const unit=testKind===2?'thẻ':'câu'
+ const shortSet=choosingRows()&&total<=10
+ testSetup.querySelector('.quiz-length').hidden=shortSet
+ testSetup.querySelector('#start-test').textContent=shortSet&&total?'Bắt đầu · '+total+' '+unit:'Bắt đầu'
  testSetup.querySelector('.quiz-length').setAttribute('aria-label',testKind===2?'Số thẻ luyện viết':'Số câu hỏi')
  testSetup.querySelector('[data-full="0"]').textContent=(testTab()===3||match&&two)&&(!choosingRows()||total>=10)?'5 + 5 '+unit:'Tối đa 10 '+unit
  testSetup.querySelector('[data-full="1"]').textContent='Hết bộ · '+total.toLocaleString('vi-VN')+' '+unit
+}
+const kindField=testSetup.querySelector('#quiz-kind')
+kindField.onchange=()=>{
+ testKind=Number(kindField.value)
+ showTestGroups()
 }
 testSetup.onclick=e=>{
  const b=e.target.closest('button')
@@ -741,11 +794,6 @@ testSetup.onclick=e=>{
  else if(b.hasAttribute('data-full'))testFull=!!+b.dataset.full
  else if(b.hasAttribute('data-target-script')){testScript=b.dataset.targetScript;showTestGroups();return}
  else if(b.hasAttribute('data-direction')){testDirection=b.dataset.direction;showTestGroups();return}
- else if(b.hasAttribute('data-kind')){
-  testKind=+b.dataset.kind
-  showTestGroups()
-  return
- }
  else if(b.hasAttribute('data-words')){
   testWords=b.dataset.words==='1'
   if(!testWords)testFamily=b.dataset.words==='3'?blendDecks:b.dataset.words==='2'?kataDecks:hiraDecks

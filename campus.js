@@ -123,9 +123,9 @@ const campus=(()=>{
    const preview=done?'Ôn tổng hợp':L.plan[n].title
    const chars=done?'おめでとう':L.plan[n].items.slice(0,5).map(id=>get(id).face).join('  ')
    const total=groups.hiragana.slice(0,46).filter(id=>db.cards[id]?.level>0).length
-   return `<div class="hub-summary"><b>${L.streak()?'🔥 '+L.streak()+' ngày liên tiếp':'Mục tiêu hôm nay'}</b><span>${minutes>=academy.coach.minutes()?minutes+' phút · Đạt mục tiêu':minutes+' / '+academy.coach.minutes()+' phút'}</span></div>
+   return `<div class="hub-summary"><b>${L.streak()?'🔥 '+L.streak()+' ngày liên tiếp':'Mục tiêu học tập'}</b><span>${minutes>=academy.coach.minutes()?minutes+' phút · Đạt mục tiêu':minutes+' / '+academy.coach.minutes()+' phút'}</span></div>
    <progress max="${academy.coach.minutes()*60}" value="${Math.min(log.seconds,academy.coach.minutes()*60)}" aria-label="Thời gian học hôm nay"></progress>
-   ${academy.coach.hero()}<details class="more-six fold"><summary>Lộ trình và bài tự chọn</summary>${academy.coach.reportLink(home)}<div class="hub-hero"><div><small>${done?'Hoàn thành lộ trình':`BÀI ${n+1} / ${L.plan.length}`}</small><h3>${preview}</h3><div lang="ja">${chars}</div></div>
+   ${academy.coach.hero()}<details class="more-six fold"><summary>${icon('route')}Lộ trình và bài tự chọn</summary>${academy.coach.reportLink(home)}<div class="hub-hero"><div><small>${done?'Hoàn thành lộ trình':`BÀI ${n+1} / ${L.plan.length}`}</small><h3>${preview}</h3><div lang="ja">${chars}</div></div>
     ${btn(done?'Ôn lại':db.sessions[n]?'Tiếp tục bài':'Vào học ngay',()=>done?review(groups.hiragana):lesson(n),'hero-start')}
     ${btn('Lộ trình',()=>route(),'hero-route')}</div>
 
@@ -192,6 +192,28 @@ const campus=(()=>{
   }).join('')}`)
   area.querySelector('select').onchange=e=>notebook(e.target.value,history,up)
  }
+ // Daily lessons and independent reviews share one face and reveal interaction.
+ function recallFace(id,ratings){
+  const c=get(id)
+  const size=[...String(c.face)].length
+  const text=esc(c.face)
+  const hint=c.group==='hiragana'||c.group==='kata'?'Đọc chữ này':'Nhớ lại trước khi lật thẻ'
+  return `<div class="recall13">
+   <div class="recall-face"><span>${hint}</span>
+    <strong lang="ja" class="${size<2?'single':size<=4?'short':'long'}">${text}</strong>
+    <div class="recall-detail" aria-live="polite"></div>
+   </div>
+   ${audio(id)}
+   <div class="reveal-controls">${mainBtn('Xem đáp án '+icon('flip'),b=>{
+    const body=b.closest('.recall13')
+    const extra=academy.detail(id)
+    body.querySelector('.recall-detail').innerHTML='<b>'+esc(c.answer)+'</b>'+(extra&&extra!==c.answer?'<span>'+esc(extra)+'</span>':'')
+    body.querySelector('.reveal-controls').innerHTML=ratings()
+    body.querySelector('.reveal-controls button')?.focus({preventScroll:true})
+   })}</div>
+   <div class="hub-feedback" role="status"></div>
+  </div>`
+ }
  function review(ids){
   const list=[...ids]
   function show(){
@@ -199,17 +221,13 @@ const campus=(()=>{
     page('Ôn tập',home,()=>'<p>Không còn thẻ đến hạn trong lượt này. Bạn vẫn có thể ôn tự do mà không cần đặt lại tiến độ.</p>'+mainBtn('Ôn 10 thẻ bất kỳ',()=>review(shuffle(groups.hiragana).slice(0,10)))+btn('Về Hôm nay',home,'hub-wide'))
     return
    }
-   const id=list[0],c=get(id)
-   page('Ôn tập · '+list.length+' thẻ',home,()=>`<p>Tự đọc hoặc đoán nghĩa trước khi xem đáp án.</p>
-    <div class="hub-panel hub-face">${jp(c.face)}</div>${audio(id)}
-    ${mainBtn('Xem đáp án',b=>{
-     b.outerHTML=`<div class="hub-panel"><b>${c.answer}</b> · ${academy.detail(id)}</div><div class="hub-tiles">${['Quên · ôn lại','Khó','Nhớ','Dễ'].map((label,i)=>btn(label,()=>{
+   const id=list[0]
+   page('Ôn tập · '+list.length+' thẻ',home,()=>recallFace(id,()=>`<div class="hub-tiles">${['Quên · ôn lại','Khó','Nhớ','Dễ'].map((label,i)=>btn(label,()=>{
       L.record(id,'self',i>0,'Tự đánh giá',i+1)
       list.shift()
       if(!i)list.splice(2,0,id)
       show()
-     },i===0?'rose':'mint')).join('')}</div>`
-    })}`)
+     },i===0?'rose':'mint')).join('')}</div>`))
   }
   show()
  }
@@ -355,10 +373,15 @@ const campus=(()=>{
   }
   function finish(){
    const missed=state.wrong,passed=commitResult()
-   page('Kết quả',up,()=>`<div class="hub-panel hub-face">${state.items.length-missed.length} / ${state.items.length}<small>${routeMode?passed?'Đã qua bài '+(n+1):'Luyện lại các mục sai để qua bài':'Câu đúng'}</small></div>
-    ${missed.length?mainBtn('Luyện lại '+missed.length+' mục sai',()=>drill(missed,up,passed?null:n)):''}
-    ${passed&&n+1<L.plan.length?mainBtn('Bài tiếp theo',()=>lesson(n+1)):''}
+   const caption=routeMode?(passed?'Đã qua bài '+(n+1):'Ôn lại các mục sai để qua bài'):'câu đúng'
+   const retry=()=>drill(missed,up,passed?null:n)
+   page('Kết quả',up,()=>`<section class="result13">
+    ${resultSummary(state.items.length-missed.length,state.items.length,caption)}
+    ${missed.length?mainBtn('Luyện lại '+missed.length+' mục sai',retry):''}
+    ${passed&&n+1<L.plan.length?btn('Bài tiếp theo',()=>lesson(n+1),missed.length?'hub-wide':'hub-action'):''}
     ${btn('Về Hôm nay',home,'hub-wide')}
+    </section>
+    ${missed.length?'<h3 class="section13">Chọn từng mục để ôn</h3>':''}
     ${missed.map(t=>row('!',jp(get(t.id).face),get(t.id).answer,()=>drill([t],up))).join('')}`)
   }
   function run(){
@@ -369,7 +392,9 @@ const campus=(()=>{
     page('Luyện nghe',up,()=>'<p>Hãy bật âm thanh để tiếp tục luyện nghe.</p>'+mainBtn('Bật âm thanh',()=>{toggleSound();run()}))
     return
    }
-   const title=session?session.title:skillNames[skill]+' · '+(state.at+1)+' / '+state.items.length
+   const position=session?.position??state.at+1,total=session?.total??state.items.length
+   const title=session?.title??((skill==='self'?'Tự ôn':skillNames[skill])+' · '+position+' / '+total)
+   const meter=`<progress class="round-meter" aria-label="Tiến độ bài học" value="${position}" max="${total}"></progress>`
    let locked=false
    let began=performance.now(),paused=0,away=0,guessed=false
    const onVisibility=()=>{
@@ -388,22 +413,24 @@ const campus=(()=>{
     stopSound()
     cue(ok?'correct':'wrong')
     const feedback=area.querySelector('.hub-feedback')
-    feedback.innerHTML=`<p class="${ok?'hub-good':'hub-bad'}">${ok?'Đúng rồi!':'Ôn lại'} · ${jp(c.face)} — ${esc(c.answer)}</p>${ok?"":academy.coach.seven.explain(id,skill,wrong)}${mainBtn(state.at===state.items.length?(session?'Tiếp tục':'Xem kết quả'):'Tiếp theo',session?session.next:run)}`
-    area.scrollTop=area.scrollHeight
+    // Old actions must not look actionable after an answer has been recorded.
+    if(skill==='self')area.querySelector('.reveal-controls').hidden=true
+    if(skill==='speak')feedback.previousElementSibling.hidden=true
+    for(const el of area.querySelectorAll('.guess11,.guess11+.hub-wide'))el.hidden=true
+    feedback.innerHTML=`<p class="${ok?'hub-good':'hub-bad'}">${skill==='self'?(ok?'Đã nhớ thẻ này':'Sẽ ôn lại'):(ok?'Đúng rồi!':'Ôn lại')+' · '+jp(c.face)+' — '+esc(c.answer)}</p>${ok?"":academy.coach.seven.explain(id,skill,wrong)}${mainBtn(state.at===state.items.length?(session?'Tiếp tục':'Xem kết quả'):'Tiếp theo',session?session.next:run)}`
+    feedback.querySelector('.hub-action')?.focus({preventScroll:true})
+    feedback.scrollIntoView({block:'nearest'})
    }
    if(skill==='self'){
-    page('Tự ôn · '+(state.at+1)+' / '+state.items.length,up,()=>`<div class="hub-panel hub-face">${jp(c.face)}</div>${audio(id)}
-     ${mainBtn('Xem đáp án',b=>{
-      b.outerHTML=`<div class="hub-panel"><b>${c.answer}</b> · ${academy.detail(id)}</div><div class="hub-buttons">${btn('Còn quên',()=>mark(false,'Tự đánh giá'),'rose')}${btn('Đã nhớ',()=>mark(true),'mint')}</div>`
-     })}<div class="hub-feedback"></div>`)
+    page(title,up,()=>meter+recallFace(id,()=>`<div class="hub-buttons">${btn('Còn quên',()=>mark(false,'Tự đánh giá'),'rose')}${btn('Đã nhớ',()=>mark(true),'mint')}</div>`))
     return
    }
    if(skill==='speak'){
-    page(title,up,()=>`<div class="hub-panel">${jp(c.face)} · ${c.answer}</div>${audio(id)}${voice.markup()}<p>Tự đánh giá sau khi đọc to.</p><div class="hub-buttons">${btn('Chưa đạt',()=>mark(false),'rose')}${btn('Đã đọc được',()=>mark(true),'mint')}</div><div class="hub-feedback"></div>`)
+    page(title,up,()=>meter+`<div class="hub-panel">${jp(c.face)} · ${c.answer}</div>${audio(id)}${voice.markup()}<p>Tự đánh giá sau khi đọc to.</p><div class="hub-buttons">${btn('Chưa đạt',()=>mark(false),'rose')}${btn('Đã đọc được',()=>mark(true),'mint')}</div><div class="hub-feedback"></div>`)
     voice.bind(area);return
    }
    if(skill==='write'){
-    page(title,up,()=>'<div class="trainer"></div><div class="hub-feedback"></div>')
+    page(title,up,()=>meter+'<div class="trainer"></div><div class="hub-feedback"></div>')
     dispose=mountTrainer(area.querySelector('.trainer'),c.face,mark,db.cards[id]?.practice?.write?.tries?2:0,c.group==='kanji'?c.audio:undefined)
     return
    }
@@ -422,7 +449,7 @@ const campus=(()=>{
     choices.push(candidate);seen.add(label(other))
     if(choices.length>=4)break
    }
-   page(title,up,()=>`<div class="hub-panel hub-face">${listen?'♪':pair?c.answer:jp(c.face)}<small>${listen?'Chọn nội dung vừa nghe':pair?'Chọn chữ tương ứng':skill==='listen'?'Âm thanh tắt · Bật để luyện nghe':'Chọn đáp án đúng'}</small></div>
+   page(title,up,()=>meter+`<div class="hub-panel hub-face round-face${!reverse&&[...String(c.face)].length===1?' single':''}">${listen?'♪':pair?c.answer:jp(c.face)}<small>${listen?'Chọn nội dung vừa nghe':pair?'Chọn chữ tương ứng':skill==='listen'?'Âm thanh tắt · Bật để luyện nghe':'Chọn đáp án đúng'}</small></div>
     ${listen?audio(id,'Nghe lại'):''}
     <div class="hub-choices">${shuffle(choices).map(x=>btn(esc(label(get(x))),b=>{
      if(locked)return

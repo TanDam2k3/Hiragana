@@ -58,7 +58,7 @@ function mountTrainer(host,text,done,mode=0,label){
  let part=0,stage=0,lines=[],tracing=mode===0,faded=mode===1,helped=mode!==2
  function draw(){
   const letter=text[part]
-  host.innerHTML=`<div class="hub-summary"><b>${label||romanize(text)} · ${part+1}/${text.length}</b><button class="toggle-trace">${tracing?'Tự viết':'Tô theo mẫu'}</button></div>
+  host.innerHTML=`<div class="hub-summary"><b>${label||romanize(text)}${text.length>1?' · '+(part+1)+'/'+text.length:''}</b><button class="toggle-trace">${tracing?'Tự viết':'Tô theo mẫu'}</button></div>
    <div class="trainer-pad">${penModel(letter)}<canvas width="1024" height="1024" aria-label="Tập viết từng nét"></canvas></div>
    <p role="status">${tracing?'Nét 1 · Đi theo mũi tên':'Viết từ trí nhớ rồi chấm bài'}</p>
    <div class="hub-buttons ink-tools">${isolated===null?eraserButton()+'<button class="ink-undo">Hoàn tác</button>':''}<button class="demo">Xem nét</button><button class="rub">Viết lại</button><button class="judge">Chấm bài</button></div>`

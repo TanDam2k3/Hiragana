@@ -1028,16 +1028,11 @@ header .tools .theory-trigger{width:auto;padding:0 9px}
 }
 .setup-groups .blend-all{grid-column:1/-1}
 #test-setup .setup-tabs[hidden]{display:none}
-#test-setup [data-kind]{padding-inline:2px;font-size:clamp(12px,3.2vw,13px);white-space:nowrap}
 #test-setup .directions button{flex-direction:column;gap:2px;padding:7px 1px;font-size:12px}
 .directions [lang=ja]{font-size:19px;line-height:1.25}
 main.matching .choices button span{font-size:clamp(24px,4.3vh,38px);line-height:1.1}
-@media(max-width:365px),(orientation:landscape) and (max-width:710px) and (max-height:540px){
- #test-setup .setup-tabs:has([data-kind]){display:grid;grid-template-columns:1fr 1fr}
-}
 main .question .glyph.roman-prompt{font-family:inherit;font-size:min(22vw,13vh,116px);font-weight:900;line-height:1.15}
 .roman-targets button span{font-size:19px;line-height:1.25}
-#test-setup .setup-tabs:has([data-kind]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
 
 
 .type-reading{grid-column:1;display:grid;gap:10px;margin:16px 0 6px;font-weight:850;text-align:center}
@@ -1079,7 +1074,7 @@ main.typing-keyboard .type-reading{gap:6px;margin:6px 0}
 }
 
 @media(max-width:365px) and (orientation:portrait){
- #test-setup .setup-tabs:has([data-words]){display:flex}
+ #test-setup .setup-tabs:not([hidden]):has([data-words]){display:flex}
  #test-setup [data-words]{font-size:11px}
  #test-setup .setup-tabs button{min-height:35px}
 }

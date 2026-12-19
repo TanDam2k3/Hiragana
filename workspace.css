@@ -1,5 +1,5 @@
 /* Web navigation and the deck occupy mutually exclusive page surfaces. */
-:root{--rail-width:0px;--page-limit:1120px;--page-pad:clamp(16px,3.6vw,58px)}
+:root{--rail-width:0px;--page-limit:1000px;--page-pad:clamp(16px,3.6vw,58px)}
 html body{background:var(--screen);color:var(--heading)}
 .web-rail,#campus:not([open]),body:has(#campus[open])>main,body:has(#campus[open])>nav.main-tabs,#campus .hub-search span{display:none}
 body:has(#campus[open],.reader[open]){overflow:hidden;padding-block:0}
@@ -22,14 +22,6 @@ body dialog:is(#theory,#numbers,#study-tips,#settings).reader[open]:not(:modal){
 dialog:is(#theory,#numbers,#study-tips,#settings).reader:not(:modal)>.row:first-child{padding:10px 16px;flex:none}
 dialog:is(#theory,#numbers,#study-tips,#settings).reader:not(:modal)>:is(.num-body,.tips-body,.theory-body,.settings-content){flex:1;min-height:0}
 body:has(.reader[open]) :is(#campus .campus-body,#campus .hub-header,main){visibility:hidden}
-#campus .expand15{margin:0 0 10px}
-#campus .tab-screen>.group-title:has(+.expand15){display:inline-flex;align-items:center;min-height:44px;margin-block:12px}
-#campus .tab-screen>.group-title+.expand15{float:right;margin:12px 0;background:none;border:none;color:var(--control);padding:4px 0;font-size:14px}
-#campus .tab-screen>.category{clear:both}
-@media(max-width:420px){
- #campus .tab-screen>.group-title+.expand15{font-size:12px}
- #campus .tab-screen>.group-title:has(+.expand15){font-size:14px}
-}
 @media(min-width:700px){
  #campus .hub-header,#campus .campus-body,body dialog:is(#theory,#numbers,#study-tips,#settings).reader[open]:not(:modal)>*{
   --width:var(--page-limit);
@@ -43,45 +35,8 @@ body:has(.reader[open]) :is(#campus .campus-body,#campus .hub-header,main){visib
  #campus .hub-search span{display:inline;font-size:14px;font-weight:800}
  #campus .hub-search svg{width:18px;height:18px}
  #campus .hub-header .hub-back{width:40px;border:1px solid var(--outline);border-radius:12px;background:var(--surface)}
- #campus .tab-screen .group-title{font-size:19px;font-weight:900;margin:24px 0 12px}
- #campus .tab-screen>.group-title:first-child{margin-top:2px}
- #campus .tab-screen>.shortcuts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
- #campus .tab-screen .shortcut{display:flex;justify-content:flex-start;align-items:flex-start;text-align:left;flex-direction:column;gap:12px;padding:18px;min-height:136px}
- #campus .tab-screen .shortcut i{height:39px;width:39px}
- #campus .tab-screen .shortcut b,#campus .tab-screen .hub-row b,#campus .tab-screen .category summary b{font-size:17px}
- #campus .tab-screen .shortcut small,#campus .tab-screen .hub-row small,#campus .tab-screen .category small{font-size:14px;margin-top:3px}
- #campus .tab-screen>.hub-buttons{gap:14px;margin-block:14px}
- #campus .tab-screen>.hub-buttons button{min-height:48px;font-size:15px}
- #campus .tab-screen :is(.shortcut,.category,.hub-row,.hub-wide,.fold,.study-pair button){border:1px solid var(--outline);border-radius:16px;background:var(--surface);box-shadow:0 2px 4px #142f5604}
- #campus .tab-screen>.hub-row,#campus .tab-screen .category>summary{padding:16px 20px;gap:16px;min-height:78px}
- #campus .tab-screen>.category,#campus .tab-screen>.hub-row{margin:0 0 10px}
  #campus .tab-screen .category>div{padding:12px;gap:10px}
  #campus .tab-screen .category>div>.hub-row{padding:14px;border-radius:12px}
- #campus .tab-screen>.hub-action{min-height:60px;font-size:18px;margin:0 0 18px}
- #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2){
-  position:relative;justify-content:flex-start;text-align:left;min-height:148px;border:none;padding:24px 30px;color:#213856;
-  background:linear-gradient(100deg,#fff3e3 28%,#fff3e3e8 44%,transparent 71%),url(spring.webp) right 56% / 62% auto no-repeat,#fff3e3
- }
- #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2) b{font-size:24px;color:#203753}
- #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2) b::after{content:" ›";padding-left:8px}
- #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2) small{color:#475973;font-size:15px}
- #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2) i{display:none}
- #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2) svg{display:none}
- #campus .tab-screen>.coach-six{margin:20px 0 16px;padding:32px 34px;border-radius:22px;background:linear-gradient(115deg,#203960,#345888 64%,#537eb1)}
- #campus .coach-six h3{font-size:34px;color:white}
- #campus .coach-six .fuji{width:min(44%,350px);bottom:-2px}
- #campus .coach-six .hub-action{width:max-content;max-width:60%;padding:0 25px;margin-top:25px}
- #campus .tab-screen>.study-pair{gap:16px;margin-bottom:16px}
- #campus .study-pair button{padding:20px;text-align:left}
- #campus .study-pair b{font-size:18px}
- #campus .tab-screen>.fold summary{padding:16px 12px}
- #campus .tab-screen>.hub-summary{font-size:16px}
- #campus .tab-screen:is([data-view="Kiểm tra"],[data-view="Cá nhân"],[data-view="Thực hành"]){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;column-gap:14px;grid-auto-rows:max-content}
- #campus .tab-screen:is([data-view="Kiểm tra"],[data-view="Cá nhân"],[data-view="Thực hành"])>*{grid-column:1/-1}
- #campus .tab-screen:is([data-view="Kiểm tra"],[data-view="Cá nhân"],[data-view="Thực hành"])>.hub-row{grid-column:auto}
- #campus .tab-screen[data-view="Cá nhân"]>.hub-row:has(+details),#campus .tab-screen[data-view="Cá nhân"]>.hub-row:last-child{grid-column:1/-1}
- #campus .tab-screen[data-view="Thực hành"]>.group-title:has(+.expand15){grid-column:1;margin-block:14px}
- #campus .tab-screen[data-view="Thực hành"]>.expand15{grid-column:2;justify-self:end}
  body dialog:is(#theory,#numbers,#study-tips,#settings).reader[open]:not(:modal)>*{width:100%;--width:824px}
  body dialog:is(#numbers,#study-tips).reader[open]:not(:modal)>:is(.num-tabs,.tips-tabs){width:min(824px,100% - 2 * var(--page-pad));margin:0 auto 16px;padding:4px}
  body #theory.reader[open]:not(:modal):has(.theory-resume)>*{--width:980px}
@@ -136,10 +91,6 @@ body:has(.reader[open]) :is(#campus .campus-body,#campus .hub-header,main){visib
 }
 :focus-visible{outline:3px solid var(--control);outline-offset:2px}
 
-@media(min-width:960px) and (min-height:586px){
- #campus .tab-screen[data-view="Học tập"]>.hub-buttons{display:none}
- #campus .tab-screen[data-view="Học tập"]>.shortcuts{margin-bottom:14px}
-}
 @media(min-width:960px){
  body:has(.reader[open]) :is(#campus #academy-tabs,nav.main-tabs) button[aria-pressed=true]{background:transparent!important;color:var(--subtle)!important}
  body:has(#campus[open].focus7){padding-left:0;--rail-width:0px}
@@ -156,9 +107,6 @@ body #campus .hub-header h2:focus{outline:none}
 .web-goal progress::-webkit-progress-bar{background:var(--outline)}
 .web-goal progress::-webkit-progress-value{background:#248875;border-radius:8px}
 @media(min-width:700px){
- #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2)>span{max-width:54%;margin:0;text-align:left}
- #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2) small{white-space:normal;line-height:1.4}
- #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2):hover{box-shadow:0 0 0 2px var(--control)}
  #campus .campus-body[data-view="Lộ trình 151 bài"] .hub-panel[open]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
  #campus .campus-body[data-view="Lộ trình 151 bài"] .hub-panel summary{grid-column:1/-1}
 }
@@ -168,17 +116,6 @@ body #campus .hub-header h2:focus{outline:none}
  body main[data-page=study] .sample{width:35px;height:38px;font-size:19px}
 }
 
-/* The shared night theme paints every activity button; keep the lesson artwork
-   and its text on the same dark surface. */
-@media(min-width:700px){
- .night #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2){
-  background:linear-gradient(100deg,#273450 34%,#273450ed 46%,#27345040 80%),url(spring.webp) right 56% / 62% auto no-repeat,#273450!important
- }
- .night #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2) b{color:var(--heading)!important}
- .night #campus .tab-screen[data-view="Học tập"]>.hub-row:nth-child(2) small{color:var(--subtle)!important}
- .night #campus .tab-screen .expand15{background:transparent!important;color:var(--control)!important}
- .night #campus .category>div .hub-row i{background:#d8e3ff!important}
-}
 @media(min-width:960px){
  .night body :is(#campus #academy-tabs,nav.main-tabs){background:transparent!important}
 }

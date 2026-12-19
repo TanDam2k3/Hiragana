@@ -45,6 +45,21 @@ const alphabet=`あ a あめ ame mưa
 を wo ほんをよむ hon-o-yomu đọc sách
 ん n ほん hon sách`.split('\n').map(line=>line.split(' '))
 const paths={
+home:'M3 10l9-7 9 7v9q0 2-2 2h-5v-7h-4v7H5q-2 0-2-2z',
+user:'M16 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M4 21v-2c0-7 16-7 16 0v2z',
+headset:'M3 15v-3a9 9 0 0 1 18 0v3M3 13h3q2 0 2 2v4q0 2-2 2H5q-2 0-2-2zm18 0h-3q-2 0-2 2v4q0 2 2 2h1q2 0 2-2z',
+pen:'M4 16L16 4q2-2 4 0t0 4L8 20l-6 2zM14 6l4 4M4 16l4 4M14 21h7',
+chat:'M4 17Q2 14 2 11a9 8 0 0 1 18 0q0 8-10 8H8l-5 2zM7 11h.1m4 0h.1m4 0h.1',
+swap:'M3 7h17l-4-4M21 17H4l4 4',
+keyboard:'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2zM6 9h.1M10 9h.1M14 9h.1M18 9h.1M6 12.5h.1M10 12.5h.1M14 12.5h.1M18 12.5h.1M9 16h6',
+select:'M19 13v6q0 2-2 2H5q-2 0-2-2V7q0-2 2-2h9M8 11l4 4 9-11',
+target:'M21 12a9 9 0 1 1-9-9m4 9a4 4 0 1 1-4-4m0 4 6-6m-1 1V4l3-3v3h3l-3 3z',
+trend:'M3 20l6-7 4 3 8-10m-6 0h6v6',
+calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2zM7 3v4m10-4v4M3 10h18M8 15l3 3 5-5',
+route:'M8 5a3 3 0 1 1-6 0 3 3 0 0 1 6 0zm14 14a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM8 5h9a3.5 3.5 0 1 1 0 7H7a3.5 3.5 0 1 0 0 7h9',
+note:'M6 3h12q2 0 2 2v14q0 2-2 2H6q-2 0-2-2V5q0-2 2-2zM2 8h4m-4 8h4m4-8h6m-6 4h4',
+arrow:'M3 12h17m-7-7 7 7-7 7',
+
 gear:'M10 2h4l.6 2.5 2 .9L19 4.2l2.8 3-1.3 2.2.7 1.6 1.8.5v3l-2.4.6-.9 1.8.9 2-2.7 2.3-2.1-1.1-1.7.6-.6 2.1H10l-.6-2.4-1.9-.8-2.2 1-2.5-2.7L4 15.7l-.7-1.8L1 13.3V10l2.5-.6.8-1.8-1-2.1 2.8-2.3 2.1 1.2 1.4-.4z M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
 wave:'M3 10v4m4-8v12m5-15v18m5-14v10m4-7v4',
 spark:'M10 3q0 9 9 9-9 0-9 9 0-9-9-9 9 0 9-9z M19 2v6m-3-3h6',
@@ -63,7 +78,6 @@ flip:'M3 10a9 9 0 0 1 16-4l2 3m0-6v6h-6 M21 14a9 9 0 0 1-16 4l-2-3m0 6v-6h6',
 left:'M15 5l-7 7 7 7',right:'M9 5l7 7-7 7',yes:'M4 12l5 5L20 6'}
 const icon=k=>`<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${paths[k]}"/></svg>`
 const art='<img class="art" src="spring.webp" alt="" draggable="false">'
-const flower='<svg class="flower" viewBox="0 0 30 30" aria-hidden="true">'+Array.from({length:5},(_,i)=>`<path transform="rotate(${72*i} 15 15)" fill="#fc8290" d="M15 17Q4 7 12 1L15 4 18 1Q26 7 15 17"/>`).join('')+'<circle cx="15" cy="15" r="4" fill="#ffd160"/></svg>'
 const main=document.querySelector('main'),nav=document.querySelector('nav')
 // Keep these ordered separately from the original deck so its saved IDs stay stable.
 const voiced=`が ga がくふ gakufu bản nhạc
@@ -217,7 +231,7 @@ function deckOptions(){
  }).join('')
 }
 function openDecks(){
- if(mode===2&&(writing?mixedPen():quizGroups)){openTestSetup();return}
+ if(mode===2&&(writing?mixedPen():matchDirection||quizGroups)){openTestSetup();return}
  if(writing){openPenPicker();return}
  deckBox.classList.toggle('vocab',vocab)
  deckBox.querySelector('h2').textContent=vocab?'Chọn nhóm từ vựng':'Chọn bộ học'
@@ -226,9 +240,9 @@ function openDecks(){
  deckBox.querySelector('[aria-pressed=true]').focus()
 }
 function brand(){
- const name='<strong>'+(typingQuiz(matchDirection)?'Cách đọc':romanQuiz(matchDirection)?'Chọn chữ':matchDirection?'Đối chiếu':blended()?'Trộn':(writing?!penWords():!vocab)&&letters.kata?'Katakana':'Hiragana')+'</strong>'
+ const name='<strong>'+(typingQuiz(matchDirection)?'Nhập Romaji':romanQuiz(matchDirection)?'Chọn Kana':matchDirection?'Ghép chữ':blended()?'Trộn':(writing?!penWords():!vocab)&&letters.kata?'Katakana':'Hiragana')+'</strong>'
  const label=isRowQuiz(quizGroups)?quizGroups.length+' hàng · '+(writing?penIds.length+' thẻ':q.length+' câu'):matchDirection?({h:'あ → ア',k:'ア → あ',both:'あ ↔ ア','roman-h':'a → あ','roman-k':'a → ア','roman-both':'あ / ア','type-h':'あ → a','type-k':'ア → a','type-both':'あ / ア'})[matchDirection]+' · '+q.length+' câu':blended()?'あ + ア · '+(writing?penIds.length+' thẻ':q.length+' câu'):writing?penName()+' · '+penIds.length+(penWords()?' từ':penCategory()===0?' chữ':' thẻ'):mode===2&&quizGroups?quizGroups.length+' nhóm · '+q.length+' câu':vocab?wordGroups[group]+' · '+ids.length+' từ':letters.name+' · '+ids.length+' thẻ'
- return `<h1><button class="deck-back" aria-label="Quay lại" onclick="campus.academy.backFromDeck()">‹</button><button class="deck-trigger" aria-haspopup="dialog" aria-controls="${mode===2&&(writing?mixedPen():quizGroups)?'test-setup':writing?'pen-picker':'decks'}" onclick="openDecks()">${name}<span>${label} ${icon('right')}</span></button></h1>`
+ return `<h1><button class="deck-back" aria-label="Quay lại" onclick="campus.academy.backFromDeck()">${icon('left')}</button><button class="deck-trigger" aria-haspopup="dialog" aria-controls="${mode===2&&(writing?mixedPen():matchDirection||quizGroups)?'test-setup':writing?'pen-picker':'decks'}" onclick="openDecks()">${name}<span>${label} ${icon('right')}</span></button></h1>`
 }
 function kanaTip(i){
  const {deck,index}=origin.get(data[i])
@@ -370,6 +384,7 @@ window.goBack=()=>{
  else if(campus.box.open)return campus.back()
  else if(penBox.open)penBox.close()
  else if(practiceBox.open)practiceBox.close()
+ else if(main.querySelector('#pen-tools-dialog[open]'))main.querySelector('#pen-tools-dialog').close()
  else if(deckBox.open)deckBox.close()
  else if(menu)menu.close()
  else if(back){back=false;render()}
@@ -455,7 +470,7 @@ function star(){
 }
 function progress(label,n,total){
  const metric=mode===2&&q.length?'Đúng · '+score+'/'+q.length:'Hôm nay · '+todayCards().cards.length+' thẻ'
- return `<div class="row progress"><span>${label} <b>${n}</b> / ${total}</span><button class="daily" onclick="campus.home()" aria-label="Hôm nay và lộ trình">${flower} ${metric} ›</button></div>
+ return `<div class="row progress"><span>${label} <b>${n}</b> / ${total}</span><button class="daily" onclick="campus.home()" aria-label="${metric} · Về Hôm nay">${icon(mode===2?'yes':'target')} ${metric}</button></div>
  <div class="track" role="progressbar" aria-label="${label}" aria-valuenow="${n}" aria-valuemax="${total}"><div style="width:${n*100/total}%"></div></div>`
 }
 function complete(){
@@ -727,7 +742,8 @@ function answer(i){
   celebrate(main.querySelector('.right'))
  }else animateUI(main.querySelector('.wrong'),[0,-6,5,-3,2,0].map(x=>({transform:'translateX('+x+'px)'})),300)
  const next=main.querySelector("#feedback button")
- const overflow=next.getBoundingClientRect().bottom-(matchMedia("(min-width: 960px)").matches?innerHeight:nav.getBoundingClientRect().top)+10
+ next.focus({preventScroll:true})
+ const overflow=next.getBoundingClientRect().bottom-innerHeight+16
  if(overflow>0)window.scrollBy(0,overflow)
 }
 // Keep the same answer order and any already-graded choice across process restarts.
@@ -754,9 +770,35 @@ function restoreQuiz(){
  ;({q,step,score,choice,options}=x)
  mode=2
 }
+function resultSummary(correct,total,caption='câu đúng'){
+ const percent=Math.round(100*correct/Math.max(1,total))
+ return `<div class="score13">
+  <div class="score-ring${total>=100?' extended':''}" style="--score:${percent}%"><strong>${correct}<span>/${total}</span></strong></div>
+  <p>${caption}</p>
+ </div>`
+}
+function quizResult(){
+ const missed=new Set(quizMissed.map(e=>e.id))
+ const review=q.filter(i=>missed.has(learning.key(data[i])))
+ const hint=review.length?'Ôn lại những câu còn nhầm trước khi chuyển bài.':'Bạn đã trả lời đúng tất cả các câu.'
+ const retry=matchDirection?'retryMatching()':'campus.drill(quizMissed,()=>campus.box.close())'
+ return `<section class="result13" aria-labelledby="result-title">
+  <h2 id="result-title">Kết quả</h2>
+  ${resultSummary(score,q.length)}
+  <p>${hint}</p>
+  ${review.length?'<button class="primary retry-errors" onclick="'+retry+'">Luyện lại '+review.length+' câu sai '+icon('arrow')+'</button>':''}
+  <button class="${review.length?'secondary':'primary'}" onclick="openMode(2,true)">Làm lại</button>
+  ${review.length?`<details><summary>Xem đáp án cần ôn</summary>
+   ${review.map(i=>{
+    const [face,reading]=data[i]
+    const pair=matchDirection&&!romanQuiz(matchDirection)&&!typingQuiz(matchDirection)
+    return `<div class="review-line"><b lang="ja">${face}</b><span>${pair?counterparts.get(data[i])+' · ':''}${reading}</span></div>`
+   }).join('')}
+  </details>`:''}
+ </section>`
+}
 function quiz(){
- if(writing&&step===q.length)return writingPad()
- if(step===q.length)return `<div class="panel finish">${art}<h2>Kết quả</h2><strong class="answer">${score}/${q.length}</strong>câu đúng${quizMissed.length?'<button class="retry-errors" onclick="'+(matchDirection?'retryMatching()':'campus.drill(quizMissed,()=>campus.box.close())')+'">Luyện lại '+quizMissed.length+' câu sai</button>':''}<button class="primary" onclick="openMode(2,true)">Làm lại</button></div>`
+ if(step===q.length)return writing?writingPad():quizResult()
  const i=q[step]
  if(typingQuiz(matchDirection))return typingQuestion(data[i])
  if(choice===null&&!options.includes(i)){
@@ -782,7 +824,7 @@ function quiz(){
  const prompt=roman?`<div class="panel question">${art}<span class="glyph roman-prompt">${data[i][1]}</span></div>`:listening?listeningPanel():`<div class="panel question">${art}${vocab||origin.get(data[i])?.deck.columns===2?wordFace(data[i][0]):`<span class="glyph" lang="ja">${data[i][0]}</span>`}</div>`
  const feedback=roman?(choice===i?'Đúng! ':'Đáp án: ')+data[i][1]+' → '+data[i][0]:matchDirection?(choice===i?'Đúng! ':'Đáp án: ')+data[i][0]+' → '+counterparts.get(data[i])+' · '+data[i][1]:choice===i?'Chính xác!':'Đáp án đúng là '+data[i][1]
  return progress(roman?'Chọn '+scriptName(data[i]):matchDirection?(isKata(data[i])?'Chọn Hiragana':'Chọn Katakana'):blended()&&listening?'Nghe · '+scriptName(data[i]):listening?'Nghe và chọn':vocab?'Chọn nghĩa tiếng Việt':'Chọn cách đọc',step+1,q.length)+prompt+`
- <div class="choices">${options.map(j=>`<button class="${choice===null?'':j===i?'right':j===choice?'wrong':''}" onclick="answer(${j})">${matchDirection||listening?`<span lang="ja">${matchDirection?matchingAnswer(data[j]):data[j][0]}</span>`:data[j][1]}</button>`).join('')}</div>
+ <div class="choices">${options.map(j=>`<button ${choice===null?'':'disabled'} class="${choice===null?'':j===i?'right':j===choice?'wrong':''}" onclick="answer(${j})">${matchDirection||listening?`<span lang="ja">${matchDirection?matchingAnswer(data[j]):data[j][0]}</span>`:data[j][1]}</button>`).join('')}</div>
  <div id="feedback" role="status">${choice===null?'':(listening?(choice===i?'Đúng! ':'Đáp án: ')+data[i][0]+' · '+data[i][1]:feedback)+ `<button class="primary" onclick="nextQuestion()">${step===q.length-1?'Xem kết quả':'Câu tiếp theo'} ${icon('right')}</button>`}</div>`
 }
 function bindSwipe(){

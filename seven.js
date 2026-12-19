@@ -578,18 +578,34 @@ function makeSeven(ctx){
    ...L.plan.map((p,i)=>['p'+i,p.title,p.tip,()=>ctx.lesson(i)]),
    ...missions.map((m,i)=>['m'+i,m[1],m[2],()=>mission(i)]),
    ...data().stars.filter(k=>k.startsWith(':')).map(k=>[k,k.slice(1),gloss[k.slice(1)]||'Nghe lại',()=>say(k.slice(1))])]
-  page(stars?'Đã lưu':'Tìm trong ứng dụng',up,()=>field('Từ, nghĩa, Romaji hoặc bài học')+status+'<div id="results7"></div>')
+  page(stars?'Đã lưu':'Tìm trong ứng dụng',up,()=>'<div class="search13">'+icon('lookup')+field(stars?'Tìm trong mục đã lưu':'Từ, nghĩa, Romaji hoặc bài học')+'</div>'+status+'<div id="results7"></div>')
+  const results=area.querySelector('#results7')
+  const suggestions=stars?'':'<h3 class="section13">Thử tìm</h3><div class="search-examples13">'+
+   all(['nước','ねこ','Hiragana','N5'],term=>btn(term,()=>{input().value=term;draw();input().focus({preventScroll:true})},'example13'))+'</div>'
+  function empty(title,detail){
+   results.innerHTML='<section class="empty13"><h3>'+title+'</h3><p>'+detail+'</p></section>'+suggestions
+   area.scrollTop=0
+  }
   const normalize=t=>t.toLowerCase().replaceAll('đ','d').normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC')
   function draw(start=0){
    const original=input().value,query=normalize(original.trim())
    if(!query&&!stars){
-    area.querySelector('#results7').innerHTML=note('Tìm từ, mẫu câu hoặc bài học. Thử nhập “nước”, “neko” hoặc “ねこ”.')
+    results.innerHTML=suggestions+'<h3 class="section13">Khám phá</h3>'+
+     row(icon('book'),'Giáo trình cá nhân','',()=>coach().eleven.path())+
+     row(icon('headset'),'Phòng nghe và gõ','',()=>coach().eight.lab())+
+     row(icon('star'),'Đã lưu','',()=>search(true,()=>search(false,up)))
+    area.scrollTop=0
     return
    }
    const found=records.filter(([k,t,v])=>(!stars||data().stars.includes(k))&&normalize(t+' '+v).includes(query))
+   if(!found.length){
+    if(stars&&!query)return empty('Chưa có mục đã lưu','Chạm vào ngôi sao cạnh một từ hoặc bài đọc để lưu tại đây.')
+    return empty(stars?'Không có trong mục đã lưu':'Không tìm thấy kết quả',
+     stars?'Xóa bớt từ khóa để tìm lại.':'Thử một từ ngắn hơn, cách đọc Romaji hoặc nghĩa tiếng Việt.')
+   }
    if(query)found.sort((a,b)=>Number(normalize(b[1])===query)-Number(normalize(a[1])===query))
    start=Math.min(start,Math.max(0,Math.floor((found.length-1)/12)*12))
-   area.querySelector('#results7').innerHTML=note(found.length?found.length+' kết quả':query?'Chưa tìm thấy. Hãy thử từ khóa ngắn hơn.':'Chạm ☆ Lưu trên một từ hoặc bài đọc để xem lại ở đây.')+all(found.slice(start,start+12),([k,t,v,fn])=>'<div class="result7">'+wide(esc(t)+'<small>'+esc(v)+'</small>',()=>{const y=area.scrollTop;restore=()=>search(stars,up,original,start,y);fn()})+star(k,stars?()=>draw(start):null)+'</div>')+strip(start?tile('Trước',()=>draw(start-12)):'',start+12<found.length?tile('Sau',()=>draw(start+12)):'')
+   results.innerHTML='<p class="found13" role="status">'+found.length+' kết quả</p>'+all(found.slice(start,start+12),([k,t,v,fn])=>'<div class="result7">'+wide(esc(t)+'<small>'+esc(v)+'</small>',()=>{const y=area.scrollTop;restore=()=>search(stars,up,original,start,y);fn()})+star(k,stars?()=>draw(start):null)+'</div>')+strip(start?tile('Trước',()=>draw(start-12)):'',start+12<found.length?tile('Sau',()=>draw(start+12)):'')
    area.scrollTop=0
   }
   if(!stars)area.insertAdjacentHTML('beforeend',wide('Tra từ ngoại tuyến · Viết tay',()=>{const q=input().value.trim().slice(0,60),y=area.scrollTop;coach().eleven.lookup(q,0,()=>search(false,up,q,offset,y))}))

@@ -1,0 +1,70 @@
+/* Current lesson, listening room and search share compact secondary pages. */
+#campus .section13{margin:22px 0 10px;font-size:16px;font-weight:790;letter-spacing:-.015em}
+#campus :is(.lesson-now13,.lab-start13,.empty13){
+ padding:18px;border-radius:20px;border:1px solid var(--outline);background:var(--surface);box-shadow:var(--lift)
+}
+#campus :is(.lesson-now13,.lab-start13,.empty13) h3{font-size:22px;line-height:1.25;letter-spacing:-.02em;margin:12px 0 6px;font-weight:800}
+#campus :is(.lesson-now13,.lab-start13,.empty13) p{margin:0;color:var(--subtle);font-weight:590;font-size:15px;line-height:1.5}
+#campus :is(.lesson-now13,.lab-start13) .hub-action{margin:16px 0 0;gap:10px}
+#campus .plan-count13{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;color:var(--subtle);font-size:13px;font-weight:660}
+#campus .plan-count13 span:first-child{display:flex;align-items:center;gap:7px;color:var(--control);font-weight:770}
+#campus .plan-count13 svg{width:18px;height:18px}
+#campus .lesson-now13 progress{height:6px;margin:12px 0 18px;background:var(--rail);accent-color:var(--action)}
+#campus .lesson-now13 progress::-webkit-progress-bar{background:var(--rail)}
+#campus .lesson-now13 progress::-webkit-progress-value{background:var(--action)}
+#campus :is(.stage13,.lab-group13) summary{
+ display:flex;gap:12px;align-items:center;padding:12px;cursor:pointer;list-style:none;
+ min-height:58px;border-radius:16px;color:var(--heading);line-height:1.35
+}
+#campus :is(.stage13,.lab-group13) summary::-webkit-details-marker{display:none}
+#campus :is(.stage13,.lab-group13) summary>svg:last-child{
+ margin-left:auto;transform:rotate(90deg);width:18px;height:18px;color:var(--subtle)
+}
+#campus :is(.stage13,.lab-group13)[open] summary>svg:last-child{transform:rotate(-90deg)}
+#campus .stage13{position:relative}
+#campus .stage13:not(:has(+ .section13))::before{
+ content:'';position:absolute;top:32px;bottom:-32px;left:29px;width:2px;pointer-events:none;background:var(--outline)
+}
+#campus .stage13.current summary{background:var(--selected);color:var(--selected-text)}
+#campus .stage13 .label13 small{display:block;color:var(--subtle);font-size:13px;margin-top:3px;font-weight:620}
+#campus .node13{
+ position:relative;display:grid;place-items:center;width:36px;height:36px;flex:none;
+ border-radius:50%;color:var(--subtle);background:var(--surface);border:1px solid var(--outline)
+}
+#campus .current .node13{background:var(--action);color:var(--action-ink);border-color:transparent}
+#campus .complete .node13{color:white;background:#177a6c;border-color:transparent}
+#campus .days13{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(155px,100%),1fr));gap:7px;margin:8px 0 12px 46px}
+#campus .lesson13{
+ min-height:46px;padding:10px;gap:8px;background:var(--surface);border:1px solid var(--outline);border-radius:12px;
+ text-align:left;justify-content:flex-start;flex-wrap:wrap;font-size:14px;font-weight:660
+}
+#campus .lesson13[aria-current=step]{border-color:var(--control)!important;color:var(--control)!important}
+#campus .lesson13 small{font-size:13px;color:var(--subtle)}
+#campus .lesson13 svg{width:16px;height:16px;margin-left:auto;color:var(--control)}
+#campus .lab-start13>svg{display:block;width:44px;height:44px;padding:10px;border-radius:14px;background:var(--selected);color:var(--selected-text)}
+#campus .lab-group13{margin-top:10px;border:1px solid var(--outline);border-radius:16px;background:var(--surface)}
+#campus .lab-group13 summary>svg:first-child{margin-inline:6px;color:var(--control)}
+#campus .lab-group13>div{padding:0 12px 12px}
+#campus .lab-group13 .hub-note{margin:0 0 12px}
+#campus :is(.lab-group13,#results7,[data-view="Phòng nghe và gõ"]) .hub-row i svg{width:19px;height:19px;color:inherit}
+#campus .search13{position:relative}
+#campus .search13 svg{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:20px;color:var(--subtle);pointer-events:none}
+#campus .search13 input{margin:0;padding:12px 10px 12px 43px;border-radius:16px;min-height:50px;font-weight:590}
+#campus .search-examples13{display:flex;flex-wrap:wrap;gap:8px}
+#campus .example13{border:1px solid var(--outline);color:var(--control);background:var(--surface);padding:7px 14px;border-radius:24px;min-height:44px;font-size:15px;font-weight:690}
+#campus .empty13{margin-top:14px}
+#campus .empty13 h3{font-size:18px;margin-top:0}
+#campus .found13{color:var(--subtle);font-size:14px;margin:16px 0 10px}
+#campus #results7+.hub-wide{margin-top:16px;color:var(--control);border:1px solid var(--outline)}
+@media(hover:hover){
+ #campus :is(.stage13 summary,.lab-group13 summary,.example13,.lesson13):hover{background:var(--selected);color:var(--selected-text)}
+}
+@media(min-width:680px){
+ #campus :is(.lesson-now13,.lab-start13){padding:24px}
+ #campus :is(.lesson-now13,.lab-start13) .hub-action{width:fit-content;min-width:184px;padding-inline:24px}
+ #campus :is(.lesson-now13,.lab-start13) h3{font-size:26px}
+ #campus .lab-start13{display:grid;grid-template-columns:auto 1fr;gap:0 16px;align-items:center}
+ #campus .lab-start13>svg{grid-row:1/3;width:54px;height:54px;padding:12px}
+ #campus .lab-start13 h3{margin:0 0 4px}
+ #campus .lab-start13 .hub-action{grid-column:2}
+}

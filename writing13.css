@@ -1,0 +1,87 @@
+/* Put editing commands in a transient sheet; changing tools never moves the canvas. */
+main[data-page=writing]{
+ grid-template-rows:auto auto minmax(110px,1fr) auto;
+ padding-bottom:max(12px,env(safe-area-inset-bottom));
+}
+main[data-page=writing] .pen-title{
+ gap:10px;min-width:0;padding:6px 2px;justify-content:flex-start;
+}
+main[data-page=writing] .pen-title strong{font-weight:780;font-size:clamp(22px,6vw,32px)}
+main[data-page=writing] .pen-title small{
+ margin-left:auto;color:var(--subtle);font-variant-numeric:tabular-nums;font-weight:670
+}
+main[data-page=writing] .pen-title .pick-letter{flex:none;gap:6px;color:var(--control);font-weight:700}
+main[data-page=writing] .pen-modes button{font-weight:680;color:var(--subtle)}
+main[data-page=writing] .pen-modes [aria-pressed=true]{color:var(--control);font-weight:760}
+main[data-page=writing] .pad{box-shadow:0 3px 16px #18254909;background-color:var(--surface)}
+.night main[data-page=writing] .pad{background-color:#e7eefc}
+main[data-page=writing] .pad:before,main[data-page=writing] .pad:after{border-color:#bac9e4}
+main[data-page=writing] .pen-feedback{padding:6px 0 10px}
+main[data-page=writing] .pen-hint{font-size:14px;font-weight:620}
+main[data-page=writing] #pen-result{font-weight:720}
+main[data-page=writing] .pen-next{gap:8px;padding:0}
+main[data-page=writing] .pen-next button{
+ gap:5px;min-height:50px;padding:0 4px;background:var(--surface);border:1px solid var(--outline);
+ color:var(--control);font-weight:730;overflow-wrap:anywhere
+}
+.pen-next svg{width:18px;height:18px}
+main[data-page=writing] #pen-tools-open.using-tool{background:var(--selected);color:var(--selected-text);border-color:var(--control)}
+main[data-page=writing] #pen-forward{background:transparent;border-color:transparent;color:var(--subtle)}
+main[data-page=writing] .pen-next:not(.graded) #grade,main[data-page=writing] .pen-next.graded #pen-forward{
+ background:var(--action);color:var(--action-ink);border-color:transparent
+}
+main[data-page=writing] .pen-next.graded #grade{
+ background:var(--surface)!important;color:var(--control)!important;border-color:var(--outline)
+}
+main[data-page=writing] .pen-next #grade:disabled{opacity:.55;cursor:default}
+#pen-tools-dialog{
+ padding:16px 18px 18px;width:min(94%,390px);max-height:94dvh;border-radius:22px;
+ background:var(--surface);color:var(--heading);box-shadow:0 20px 70px #07153533;
+}
+#pen-tools-dialog::backdrop{background:#0d183d80}
+#pen-tools-dialog .row{background:transparent}
+#pen-tools-heading{margin:0;font-size:20px}
+#pen-tools-dialog .row button{width:44px;border-radius:50%;background:var(--rail)}
+#pen-tools-dialog .pen-buttons{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0 10px}
+#pen-tools-dialog button{font-size:15px;min-height:44px}
+#pen-tools-dialog button svg{display:block;width:19px;height:19px}
+#pen-tools-dialog .pen-buttons button{min-height:52px;gap:8px;border-color:var(--outline);font-weight:680}
+#pen-tools-dialog .pen-buttons button:not([aria-pressed=true]){
+ color:var(--heading);background:var(--screen);box-shadow:none
+}
+#pen-tools-dialog button:disabled{opacity:.5;cursor:default}
+#pen-previous{width:100%;background:var(--selected);color:var(--selected-text);border-radius:14px}
+@media(max-width:540px) and (orientation:portrait){
+ #pen-tools-dialog{margin:auto auto 0;width:100%;max-width:none;border-radius:22px 22px 0 0;padding-bottom:calc(16px + env(safe-area-inset-bottom))}
+}
+@media(min-width:460px) and (orientation:landscape){
+ main[data-page=writing]{grid-template-rows:auto minmax(0,1fr) auto;column-gap:clamp(12px,3vw,40px)}
+ main[data-page=writing] .pen-work{grid-area:1/2/4/3}
+ main[data-page=writing] .pen-title strong{font-size:clamp(18px,2.8vw,34px)}
+}
+@media(max-width:364px),(orientation:landscape) and (max-width:870px){
+ main[data-page=writing] .pen-next{gap:5px}
+ main[data-page=writing] .pen-next button{font-size:13px;padding:0 2px}
+ main[data-page=writing] .pen-next svg{display:none}
+}
+@media(max-height:540px){
+ main[data-page=writing]{padding-bottom:max(4px,env(safe-area-inset-bottom))}
+ main[data-page=writing] .pen-title{padding-block:0;gap:4px}
+ main[data-page=writing] .pen-feedback{padding:0}
+ main[data-page=writing] .pen-hint{font-size:12px}
+ main[data-page=writing] .pen-next button{min-height:40px}
+ #pen-tools-dialog{padding:10px 14px}
+ #pen-tools-dialog .pen-buttons{margin:7px 0;gap:6px}
+ #pen-tools-dialog .pen-buttons button{min-height:44px}
+}
+@media(orientation:landscape) and (min-width:460px) and (max-width:740px){
+ main[data-page=writing]{grid-template-columns:minmax(min(265px,47vw),2fr) minmax(0,3fr)}
+ main[data-page=writing] .deck-trigger span{font-size:12px}
+}
+@media(orientation:landscape) and (min-width:900px) and (min-height:580px){
+ main[data-page=writing]{grid-template-rows:1fr auto auto auto 1fr;row-gap:clamp(14px,3vh,30px)}
+ main[data-page=writing] header{grid-area:2/1}
+ main[data-page=writing] .pen-tools{grid-area:3/1}
+ main[data-page=writing] .pen-next{grid-area:4/1}
+ main[data-page=writing] .pen-work{grid-area:1/2/6/3;max-height:640px;align-self:center;height:100%}
+}

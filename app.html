@@ -2,19 +2,20 @@
 <meta name="theme-color" content="#f5f7fa"><meta name="apple-mobile-web-app-capable" content="yes"><link rel="apple-touch-icon" href="icon180.png">
 <link rel="icon" href="./avatar.png"><link rel="manifest" href="./manifest.webmanifest"><meta name="apple-mobile-web-app-title" content="Hiragana"><title>Hiragana</title>
 <link rel="stylesheet" href="style.css"><link rel="stylesheet" href="campus.css"><link rel="stylesheet" href="academy.css"><link rel="stylesheet" href="coach.css"><link rel="stylesheet" href="seven.css">
-<div id="storage-status" role="status"></div><script src="storage.js"></script><link rel="stylesheet" href="eight.css"><link rel="stylesheet" href="nine.css"><link rel="stylesheet" href="workspace.css"><main></main><nav class="main-tabs" aria-label="Điều hướng chính"></nav>
+<div id="storage-status" role="status"></div><script src="storage.js"></script><link rel="stylesheet" href="eight.css"><link rel="stylesheet" href="nine.css"><link rel="stylesheet" href="workspace.css"><link rel="stylesheet" href="focus.css"><link rel="stylesheet" href="session13.css"><link rel="stylesheet" href="library13.css"><link rel="stylesheet" href="writing13.css"><main></main><nav class="main-tabs" aria-label="Điều hướng chính"></nav>
 <dialog id="reset-progress" aria-labelledby="title"><h2 id="title">Học lại từ đầu?</h2>
 <p>Tiến độ “Đã nhớ” sẽ về 0/46. Bạn sẽ bắt đầu một lượt học mới.</p>
 <label><input type="checkbox">Xóa cả dấu sao</label>
 <div class="actions"><button autofocus onclick="resetBox.close()">Hủy</button><button onclick="clearProgress()">Xóa tiến độ</button></div></dialog>
 <dialog id="test-setup" aria-labelledby="setup-title">
-<div class="row"><h2 id="setup-title">Chọn bài kiểm tra</h2><button autofocus aria-label="Đóng" onclick="testSetup.close()">×</button></div>
+<div class="row"><h2 id="setup-title">Thiết lập bài luyện</h2><button autofocus aria-label="Đóng" onclick="testSetup.close()"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button></div>
 <div class="setup-body">
-<h3>Hình thức</h3>
-<div class="setup-tabs" role="group" aria-label="Hình thức">
-<button data-kind="0">Đọc</button><button data-kind="1">Luyện nghe</button><button data-kind="2">Luyện viết</button><button data-kind="3">Ghép chữ</button><button data-kind="4">Romaji</button><button data-kind="5">Nhập Romaji</button>
-</div>
-<h3><span id="content-label">Nội dung</span> <small id="test-count" aria-live="polite"></small></h3>
+<label class="kind-field">Kiểu bài
+<select id="quiz-kind">
+<option value="0">Đọc chữ</option><option value="1">Nghe chọn chữ</option><option value="2">Viết có chấm</option>
+<option value="3">Ghép chữ</option><option value="4">Nhìn Romaji, chọn chữ</option><option value="5">Nhập Romaji</option>
+</select></label>
+<h3><span id="content-label">Nội dung</span></h3>
 <div class="setup-tabs" role="group" aria-label="Nội dung">
 <button data-words="0">Hiragana</button><button data-words="2">Katakana</button><button data-words="3" aria-label="Trộn Hiragana và Katakana">Trộn</button><button data-words="1">Từ vựng</button>
 </div>
@@ -32,9 +33,10 @@
 <button data-scope="groups">Theo nhóm</button><button data-scope="rows">Theo hàng</button>
 </div>
 <section class="row-picker" hidden>
-<div class="row"><span class="row-summary"></span><button data-clear-rows>Bỏ chọn</button></div>
-<div class="row-grid"></div>
+<div class="row"><span class="row-summary" role="status"></span><button data-clear-rows>Bỏ chọn</button></div>
+<div class="row-sections"></div>
 </section>
+<small id="test-count" aria-live="polite"></small>
 <div class="setup-groups" role="group" aria-label="Chọn một hoặc nhiều nhóm"></div>
 </div>
 <footer>
@@ -61,8 +63,8 @@
 <button id="settings-theory" aria-haspopup="dialog" aria-controls="theory" onclick="openTheory()">Lý thuyết từ đầu <span aria-hidden="true">›</span></button>
 <button id="settings-tips" aria-haspopup="dialog" aria-controls="study-tips" onclick="openStudyTips()"><span>Mẹo học tập</span><span aria-hidden="true">›</span></button>
 <h3>Ứng dụng</h3>
-<a id="check-version" hidden href="hiragana://update"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Kiểm tra phiên bản <small>v12.5</small></a>
-<small id="offline-state" role="status">Đang lưu bộ thẻ ngoại tuyến…</small><div class="web-info">Hiragana <small>v12.5</small></div>
+<a id="check-version" hidden href="hiragana://update"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>Kiểm tra phiên bản <small>v13.0</small></a>
+<small id="offline-state" role="status">Đang lưu bộ thẻ ngoại tuyến…</small><div class="web-info">Hiragana <small>v13.0</small></div>
 </div></dialog>
 <dialog id="theory" aria-labelledby="theory-title">
  <div class="row"><h2 id="theory-title">Lý thuyết</h2><button autofocus aria-label="Đóng lý thuyết" onclick="theoryBox.close()">×</button></div>
@@ -100,7 +102,7 @@
  <div class="num-body"></div>
 </dialog>
 <script src="numbers.js"></script><script src="number-sounds.js"></script><script src="number-lesson.js"></script><study-workspace role="main" id="campus" aria-labelledby="campus-title">
-<div class="hub-header"><button class="hub-back" aria-label="Quay lại">‹</button><h2 tabindex="-1" id="campus-title">Hôm nay</h2></div>
+<div class="hub-header"><button class="hub-back" aria-label="Quay lại"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h2 tabindex="-1" id="campus-title">Hôm nay</h2></div>
 <div class="campus-body"></div><div id="academy-tabs" role="navigation" aria-label="Điều hướng chính"></div>
 </study-workspace>
 <script src="conversations.js"></script><script src="course-sounds.js"></script><script src="trainer.js"></script><script src="voice.js"></script>

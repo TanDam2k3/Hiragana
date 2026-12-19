@@ -1,0 +1,215 @@
+/* Remove navigation only while there is a dedicated way back. */
+:root:has(main:is([data-page=study],[data-page=quiz],[data-page=writing])):not(:has(#campus[open],.reader[open])),
+:root:has(#campus[open] :is(.round-meter,.recall13,.exam13,.result13)){
+ --bottom:env(safe-area-inset-bottom,0px);--rail-width:0px
+}
+body:not(:has(#campus[open],.reader[open])):has(main:is([data-page=study],[data-page=quiz],[data-page=writing])) :is(.web-rail,nav.main-tabs),
+body:has(#campus[open] :is(.round-meter,.recall13,.exam13,.result13)) :is(.web-rail,#academy-tabs){display:none!important}
+#campus .hub-header .hub-back{width:44px;color:var(--control)}
+#campus .hub-header .hub-back svg{width:20px;height:20px}
+#campus .hub-header h2:focus{outline:0}
+#campus .hub-header:has(+.campus-body :is(.round-meter,.recall13,.exam13,.result13)),
+#campus .campus-body:has(:is(.round-meter,.recall13,.exam13,.result13)){
+ --width:630px
+}
+#campus .campus-body:has(>.recall13){display:flex;flex-direction:column;min-height:0;gap:16px}
+#campus .campus-body:has(>.recall13)>*{flex-shrink:0}
+#campus .round-meter,#campus .exam13 progress{height:6px;background:var(--outline);margin:0 auto 16px;accent-color:var(--control)}
+#campus .campus-body:has(>.recall13) .round-meter{margin-bottom:0}
+#campus :is(.round-meter,.exam13 progress)::-webkit-progress-bar{background:var(--outline)}
+#campus :is(.round-meter,.exam13 progress)::-webkit-progress-value{background:var(--control)}
+/* The same study card serves scheduled review and the daily lesson. */
+#campus .recall13{flex:1 0 auto;display:flex;flex-direction:column;gap:12px;width:100%;max-width:630px;margin:auto}
+#campus .recall-face,#campus .round-face,#campus .exam13>h3{
+ position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;
+ justify-content:center;align-items:center;gap:18px;background:var(--surface);border-radius:24px;
+ color:var(--heading);border:1px solid var(--outline);box-shadow:var(--lift);padding:26px 16px;
+ min-height:clamp(165px,32dvh,310px);text-align:center;margin:0
+}
+#campus .recall-face{flex:1 0 auto;min-height:clamp(208px,42dvh,350px);max-height:560px}
+#campus .recall-face>span{color:var(--subtle);font-size:15px;font-weight:650}
+#campus .recall-face strong[lang=ja],#campus .round-face>[lang=ja]{
+ font:500 var(--face-size,clamp(30px,7vw,52px))/1.26 KanaRi,'Hiragino Sans','Noto Sans CJK JP',sans-serif;
+ color:var(--heading);max-width:100%;overflow-wrap:anywhere;text-wrap:balance
+}
+#campus .recall-face .single{--face-size:clamp(80px,min(35vw,18dvh),158px)}
+#campus .recall-face .short{--face-size:clamp(45px,14vw,85px)}
+#campus .recall-detail{display:grid;gap:6px;place-items:center}
+#campus .recall-detail:empty{display:none}
+#campus .recall-detail b{font-weight:750;font-size:clamp(22px,6vw,34px);color:var(--control)}
+#campus .recall-detail span{font-size:17px;color:var(--subtle);font-weight:600}
+#campus .recall13 :is(.hub-buttons,.hub-action,.hub-tiles,.hub-feedback p){margin:0;gap:10px}
+#campus .recall13 .hub-feedback:not(:empty){display:grid;gap:10px}
+#campus .recall13 .hub-feedback>p{border-radius:15px;padding:12px;text-align:center}
+#campus .recall13 button{font-weight:710;min-height:52px;font-size:16px}
+#campus .recall13>.hub-buttons button{color:var(--control);border-color:var(--outline)}
+#campus .recall13 button svg{width:19px}
+#campus .campus-body:has(.round-meter)>.hub-choices,#campus .exam13 .hub-choices{gap:12px}
+#campus :is(.campus-body:has(.round-meter),.exam13)>.hub-choices button{
+ color:var(--heading);border-color:var(--outline);font-weight:700;line-height:1.4;padding:13px 10px
+}
+#campus .campus-body:has(.round-meter)>.hub-choices button:disabled:not(.mint,.rose){opacity:.6}
+#campus .round-face small{font-weight:620;color:var(--subtle);margin:0}
+#campus .campus-body>.guess11{font-size:14px;color:var(--subtle);font-weight:650}
+#campus .campus-body>.guess11 input{accent-color:var(--control)}
+#campus .campus-body>.guess11+.hub-wide,#campus .exam13>.hub-wide{background:transparent;border:0;color:var(--subtle);font-weight:660}
+#campus .exam13 .hub-summary{padding-bottom:12px;font-weight:680}
+#campus .exam13>h3{font-size:clamp(20px,4.8vw,28px);line-height:1.5;text-wrap:balance;font-weight:690}
+#campus .exam13>h3.short{font-size:clamp(54px,15vw,90px);font-weight:500}
+#campus .brief13{max-width:540px;margin:clamp(10px,7vh,80px) auto;padding:18px;border-radius:24px;background:var(--surface);border:1px solid var(--outline)}
+#campus .brief13 h3{margin:22px 0 10px}
+#campus .brief13 .hub-note{padding:0;background:none;line-height:1.6;font-weight:570;color:var(--subtle);font-size:16px}
+#campus .exam-cover{background:url(quiz-cards.svg) right bottom/auto 88% no-repeat,linear-gradient(110deg,#283776,#586cd6);padding:24px 16px;border-radius:16px;min-height:124px;display:flex;flex-direction:column;justify-content:center;color:white}
+#campus .exam-cover b{font-size:22px;letter-spacing:-.02em}
+#campus .exam-cover small{font-size:15px;color:white}
+#campus .brief13 .hub-action{margin:12px 0 0}
+@media(max-width:380px){
+ #campus .exam-cover{background-size:46% auto,cover;padding-left:12px}
+ #campus .exam-cover b{font-size:18px}
+ #campus .exam-cover small{font-size:13px}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #campus .campus-body:has(>.recall13){gap:8px;padding-block:4px 10px}
+ #campus .recall13{display:grid;grid-template-columns:1.15fr 1fr;align-content:center;grid-template-rows:1fr auto auto 1fr;gap:6px 14px}
+ #campus .recall13 .recall-face{grid-area:1/1/5/2;padding:12px;min-height:165px;gap:5px}
+ #campus .recall-face .single{--face-size:clamp(50px,20vh,94px)}
+ #campus .recall13>.hub-buttons{grid-column:2;align-self:end}
+ #campus .recall13 button{font-size:14px;min-height:42px}
+ #campus .recall13 :is(.hub-tiles,.hub-buttons){gap:5px}
+ #campus .recall13>.hub-buttons svg{display:none}
+ #campus .campus-body:has(.round-meter)>.hub-choices button{min-height:42px;padding:7px}
+}
+/* Use one restrained ink pattern on the front of a card. */
+#campus .recall-face::before,#campus .round-face::before,main .question::before{
+ content:'';position:absolute;inset:auto 0 0;height:min(28%,100px);z-index:-1;pointer-events:none;
+ background:radial-gradient(ellipse at center bottom,transparent 30%,var(--selected) 31% 34%,transparent 35% 47%,var(--selected) 48% 51%,transparent 52% 64%,var(--selected) 65% 68%,transparent 69%) center bottom / 58px 29px;
+ mask-image:linear-gradient(transparent,#000);opacity:.9
+}
+main[data-page=quiz] .question:not(.ear)>.art{display:none}
+main[data-page=quiz] .question:not(.ear){padding-bottom:12px}
+main[data-page=quiz] .question .glyph{font-size:clamp(72px,18dvh,160px)}
+main[data-page=quiz] .question .glyph.roman-prompt{font-size:min(20vw,13vh,103px)}
+main[data-page=quiz] .choices button:disabled{cursor:default;opacity:1}
+main[data-page=quiz] .choices button:disabled:not(.right,.wrong){opacity:.64}
+main[data-page=quiz] .choices button:is(.right,.wrong){position:relative}
+main[data-page=quiz] .choices button:is(.right,.wrong)::after{content:'✓';position:absolute;right:5px;top:2px;font:800 12px Nunito}
+main[data-page=quiz] .choices button.wrong::after{content:'×'}
+main[data-page=quiz] #feedback{overflow-wrap:anywhere}
+main[data-page=quiz] #feedback button:focus:not(:focus-visible){outline:none}
+@media(orientation:portrait) and (min-height:600px){
+ main[data-page=quiz]:not(.typing-keyboard)>.question:not(.ear){min-height:clamp(240px,45dvh,450px)}
+ main[data-page=quiz] .choices{gap:12px}
+}
+@media(max-height:520px){
+ main[data-page=quiz] .question:not(.ear){padding:4px}
+ main[data-page=quiz] .question .glyph{font-size:clamp(50px,16dvh,88px)}
+ main .question::before{display:none}
+}
+/* Keep the prompt beside the answer group in wide windows. */
+@media(orientation:landscape) and (min-width:760px) and (min-height:541px){
+ body main[data-page=quiz]:not(:has(.result13)){
+  display:grid;width:100%;max-width:1000px;height:auto;min-height:calc(100dvh - var(--top) - var(--bottom));
+  padding:26px;align-content:center;grid-template-columns:minmax(0,1fr) minmax(0,1fr);
+  grid-template-rows:auto auto auto minmax(clamp(178px,27dvh,264px),max-content) minmax(clamp(96px,16dvh,156px),max-content);gap:12px 30px
+ }
+ body main[data-page=quiz]>:is(header,.progress,.track){grid-column:1/-1;margin:0;padding:0}
+ body main[data-page=quiz]>.question{grid-area:4/1/6/2;min-height:0;margin:10px 0 0}
+ body main[data-page=quiz]>:is(.choices,.type-reading){grid-area:4/2;align-self:end;margin:0;gap:14px}
+ body main[data-page=quiz]>#feedback{grid-area:5/2;min-height:94px;align-self:start}
+ body main[data-page=quiz] .choices button{min-height:80px}
+ body main[data-page=study]{max-width:1060px}
+}
+/* Results stay useful even for full sets with hundreds of missed words. */
+body main[data-page=quiz]:has(>.result13){
+ display:block;margin:auto;max-width:680px;min-height:0;height:auto;
+ padding:12px var(--gutter) calc(26px + env(safe-area-inset-bottom))
+}
+.result13{
+ display:flex;flex-direction:column;align-items:stretch;gap:12px;text-align:center;max-width:540px;
+ margin:18px auto;background:var(--surface);border:1px solid var(--outline);border-radius:24px;
+ padding:clamp(18px,4vw,32px);box-shadow:var(--lift);color:var(--heading)
+}
+.result13 h2,#campus .result13 h3{margin:0 0 6px;font-size:23px;letter-spacing:-.5px}
+.score13{display:grid;place-items:center;gap:9px}
+.score-ring{
+ width:clamp(116px,21dvh,164px);aspect-ratio:1;display:grid;place-items:center;border-radius:50%;
+ background:radial-gradient(closest-side,var(--surface) 87%,transparent 88%),conic-gradient(var(--action) var(--score),var(--rail) 0)
+}
+.score-ring strong{font:820 clamp(24px,5.4dvh,38px)/1 Nunito;color:var(--heading);letter-spacing:-1px}
+.score-ring strong span{font-size:.55em;letter-spacing:0;color:var(--subtle);font-weight:650}
+.result13>p,.score13 p,#campus .score13 p{margin:0;color:var(--subtle);font-weight:580;line-height:1.5}
+.score13 p,#campus .score13 p{font-weight:740;color:var(--heading)}
+.result13 button,#campus .result13 button{margin:0;min-height:48px;font-size:16px;border-radius:14px}
+.result13 .secondary{background:var(--rail);color:var(--control)}
+.result13 details{margin-top:4px;border-top:1px solid var(--outline);text-align:left}
+.result13 summary{cursor:pointer;font-weight:720;color:var(--control);padding:14px 0 2px}
+.result13 .review-line{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--outline);overflow-wrap:anywhere}
+.result13 .review-line [lang=ja]{font-size:20px;flex-shrink:0;max-width:52%}
+.result13 .review-line span{text-align:right;color:var(--subtle)}
+.result13 article{padding:10px 0;border-bottom:1px solid var(--outline)}
+#campus .result13 article p{font-size:15px;line-height:1.5;font-weight:600;margin:4px 0}
+.result13 article b{color:var(--control)}
+@media(max-height:680px){
+ .result13{padding:15px;margin:6px auto;gap:8px}
+ .score-ring{width:104px}
+ .score-ring strong{font-size:26px}
+}
+#campus .pref13,#campus .campus-body[data-view="Mục tiêu và giao diện"]>.fold{
+ padding:15px;background:var(--surface);border:1px solid var(--outline);border-radius:18px;margin:0 auto 12px
+}
+#campus .pref13 h3{margin:0 0 14px;font-size:17px}
+#campus .pref13 .pref-choice{font-size:15px;font-weight:670}
+#campus .pref13 .entry{background-color:var(--screen);border:1px solid var(--outline);color:var(--heading)}
+#campus .pref13 .hub-note{background:none;padding:0;margin-bottom:0;font-size:13px;color:var(--subtle)}
+#campus .campus-body[data-view="Mục tiêu và giao diện"]>.fold{padding-block:6px}
+#campus .pref13 .hub-buttons button[aria-pressed=true]{background:var(--selected);border-color:var(--control);color:var(--selected-text)}
+#campus .tab-screen>.hub-wide:not(.journey-link){background:var(--selected);color:var(--selected-text);border:1px solid var(--outline)}
+#campus .campus-body:has(.round-meter) .guess11[hidden],#campus .reveal-controls[hidden]{display:none}
+@media(hover:hover){
+ #campus :is(.recall13,.exam13,.campus-body:has(.round-meter)) :is(.hub-choices,.hub-buttons) button:enabled:hover{border-color:var(--control)}
+}
+.score-ring.extended strong{font-size:clamp(17px,3.5dvh,28px)}
+#campus .round-face.single{--face-size:clamp(64px,min(25vw,14dvh),104px)}
+#campus .tab-screen[data-view="Học tập"]>.shortcuts.alphabet13{grid-template-columns:repeat(2,minmax(0,1fr))}
+#campus .tab-screen .alphabet13 .shortcut{
+ background:var(--selected);color:var(--selected-text);border-color:transparent;
+ min-height:84px;gap:12px;justify-content:center;box-shadow:none;font-size:clamp(16px,2.15vw,19px)
+}
+html:not(.night) #campus .alphabet13 .shortcut:nth-child(2){background:#ffede2;color:#954016}
+html.night #campus .alphabet13 .shortcut:nth-child(2){background:#513b38;color:#ffd8c4}
+#campus .tab-screen .alphabet13 .shortcut i{
+ background:transparent;color:inherit;width:auto;height:auto;flex-shrink:0
+}
+#campus .tab-screen .alphabet13 .shortcut i span{font:500 clamp(32px,5vw,44px)/1.2 KanaRi,'Hiragino Sans',sans-serif}
+@media(min-width:650px){
+ #campus .tab-screen[data-view="Học tập"]>.shortcuts:not(.alphabet13){grid-template-columns:repeat(4,minmax(0,1fr))}
+ #campus .tab-screen .alphabet13 .shortcut{min-height:104px;gap:18px}
+}
+@media(max-width:370px){
+ #campus .tab-screen .alphabet13 .shortcut{padding:8px 4px;gap:6px;font-size:15px}
+ #campus .tab-screen .alphabet13 .shortcut i span{font-size:27px}
+}
+@media(hover:hover){
+ #campus .tab-screen .alphabet13 .shortcut:hover{border-color:currentColor}
+}
+#campus .round-meter+.trainer .ink-tools:has(.judge:disabled),
+#campus .round-meter+.trainer .toggle-trace:disabled{display:none}
+#campus .round-meter+.trainer .hub-summary{align-items:center;font-size:20px}
+#campus .round-meter+.trainer .hub-summary button{font-size:15px}
+#campus .round-meter+.trainer .trainer-pad{border-color:var(--outline);border-radius:18px}
+#campus .round-meter+.trainer>p{text-align:center;color:var(--subtle);font-size:15px}
+main header .practice-picker .picker-mini{display:none}
+@media(max-width:370px),(orientation:landscape) and (max-width:900px){
+ main header .practice-picker .picker-full{display:none}
+ main header .practice-picker .picker-mini{display:inline}
+}
+@media(orientation:landscape) and (max-height:540px){
+ #campus .campus-body:has(>.exam13){padding-block:3px 10px}
+ #campus .exam13{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:12px;align-items:center}
+ #campus .exam13>.hub-summary,#campus .exam13>progress{grid-column:1/-1;margin:0 0 7px;padding:0}
+ #campus .exam13>h3{grid-column:1;grid-row:3;align-self:stretch;min-height:102px;padding:10px;font-size:18px}
+ #campus .exam13>h3.short{font-size:42px}
+ #campus .exam13>.hub-choices{grid-area:3/2;gap:8px;margin:0}
+ #campus .exam13>.hub-choices button{min-height:48px;padding:6px;font-size:16px;overflow-wrap:anywhere}
+ #campus .exam13>.hub-wide:last-child{grid-area:4/2;margin:4px 0 0;min-height:40px;padding:4px;font-size:14px}
+}

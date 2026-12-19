@@ -293,7 +293,7 @@ function makeTen(ctx,eight){
   })
  }
  function testMenu(){
-  return fold('Đánh giá bằng câu mới',note('Loại mục đã luyện ở kỹ năng tương ứng. Đề tổng hợp có thêm ngữ pháp và đọc hiểu.')+all([5,4],n=>buttons(btn('Đọc N'+n,()=>freshTest(n)),btn('Nghe N'+n,()=>freshTest(n,'listen'))))+wide('Đề tổng hợp',nine.testing))
+  return fold(icon('note')+'Đánh giá bằng câu mới',note('Loại mục đã luyện ở kỹ năng tương ứng. Đề tổng hợp có thêm ngữ pháp và đọc hiểu.')+all([5,4],n=>buttons(btn('Đọc N'+n,()=>freshTest(n)),btn('Nghe N'+n,()=>freshTest(n,'listen'))))+wide('Đề tổng hợp',nine.testing))
  }
  return {advance,roadmap,modes,report,challenge,talk,ear,shelf,read,generate,word,recall,language,phrase,tutor,freshTest,testMenu,notes,quick}
 }

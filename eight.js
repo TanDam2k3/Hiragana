@@ -156,7 +156,18 @@ function makeEight(ctx){
  }
  const sounds=[['し','ち','shi / chi'],['す','つ','su / tsu'],['じ','ぢ','じかん · はなぢ. Thường đồng âm, phân biệt qua chính tả.'],['ず','づ','みず · つづく. Thường đồng âm, xem từ gốc.'],['きて','きって','Đến đây / tem'],['おばさん','おばあさん','Cô, dì / bà'],['びょういん','びよういん','Bệnh viện / thẩm mỹ viện'],['あめ','あめ','Tokyo · 雨 (mưa) cao–thấp, 飴 (kẹo) thấp–cao. Nghe cao độ minh họa bằng hai tiếng bíp.']]
  function lab(){
-  page('Phòng nghe và gõ',practiceMenu,()=>mainBtn('Nghe và chép chính tả',()=>typing(shuffle(groups.words)[0],lab,true))+wide('Gõ bằng bàn phím Nhật',()=>typing(shuffle(groups.extended)[0],lab))+wide('Đọc và nói đuổi',seven.books)+wide('Nghe rảnh tay',seven.radio)+(native?wide('Nghe khi tắt màn hình',()=>location.href='hiragana://background')+wide('Dừng nghe nền',()=>location.href='hiragana://silence'):'<section class="hub-panel listen15"><b>Nghe khi tắt màn hình</b><small>20 câu giao tiếp · Nghe rồi nhắc lại. Phát nền tùy trình duyệt.</small><audio aria-label="20 câu giao tiếp" controls preload="none" src="./listen.mp3"></audio></section>')+note('Chạm từng âm để nghe. Chữ nhỏ ゃ ゅ ょ nối với chữ trước. っ và ん mỗi chữ giữ một nhịp.')+all(sounds,([a,b,t],i)=>row('耳',a+' / '+b,t,()=>contrast(i))))
+  const group=(symbol,title,content)=>'<details class="lab-group13"><summary>'+icon(symbol)+'<span>'+title+'</span>'+icon('right')+'</summary><div>'+content+'</div></details>'
+  page('Phòng nghe và gõ',practiceMenu,()=>
+   '<section class="lab-start13">'+icon('headset')+'<h3>Nghe và chép chính tả</h3><p>Nghe một từ rồi gõ lại bằng tiếng Nhật.</p>'+
+   mainBtn('Bắt đầu nghe '+icon('arrow'),()=>typing(shuffle(groups.words)[0],lab,true))+'</section>'+
+   '<h3 class="section13">Luyện thêm</h3>'+
+   row(icon('keyboard'),'Gõ bằng bàn phím Nhật','Nhìn từ và tập gõ',()=>typing(shuffle(groups.extended)[0],lab))+
+   row(icon('book'),'Đọc và nói đuổi','Luyện đọc theo từng câu',seven.books)+
+   group('wave','Phân biệt âm dễ nhầm',note('Chạm từng cặp để nghe. Chữ nhỏ ゃ ゅ ょ nối với chữ trước. っ và ん mỗi chữ giữ một nhịp.')+
+    all(sounds,([a,b,t],i)=>row(icon('speaker'),jp(a)+' / '+jp(b),t,()=>contrast(i))))+
+   group('speaker','Nghe rảnh tay',wide('Chọn nội dung và hẹn giờ',seven.radio)+
+    (native?wide('Nghe khi tắt màn hình',()=>location.href='hiragana://background')+wide('Dừng nghe nền',()=>location.href='hiragana://silence'):
+     '<section class="hub-panel listen15"><b>Nghe khi tắt màn hình</b><small>20 câu giao tiếp · Nghe rồi nhắc lại. Phát nền tùy trình duyệt.</small><audio aria-label="20 câu giao tiếp" controls preload="none" src="./listen.mp3"></audio></section>')))
  }
  function contrast(i){
   const [a,b,t]=sounds[i]

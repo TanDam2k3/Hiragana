@@ -90,8 +90,11 @@ function makeCoach(ctx){
   const s=state().run6
   if(!s||s.day!==day())return home()
   const t=s.items[s.at]
-  if(!t)return page('Hoàn thành buổi học',home,()=>'<div class="hub-panel hub-face">'+s.hit+' / '+s.items.length+'<small>Mục hoàn thành không cần mẫu hoặc thử lại</small></div>'+note('Hãy quay lại vào ngày mai để thử nhớ lại. Các mục tô mẫu vẫn cần tự viết.')+nine.after()+eight.summary()+wide('Xem tiến bộ',()=>report())+wide('Về Hôm nay',home))
-  const title=(s.at+1)+'/'+s.items.length+' · '+({scene:'Giao tiếp',grammar:'Ngữ pháp'}[t.skill]||skillNames[t.skill])
+  if(!t)return page('Hoàn thành buổi học',home,()=>'<section class="result13">'+
+   resultSummary(s.hit,s.items.length,'mục tự làm đúng ngay lần đầu')+
+   '<p>Hãy quay lại vào ngày mai để tiếp tục ôn tập.</p>'+mainBtn('Về Hôm nay',home)+
+   wide('Xem tiến bộ',()=>report())+'</section><details class="fold"><summary>Học thêm</summary>'+nine.after()+eight.summary()+'</details>')
+  const title=({self:'Tự ôn',scene:'Giao tiếp',grammar:'Ngữ pháp'}[t.skill]||skillNames[t.skill])+' · '+(s.at+1)+' / '+s.items.length
   let locked=false
   function answer(ok,hint=false){
    if(locked||state().run6!==s||s.items[s.at]!==t)return
@@ -100,37 +103,29 @@ function makeCoach(ctx){
   if(t.skill==='scene')return studio.scene(t.i,0,[],ok=>{answer(ok);run()},home)
   if(t.skill==='grammar'){
    const g=course5.grammar[t.i]
-   return page(title,home,()=>'<div class="hub-panel">'+jp(g.text)+'</div>'+listen(g.text)+shuffle([g,...shuffle(course5.grammar.filter(x=>x!==g)).slice(0,2)]).map(x=>wide(x.vi,b=>{
+   return page(title,home,()=>`<progress class="round-meter" aria-label="Tiến độ bài học" value="${s.at+1}" max="${s.items.length}"></progress><div class="hub-panel">`+jp(g.text)+'</div>'+listen(g.text)+shuffle([g,...shuffle(course5.grammar.filter(x=>x!==g)).slice(0,2)]).map(x=>wide(x.vi,b=>{
     if(locked)return
     answer(x===g);saveDay(x===g,'cg'+t.i,'grammar')
     b.classList.add(x===g?'mint':'rose')
     show(note(g.vi+' · '+g.rule)+mainBtn('Tiếp tục',run))
    })).join('')+feedback)
   }
-  drill([t],home,null,{title,answer,next:run})
+  drill([t],home,null,{title,answer,next:run,position:s.at+1,total:s.items.length})
  }
  function hero(){
   ten.advance()
   const s=state().run6,active=s?.day===day(),busy=active&&s.at<s.items.length
   const due=dueTasks(),weak=L.errors().filter(e=>e.open),next=busy?s.items[s.at]:null
-  const title=next?({scene:'Giao tiếp',grammar:'Ngữ pháp'}[next.skill]||skillNames[next.skill])+' · '+(s.at+1)+'/'+s.items.length:
+  const title=next?({self:'Tự ôn',scene:'Giao tiếp',grammar:'Ngữ pháp'}[next.skill]||skillNames[next.skill])+' · '+(s.at+1)+'/'+s.items.length:
    [seven.stageTitle(),'Katakana','Giao tiếp','Luyện N5','Đi làm','Du lịch','Luyện N4'][state().goal]
   return `<section class="coach-six">
-   <svg class="fuji" viewBox="0 0 180 112" aria-hidden="true">
-    <circle cx="121" cy="44" r="31" fill="#ffac8e"/>
-    <path fill="#ffe2c7" d="M57 30h53q0-6-11-5-8-15-17-2-10-3-12 4H57zM137 52h43V40q-12-6-19 5-11-3-12 4h-12z"/>
-    <path fill="#779adb" d="M0 108Q49 91 85 43h17q33 40 78 49v20H0z"/>
-    <path fill="#f7faff" d="M57 74q15-13 28-31h17l26 27-24-12 8 14-19-18-12 17 4-12z"/>
-    <path fill="#4869a1" d="M0 112q62-23 91-58l-5 31 14-21q12 18 80 32v16z"/>
-    <path fill="#254776" d="M0 112q40-26 86-14t94-32v46z"/>
-   </svg>
-   <div><small>Buổi học · ${minutes()} phút</small><h3>${title}</h3></div>
-   ${mainBtn(busy?'Tiếp tục buổi học':active?'Học thêm một buổi':'Bắt đầu học hôm nay',start)}</section>`+
+   <div><small>${busy?'Tiếp tục buổi học':'Bài học hôm nay'}</small><h3>${title}</h3></div>
+   ${mainBtn((busy?'Học tiếp':active?'Học thêm':'Bắt đầu học')+icon('arrow'),start)}</section>`+
    eleven.timerLabel()+
    '<div class="study-pair">'+
-   btn('<b>'+ (due.length?due.length+' mục cần ôn':'Ôn 10 thẻ')+'</b><small>'+(due[0]?skillNames[due[0].skill]+' · '+jp(get(due[0].id).face):'Hiragana ngẫu nhiên')+'</small>',()=>reviewDue())+
-   btn('<b>'+(weak.length?weak.length+' lỗi cần sửa':'Luyện viết')+'</b><small>'+(weak.length?'Xem theo kỹ năng':'Tập theo nét')+'</small>',weak.length?()=>notebook():()=>studio.letters('hiragana',home))+'</div>'+
-   seven.homeLinks()+nine.today()+'<details class="fold"><summary>Buổi học gồm những gì?</summary>'+eight.nudge()+seven.preview()+wide('Ôn nhanh 3 phút',ten.quick)+wide('Đổi thời lượng',()=>preferencesPage(home))+'</details>'
+   btn(icon('cards')+'<b>'+ (due.length?due.length+' mục cần ôn':'Ôn 10 thẻ')+'</b><small>'+(due[0]?skillNames[due[0].skill]+' · '+jp(get(due[0].id).face):'Hiragana')+'</small>',()=>reviewDue())+
+   btn(icon(weak.length?'restart':'pen')+'<b>'+(weak.length?weak.length+' lỗi cần sửa':'Tô theo nét')+'</b><small>'+(weak.length?'Xem theo kỹ năng':'Hiragana')+'</small>',weak.length?()=>notebook():()=>studio.letters('hiragana',home))+'</div>'+
+   nine.today()+'<details class="fold"><summary>'+icon('calendar')+'Kế hoạch buổi học</summary>'+seven.homeLinks()+eight.nudge()+seven.preview()+wide('Ôn nhanh 3 phút',ten.quick)+wide('Đổi thời lượng',()=>preferencesPage(home))+'</details>'
  }
  const reportLink=(up=personal)=>row('↗','Bản đồ kiến thức','7 ngày qua và kế hoạch tuần tới',()=>report(up))
  function report(up=personal){

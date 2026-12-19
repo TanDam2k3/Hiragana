@@ -49,9 +49,31 @@ function makeEleven(ctx,eight,ten){
  const passed=id=>state().done['learn11'+id]
  function path(){
   const d=data(),p=schedule(d.days),at=p.findIndex(x=>x.ids.some(id=>!passed(id)))
-  page('Giáo trình cá nhân',learn,()=>panel('<b>'+(at<0?'Đã hoàn thành':'Ngày '+(at+1)+' / '+p.length+' · '+p[at].title)+'</b>'+note(at<0?'Chọn chặng để luyện lại.':p[at].tip)+mainBtn(at<0?'Ôn từ đầu':'Học tiếp',()=>lesson(Math.max(0,at))))+
-   fold('Thời lượng · '+d.days+' ngày',note('Đổi thời lượng vẫn giữ các mục đã đạt. Mỗi lượt tối đa 8 mục.')+all([30,90,180,365],n=>wide(n+' ngày · khoảng '+Math.ceil(p.flatMap(x=>x.ids).length/n)+' mục/ngày',()=>{d.days=n;d.active=true;commit();path()})))+
-   all(stages(),([t,ids])=>fold(t+' · '+ids.filter(passed).length+'/'+ids.length,all(p,(x,i)=>x.title===t?wide((x.ids.every(passed)?'✓ ':'')+'Ngày '+(i+1)+' · '+x.ids.length+' mục',()=>lesson(i)):'')))+wide('Hành trình 90 ngày',()=>{d.active=false;commit();nine.journey()}))
+  const done=p.filter(x=>x.ids.every(passed)).length
+  const total=p.reduce((n,x)=>n+x.ids.length,0)
+  function stage([t,ids],index){
+   const n=ids.filter(passed).length,active=p[at]?.title===t,complete=n===ids.length
+   const days=all(p,(x,i)=>x.title!==t?'':btn(
+    '<b>Ngày '+(i+1)+'</b><small>'+x.ids.length+' mục</small>'+(x.ids.every(passed)?icon('yes'):icon('right')),
+    ()=>lesson(i),'lesson13',i===at?'aria-current="step"':''))
+   return `<details class="stage13 ${active?'current':complete?'complete':''}">
+    <summary><span class="node13">${complete?icon('yes'):index+1}</span>
+     <span class="label13">${t}<small>${n} / ${ids.length} mục${active?' · Đang học':''}</small></span>${icon('right')}
+    </summary><div class="days13">${days}</div></details>`
+  }
+  page('Giáo trình cá nhân',learn,()=>
+   `<section class="lesson-now13">
+     <div class="plan-count13"><span>${icon('calendar')} ${at<0?'Hoàn thành':'Ngày '+(at+1)+' / '+p.length}</span><span>${done} ngày đã xong</span></div>
+     <progress aria-label="Số ngày đã hoàn thành" max="${p.length}" value="${done}"></progress>
+     <h3>${at<0?'Đã hoàn thành giáo trình':p[at].title}</h3>
+     <p>${at<0?'Chọn một chặng bên dưới để ôn lại.':p[at].tip}</p>
+     ${mainBtn((at<0?'Ôn từ đầu':at===0&&!p[0].ids.some(passed)?'Bắt đầu học':'Học tiếp')+icon('arrow'),()=>lesson(Math.max(0,at)))}
+    </section>`+
+    '<h3 class="section13">Các chặng học</h3>'+all(stages(),stage)+
+    '<h3 class="section13">Kế hoạch học</h3>'+
+    fold('Thời lượng · '+d.days+' ngày',note('Đổi thời lượng vẫn giữ các mục đã đạt. Mỗi lượt tối đa 8 mục.')+
+     all([30,90,180,365],n=>btn(n+' ngày · khoảng '+Math.ceil(total/n)+' mục/ngày',()=>{d.days=n;d.active=true;commit();path()},'hub-wide'+(n===d.days?' picked':''),'aria-pressed="'+(n===d.days)+'"')))+
+    wide('Hành trình 90 ngày',()=>{d.active=false;commit();nine.journey()}))
  }
  function current(){
   if(!state().eleven?.active)return null
