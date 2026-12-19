@@ -2,13 +2,30 @@
 let listening=false,writing=false
 let matchDirection,matchRetry=false,testDirection,testScript
 const romanQuiz=dir=>['roman-h','roman-k','roman-both'].includes(dir)
-const bothScripts=dir=>dir==='both'||dir==='roman-both'
+const typingQuiz=dir=>['type-h','type-k','type-both'].includes(dir)
+const bothScripts=dir=>dir==='both'||dir==='roman-both'||dir==='type-both'
+let typedAnswer=''
+const readingVariants={
+ 'し':['si'],'ち':['ti'],'つ':['tu'],'ふ':['hu'],'じ':['zi'],'ぢ':['di','zi'],'づ':['du'],
+ 'しゃ':['sya'],'しゅ':['syu'],'しょ':['syo'],'ちゃ':['tya','cya'],'ちゅ':['tyu','cyu'],'ちょ':['tyo','cyo'],
+ 'じゃ':['zya','jya'],'じゅ':['zyu','jyu'],'じょ':['zyo','jyo']
+}
+function correctReading(item,raw){
+ const value=raw.normalize('NFKC').trim().toLowerCase()
+ const hira=isKata(item)?item[2]:item[0]
+ return value===item[1]||!!readingVariants[hira]?.includes(value)
+}
+function validTypedAnswer(x,item){
+ if(x.options.length||typeof x.typed!=='string'||x.typed.length>24)return false
+ if(x.choice===null)return true
+ return !!x.typed.trim()&&x.choice===(correctReading(item,x.typed)?x.q[x.step]:-1)
+}
 const matchingAnswer=item=>romanQuiz(matchDirection)?item[0]:counterparts.get(item)
 const rounds=new Map()
 const practiceNames=['Đọc','Luyện nghe','Luyện viết']
 const practiceBox=document.getElementById('practice-box')
 function practicePicker(){
- if(matchDirection)return `<button class="practice-picker" aria-haspopup="dialog" aria-controls="test-setup" onclick="openTestSetup()">${romanQuiz(matchDirection)?'Romaji':'Ghép chữ'}${icon('right')}</button>`
+ if(matchDirection)return `<button class="practice-picker" aria-haspopup="dialog" aria-controls="test-setup" onclick="openTestSetup()">${typingQuiz(matchDirection)?'Nhập Romaji':romanQuiz(matchDirection)?'Romaji':'Ghép chữ'}${icon('right')}</button>`
  const current=writing?2:listening?1:0
  return `<button class="practice-picker" aria-haspopup="dialog" aria-controls="practice-box" onclick="openPractice()">${practiceNames[current]}${icon('right')}</button>`
 }
@@ -16,7 +33,7 @@ function openPractice(){
  const current=writing?2:listening?1:0
  practiceBox.innerHTML=practiceNames.map((name,i)=>
   `<button aria-pressed="${i===current}" onclick="practiceBox.close();practice(${i})">${name}${i===current?icon('yes'):''}</button>`).join('')
- practiceBox.insertAdjacentHTML('beforeend','<button onclick="practiceBox.close();openMatching()">Ghép chữ</button><button onclick="practiceBox.close();openRomanQuiz()">Romaji</button>')
+ practiceBox.insertAdjacentHTML('beforeend','<button onclick="practiceBox.close();openMatching()">Ghép chữ</button><button onclick="practiceBox.close();openRomanQuiz()">Romaji</button><button onclick="practiceBox.close();openTypingQuiz()">Nhập Romaji</button>')
  practiceBox.showModal()
  positionPractice()
  practiceBox.querySelector('[aria-pressed=true]').focus({preventScroll:true})
@@ -61,6 +78,7 @@ function listeningPanel(){
  <button class="enable-audio" onclick="toggleSound()">Bật âm thanh để nghe</button></div>`
 }
 function nextQuestion(){
+ typedAnswer=''
  choice=null;options=[];step++
  render();window.scrollTo(0,0);enterPage()
  if(listening)playQuestion()
@@ -484,16 +502,17 @@ function testPool(useWords,i,family=kanaDecks){
 function matchPool(groups,key,direction){
  const pool=mixedPool(groups,key)
  if(direction===undefined)return pool
- if(!pool||key!==blendKey||(!romanQuiz(direction)&&!['h','k','both'].includes(direction)))return null
+ if(!pool||key!==blendKey||(!typingQuiz(direction)&&!romanQuiz(direction)&&!['h','k','both'].includes(direction)))return null
  return pool.filter(i=>{
   const item=blendDecks.at(-1).cards[i]
-  return counterparts.has(item)&&(bothScripts(direction)||isKata(item)===(direction==='k'||direction==='roman-k'))
+  return counterparts.has(item)&&(bothScripts(direction)||isKata(item)===(direction==='k'||direction==='roman-k'||direction==='type-k'))
  })
 }
 function validMatchRound(x,pool){
  if(x.direction===undefined)return !x.retry
  if(!pool||x.listening||!Array.isArray(x.q)||!Array.isArray(x.options)||!pool.includes(x.q[x.step]))return false
  const cards=blendDecks.at(-1).cards
+ if(typingQuiz(x.direction)&&!validTypedAnswer(x,cards[x.q[x.step]]))return false
  if(!x.options.every(i=>pool.includes(i)&&isKata(cards[i])===isKata(cards[x.q[x.step]])))return false
  if(romanQuiz(x.direction)&&new Set(x.options.map(i=>cards[i][1])).size!==4)return false
  const count=x.fullQuiz?pool.length:Math.min(10,pool.length)
@@ -546,17 +565,18 @@ const testTab=()=>testKind>=3?testKind+1:testWords?1:testFamily===blendDecks?3:t
 let testKind=0,testWords=false,testChoices=[],testFull=false,fullQuiz=false
 function openMatching(){openTestSetup(3)}
 function openRomanQuiz(){openTestSetup(4)}
+function openTypingQuiz(){openTestSetup(5)}
 function openTestSetup(requestedKind){
- const roman=romanQuiz(matchDirection)
- testDirection=!roman&&matchDirection||'both'
- testScript=roman?matchDirection:'roman-h'
+ const typing=typingQuiz(matchDirection),roman=romanQuiz(matchDirection)
+ testDirection=!roman&&!typing&&matchDirection||'both'
+ testScript=typing?matchDirection.replace('type-','roman-'):roman?matchDirection:'roman-h'
  testFull=writing?penFull:mode===2&&fullQuiz
- testKind=requestedKind===3||requestedKind===4?requestedKind:mode===2?(roman?4:matchDirection?3:writing?2:listening?1:0):0
+ testKind=[3,4,5].includes(requestedKind)?requestedKind:mode===2?(typing?5:roman?4:matchDirection?3:writing?2:listening?1:0):0
  testWords=writing?penWords():vocab
  testFamily=blended()?blendDecks:kanaDecks
- testChoices=[new Set([0]),new Set([group]),new Set([0]),new Set([0]),new Set([0]),new Set([0])]
+ testChoices=Array.from({length:7},(_,i)=>new Set([i===1?group:0]))
  testChoices[kanaDecks===kataDecks?2:0]=new Set([kanaDecks.indexOf(letters)])
- if(quizGroups)testChoices[roman?5:matchDirection?4:blended()?3:vocab?1:kanaDecks===kataDecks?2:0]=new Set(quizGroups)
+ if(quizGroups)testChoices[typing?6:roman?5:matchDirection?4:blended()?3:vocab?1:kanaDecks===kataDecks?2:0]=new Set(quizGroups)
  if(testKind<3&&writing&&!mixedPen())testChoices[testTab()]=new Set([testWords?penGroup-wordOffset:penGroup])
  testSetup.showModal()
  showTestGroups()
@@ -566,12 +586,17 @@ function showTestGroups(){
  const match=testKind>=3
  testSetup.querySelector('[data-words]').parentElement.hidden=match
  testSetup.querySelector('.directions').hidden=testKind!==3
- testSetup.querySelector('.roman-targets').hidden=testKind!==4
- testSetup.querySelector('#content-label').textContent=testKind===4?'Bảng chữ cần chọn':match?'Chiều ghép chữ':'Nội dung'
+ const scripts=testSetup.querySelector('.roman-targets')
+ scripts.hidden=testKind<4
+ const typing=testKind===5
+ scripts.setAttribute('aria-label',typing?'Bảng chữ hiển thị':'Bảng chữ cần chọn')
+ const examples=typing?['あ → a','ア → a','あ / ア']:['a → あ','a → ア','あ / ア']
+ scripts.querySelectorAll('span').forEach((el,i)=>el.textContent=examples[i])
+ testSetup.querySelector('#content-label').textContent=typing?'Bảng chữ hiển thị':testKind===4?'Bảng chữ cần chọn':match?'Chiều ghép chữ':'Nội dung'
  if(match){
   const samples=testKind===4?['a','ga','pa','kya','全']:['あア','がガ','ぱパ','きゃ','全']
   testSetup.querySelector('.setup-groups').innerHTML=kataDecks.map(({name,cards},i)=>
-   `<button data-group="${i}" class="${i===4?'blend-all':''}"><span lang="ja">${samples[i]}</span><span>${name}<small>${testKind===4?cards.length*(bothScripts(testScript)?2:1)+' câu':cards.length+' cặp'}</small></span></button>`).join('')
+   `<button data-group="${i}" class="${i===4?'blend-all':''}"><span lang="ja">${samples[i]}</span><span>${name}<small>${testKind>=4?cards.length*(bothScripts(testScript)?2:1)+' câu':cards.length+' cặp'}</small></span></button>`).join('')
   syncTestSetup()
   return
  }
@@ -588,7 +613,7 @@ function showTestGroups(){
 }
 function syncTestSetup(){
  const match=testKind>=3
- const two=bothScripts(testKind===4?testScript:testDirection)
+ const two=bothScripts(testKind>=4?testScript:testDirection)
  for(const b of testSetup.querySelectorAll('[data-target-script]'))b.setAttribute('aria-pressed',String(b.dataset.targetScript===testScript))
  for(const b of testSetup.querySelectorAll('[data-direction]'))b.setAttribute('aria-pressed',String(b.dataset.direction===testDirection))
  for(const [key,value] of Object.entries({full:Number(testFull),kind:testKind,words:testTab()})){
@@ -659,7 +684,7 @@ function startTest(){
  }
  filter=0;topic=''
  loadDeck(!match&&testWords,match||testTab()===3)
- if(match)matchDirection=testKind===4?testScript:testDirection
+ if(match)matchDirection=testKind===5?testScript.replace('roman-','type-'):testKind===4?testScript:testDirection
  if(blended()||chosen.length>1)quizGroups=chosen
  rounds.clear()
  fullQuiz=testFull

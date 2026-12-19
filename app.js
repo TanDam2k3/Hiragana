@@ -226,8 +226,8 @@ function openDecks(){
  deckBox.querySelector('[aria-pressed=true]').focus()
 }
 function brand(){
- const name='<strong>'+(romanQuiz(matchDirection)?'Chọn chữ':matchDirection?'Đối chiếu':blended()?'Trộn':(writing?!penWords():!vocab)&&letters.kata?'Katakana':'Hiragana')+'</strong>'
- const label=matchDirection?({h:'あ → ア',k:'ア → あ',both:'あ ↔ ア','roman-h':'a → あ','roman-k':'a → ア','roman-both':'あ / ア'})[matchDirection]+' · '+q.length+' câu':blended()?'あ + ア · '+(writing?penIds.length+' thẻ':q.length+' câu'):writing?penName()+' · '+penIds.length+(penWords()?' từ':penCategory()===0?' chữ':' thẻ'):mode===2&&quizGroups?quizGroups.length+' nhóm · '+q.length+' câu':vocab?wordGroups[group]+' · '+ids.length+' từ':letters.name+' · '+ids.length+' thẻ'
+ const name='<strong>'+(typingQuiz(matchDirection)?'Cách đọc':romanQuiz(matchDirection)?'Chọn chữ':matchDirection?'Đối chiếu':blended()?'Trộn':(writing?!penWords():!vocab)&&letters.kata?'Katakana':'Hiragana')+'</strong>'
+ const label=matchDirection?({h:'あ → ア',k:'ア → あ',both:'あ ↔ ア','roman-h':'a → あ','roman-k':'a → ア','roman-both':'あ / ア','type-h':'あ → a','type-k':'ア → a','type-both':'あ / ア'})[matchDirection]+' · '+q.length+' câu':blended()?'あ + ア · '+(writing?penIds.length+' thẻ':q.length+' câu'):writing?penName()+' · '+penIds.length+(penWords()?' từ':penCategory()===0?' chữ':' thẻ'):mode===2&&quizGroups?quizGroups.length+' nhóm · '+q.length+' câu':vocab?wordGroups[group]+' · '+ids.length+' từ':letters.name+' · '+ids.length+' thẻ'
  return `<h1><button class="deck-back" aria-label="Quay lại" onclick="campus.academy.backFromDeck()">‹</button><button class="deck-trigger" aria-haspopup="dialog" aria-controls="${mode===2&&(writing?mixedPen():quizGroups)?'test-setup':writing?'pen-picker':'decks'}" onclick="openDecks()">${name}<span>${label} ${icon('right')}</span></button></h1>`
 }
 function kanaTip(i){
@@ -348,7 +348,7 @@ function openMode(m,keepRound=false){
  mode=m;back=false;window.scrollTo(0,0)
  if(m===2){
   // A finished deck remains available for quizzes without resetting study progress.
-  matchRetry=false
+  matchRetry=false;typedAnswer=''
   q=quizGroups?mixedRound(fullQuiz,true):fullQuiz?shuffle(ids):learning.shortRound()
   options=[];quizMissed=[]
   step=score=0
@@ -658,16 +658,67 @@ let options=[],quizMissed=[]
 function retryMatching(){
  const missed=new Set(quizMissed.map(e=>e.id))
  q=shuffle(q.filter(i=>missed.has(learning.key(data[i]))))
- matchRetry=true
+ matchRetry=true;typedAnswer=''
  options=[];quizMissed=[];step=score=0;choice=null
  window.scrollTo(0,0);render();enterPage()
+}
+function typingQuestion(item){
+ const graded=choice!==null,ok=choice===q[step]
+ const feedback=graded?`<span>${ok?'Chính xác!':'Đáp án đúng:'} <b lang="ja">${item[0]}</b> · ${item[1]}</span>
+ <button type="button" class="primary" onclick="nextQuestion()">${step===q.length-1?'Xem kết quả':'Câu tiếp theo'} ${icon('right')}</button>`:''
+ return progress(scriptName(item),step+1,q.length)+`
+ <div class="panel question">${art}<span class="glyph" lang="ja">${item[0]}</span></div>
+ <form class="type-reading" autocomplete="off">
+  <label for="romaji-input">Nhập cách đọc bằng Romaji</label>
+  <input id="romaji-input" lang="en" inputmode="text" enterkeyhint="done" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="24" required placeholder="Gõ Romaji" ${graded?'readonly class="'+(ok?'right':'wrong')+'"':''}>
+  ${graded?'':'<button class="primary" type="submit">Kiểm tra</button>'}
+ </form>
+ <div id="feedback" role="status">${feedback}</div>`
+}
+function saveQuiz(){
+ records.put('activeQuiz',JSON.stringify({key:storageKey,groups:quizGroups,direction:matchDirection,retry:matchRetry||undefined,
+  typed:typingQuiz(matchDirection)?typedAnswer:undefined,q,step,score,choice,options,listening,fullQuiz,missed:quizMissed}))
+}
+// On mobile the keyboard can shrink only the visual viewport.
+function fitTypingViewport(){
+ if(!main.querySelector('.type-reading'))return
+ const view=window.visualViewport
+ const compact=!!view&&view.scale===1&&innerHeight-view.height>100
+ main.classList.toggle('typing-keyboard',compact)
+ if(compact)main.style.setProperty('--typing-height',view.height+'px')
+}
+window.visualViewport?.addEventListener('resize',fitTypingViewport)
+function bindTyping(){
+ const input=main.querySelector('#romaji-input')
+ if(!input)return
+ input.value=typedAnswer
+ if(choice!==null){
+  main.querySelector('#feedback button').focus({preventScroll:true})
+  return
+ }
+ const submit=input.form.querySelector('button')
+ submit.disabled=!typedAnswer.trim()
+ input.oninput=()=>{
+  typedAnswer=input.value.slice(0,24)
+  submit.disabled=!typedAnswer.trim()
+  saveQuiz()
+ }
+ input.form.onsubmit=e=>{
+  e.preventDefault()
+  if(choice!==null||!input.value.trim())return
+  typedAnswer=input.value.slice(0,24)
+  answer(correctReading(data[q[step]],typedAnswer)?q[step]:-1)
+ }
+ input.focus({preventScroll:true})
 }
 function answer(i){
  if(choice!==null)return
  choice=i
  const skill=listening?'listen':'read',id=learning.key(data[q[step]])
  if(i!==q[step])quizMissed.push({id,skill})
- learning.record(id,skill,i===q[step],'Đã chọn '+(matchDirection?matchingAnswer(data[i]):data[i][listening?0:1]))
+ const response=typingQuiz(matchDirection)?'Đã nhập '+typedAnswer.normalize('NFKC').replace(/[^a-zA-Z ]/g,'').trim():
+  'Đã chọn '+(matchDirection?matchingAnswer(data[i]):data[i][listening?0:1])
+ learning.record(id,skill,i===q[step],response)
  cue(i===q[step]?'correct':'wrong')
  if(i===q[step])score++
  render()
@@ -688,14 +739,15 @@ function restoreQuiz(){
  const validIds=a=>Array.isArray(a)&&a.length<=allowed.size&&new Set(a).size===a.length&&a.every(i=>allowed.has(i))
  if(!x||blended()&&!x.groups||x.key!==storageKey||!validIds(x.q)||!validMatchRound(x,pool)||(!x.direction&&(x.fullQuiz===true?x.q.length!==pool.length:x.groups?x.q.length!==Math.min(10,pool.length):x.q.length>10))||
     !Number.isInteger(x.step)||x.step<0||x.step>=x.q.length||
-    !validIds(x.options)||x.options.length!==4||!x.options.includes(x.q[x.step])||
-    (x.choice!==null&&!x.options.includes(x.choice))||
+    (!typingQuiz(x.direction)&&(!validIds(x.options)||x.options.length!==4||!x.options.includes(x.q[x.step])||
+    (x.choice!==null&&!x.options.includes(x.choice))))||
     (x.listening!==undefined&&typeof x.listening!=='boolean')||
-    new Set(x.options.map(i=>x.direction?counterparts.get(data[i]):x.listening?soundKey(i):data[i][1])).size!==4||
+    (!typingQuiz(x.direction)&&new Set(x.options.map(i=>x.direction?counterparts.get(data[i]):x.listening?soundKey(i):data[i][1])).size!==4)||
     !Number.isInteger(x.score)||x.score<Number(x.choice===x.q[x.step])||x.score>x.step+Number(x.choice===x.q[x.step]))return
  const answered=new Set(x.q.slice(0,x.step+Number(x.choice!==null)).map(i=>vocab?'w'+i:isKata(data[i])?'k'+kataCards.indexOf(data[i]):'h'+allCards.indexOf(data[i])))
  quizMissed=Array.isArray(x.missed)?x.missed.filter(e=>e&&e.skill===(x.listening?'listen':'read')&&answered.delete(e.id)):[]
  matchDirection=x.direction;matchRetry=x.retry===true
+ typedAnswer=typingQuiz(matchDirection)?x.typed:''
  quizGroups=x.groups
  fullQuiz=x.fullQuiz===true
  listening=x.listening===true
@@ -706,6 +758,7 @@ function quiz(){
  if(writing&&step===q.length)return writingPad()
  if(step===q.length)return `<div class="panel finish">${art}<h2>Kết quả</h2><strong class="answer">${score}/${q.length}</strong>câu đúng${quizMissed.length?'<button class="retry-errors" onclick="'+(matchDirection?'retryMatching()':'campus.drill(quizMissed,()=>campus.box.close())')+'">Luyện lại '+quizMissed.length+' câu sai</button>':''}<button class="primary" onclick="openMode(2,true)">Làm lại</button></div>`
  const i=q[step]
+ if(typingQuiz(matchDirection))return typingQuestion(data[i])
  if(choice===null&&!options.includes(i)){
   const candidates=new Map()
   for(const j of quizPool()){
@@ -933,11 +986,13 @@ function render(){
  main.dataset.page=writing?'writing':['study','chart','quiz'][mode]
  main.classList.toggle('listening',listening&&!writing)
  main.classList.toggle('matching',!!matchDirection)
+ main.classList.remove('typing-keyboard')
  const kanaChart=mode===1&&!vocab
  main.classList.toggle('kana-chart',kanaChart)
  main.innerHTML=`<header>${brand()}<div class="tools">${kanaChart?kanaOption(kanaDecks.at(-1),kanaDecks.length-1):''}${mode===2?practicePicker():''}<button class="settings-trigger" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="settings" onclick="openSettings()">${icon('gear')}</button></div></header>`+[study,chart,quiz][mode]()
- if(mode===2&&step<q.length)records.put('activeQuiz',JSON.stringify({key:storageKey,groups:quizGroups,direction:matchDirection,retry:matchRetry||undefined,q,step,score,choice,options,listening,fullQuiz,missed:quizMissed}))
+ if(mode===2&&step<q.length)saveQuiz()
  else if(records.get('activeQuiz')!==null)records.put('activeQuiz',null)
+ if(typingQuiz(matchDirection)){bindTyping();fitTypingViewport()}
  const search=main.querySelector('.word-search')
  if(search){
   const normalize=t=>t.toLowerCase().replaceAll('đ','d').normalize('NFD').replace(/[\u0300-\u036f]/g,'').normalize('NFC')

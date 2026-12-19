@@ -1037,6 +1037,24 @@ main.matching .choices button span{font-size:clamp(24px,4.3vh,38px);line-height:
 }
 main .question .glyph.roman-prompt{font-family:inherit;font-size:min(22vw,13vh,116px);font-weight:900;line-height:1.15}
 .roman-targets button span{font-size:19px;line-height:1.25}
-#test-setup .setup-tabs:has([data-kind]){display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
-#test-setup [data-kind]{grid-column:span 2}
-#test-setup :is([data-kind="3"],[data-kind="4"]){grid-column:span 3}
+#test-setup .setup-tabs:has([data-kind]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+
+
+.type-reading{grid-column:1;display:grid;gap:10px;margin:16px 0 6px;font-weight:850;text-align:center}
+#romaji-input{box-sizing:border-box;width:100%;min-width:0;padding:10px;border:2px solid var(--outline,#ced8e5);border-radius:16px;background:var(--surface,white);color:inherit;font:inherit;font-size:24px;text-align:center}
+#romaji-input:focus{outline:3px solid #d4597422;border-color:var(--control,#b33653)}
+#romaji-input.right{border-color:#319c7c;color:#12654c;background:#def7ed}
+#romaji-input.wrong{border-color:#de6857;color:#a5363b;background:#fff0ed}
+.type-reading button{width:100%;margin:0}
+.type-reading button:disabled{opacity:.52}
+@media(max-height:580px){.type-reading{gap:5px;margin:5px 0}#romaji-input{font-size:19px;padding:6px}}
+
+main.typing-keyboard .question{min-height:0;height:clamp(90px,calc(var(--typing-height) - 288px),240px);padding:4px;margin:6px 0}
+main.typing-keyboard .question .art{display:none}
+main.typing-keyboard .question .glyph{font-size:min(84px,calc(var(--typing-height)*.19))}
+main.typing-keyboard .type-reading{gap:6px;margin:6px 0}
+@media(max-height:500px){
+ main:has(.type-reading) .question{min-height:78px;padding:4px;margin:4px 0}
+ main:has(.type-reading) .question .art{display:none}
+ main:has(.type-reading) .question .glyph{font-size:15vh}
+}
