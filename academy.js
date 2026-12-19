@@ -704,7 +704,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   for(const k of keys)if(data[k]!==null&&typeof data[k]!=='string')throw Error()
   if(!L.valid(records.parse(data.study4)))throw Error()
   const unique=(a,check)=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(check)
-  const deckSize=key=>key==='words1'?words.length:registeredDecks.find(d=>d.key===key)?.cards.length
+  const deckSize=key=>key===blendKey?blendDecks.at(-1).cards.length:key==='words1'?words.length:registeredDecks.find(d=>d.key===key)?.cards.length
   if(data.practiceDay!==null){
    const d=records.parse(data.practiceDay)
    if(typeof d?.date!=='string'||!unique(d.cards,id=>dailyIds.has(id)))throw Error()
@@ -712,6 +712,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   if(data.activeQuiz!==null){
    const q=records.parse(data.activeQuiz),size=deckSize(q?.key)
    const mixed=q?.groups===undefined?null:mixedPool(q.groups,q.key)
+   if(q?.key===blendKey&&!mixed)throw Error()
    if(q?.groups!==undefined&&(!mixed||q.q?.length!==(q.fullQuiz?mixed.length:Math.min(10,mixed.length))))throw Error()
    const allowed=id=>natural(id)&&id<size&&(!mixed||mixed.includes(id))
    if(!size||!unique(q.q,allowed)||!natural(q.step)||q.step>=q.q.length||
@@ -724,6 +725,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    const family=decksFor(w.key==='words1'?data.letterDeck:w.key)
    const kana=family[w.source]?.cards
    const mixed=w.groups===undefined?null:mixedPool(w.groups,w.key)
+   if(w.key===blendKey&&(!mixed||w.source!==family.length-1||records.parse(data.activeQuiz)?.key!==blendKey))throw Error()
    if(w.groups!==undefined&&(!mixed||JSON.stringify(w.groups)!==JSON.stringify(records.parse(data.activeQuiz)?.groups)))throw Error()
    const pool=mixed&&w.source===(w.key==='words1'?wordOffset:family.length-1)?mixed:kana?kana.map((_,i)=>i):groupIds[w.source-wordOffset]
    if(!pool?.includes(w.id)||!unique(w.order,id=>pool.includes(id))||!w.order.includes(w.id)||

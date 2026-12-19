@@ -23,17 +23,17 @@ function syncSettings(){
  })
 }
 function openSettings(){
- const scope=vocab?'Từ vựng · '+wordGroups[group]:'Hiragana · '+letters.name
+ const scope=vocab?'Từ vựng · '+wordGroups[group]:(letters.kata?'Katakana':'Hiragana')+' · '+letters.name
  document.getElementById('audio-options').innerHTML=
   settingRow('sound','speaker','Âm thanh ứng dụng','Ưu tiên bản thu người Nhật. Các mục còn lại dùng giọng tổng hợp.')+
   settingRow('autoRead','book','Tự đọc khi lật thẻ')+
   settingRow('effects','wave','Âm thanh hiệu ứng','Lật thẻ, vuốt và trả lời')
  document.getElementById('study-options').innerHTML=
   settingRow('motion','spark','Hiệu ứng chuyển động')+
-  settingRow('shuffle','shuffle','Xáo thẻ',scope)+
+  (blended()?'':settingRow('shuffle','shuffle','Xáo thẻ',scope)+
   `<button class="start-over" onclick="settingsBox.close();askReset()">
     <span class="pref-icon">${icon('restart')}</span>
-    <span>Học lại từ đầu<small>${scope} · ${s.known.length}/${ids.length} đã nhớ</small></span>${icon('right')}</button>`
+    <span>Học lại từ đầu<small>${scope} · ${s.known.length}/${ids.length} đã nhớ</small></span>${icon('right')}</button>`)
  syncSettings()
  showReadingPage(settingsBox)
  settingsBox.querySelector('.settings-content').scrollTop=0
