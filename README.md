@@ -8,6 +8,8 @@ Vào **Kiểm tra → Ghép chữ** để nhìn Hiragana và chọn Katakana tư
 
 Vào **Kiểm tra → Romaji** để nhìn cách đọc và chọn chữ tương ứng. Ví dụ, với `ka`, chọn か khi đề yêu cầu Hiragana hoặc カ khi đề yêu cầu Katakana. Chọn **Trộn** để luyện cả hai bảng trong cùng một bài.
 
+Vào **Kiểm tra → Nhập Romaji** để tự gõ cách đọc của chữ trên thẻ. Ví dụ, khi thấy き hoặc キ, gõ `ki` rồi nhấn **Enter** hoặc **Kiểm tra**. Bạn có thể luyện riêng từng bảng hoặc chọn **Trộn**.
+
 **[Mở trang cài đặt](https://tandam2k3.github.io/Hiragana/)** · [Học trên trình duyệt](https://tandam2k3.github.io/Hiragana/app.html)
 
 <a href="https://tandam2k3.github.io/Hiragana/"><img src="QR-Hiragana-Mobile.png" width="320" alt="Quét để cài Hiragana trên iPhone, iPad hoặc Android"></a>
