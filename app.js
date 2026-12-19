@@ -227,7 +227,7 @@ function openDecks(){
 }
 function brand(){
  const name='<strong>'+(typingQuiz(matchDirection)?'Cách đọc':romanQuiz(matchDirection)?'Chọn chữ':matchDirection?'Đối chiếu':blended()?'Trộn':(writing?!penWords():!vocab)&&letters.kata?'Katakana':'Hiragana')+'</strong>'
- const label=matchDirection?({h:'あ → ア',k:'ア → あ',both:'あ ↔ ア','roman-h':'a → あ','roman-k':'a → ア','roman-both':'あ / ア','type-h':'あ → a','type-k':'ア → a','type-both':'あ / ア'})[matchDirection]+' · '+q.length+' câu':blended()?'あ + ア · '+(writing?penIds.length+' thẻ':q.length+' câu'):writing?penName()+' · '+penIds.length+(penWords()?' từ':penCategory()===0?' chữ':' thẻ'):mode===2&&quizGroups?quizGroups.length+' nhóm · '+q.length+' câu':vocab?wordGroups[group]+' · '+ids.length+' từ':letters.name+' · '+ids.length+' thẻ'
+ const label=isRowQuiz(quizGroups)?quizGroups.length+' hàng · '+(writing?penIds.length+' thẻ':q.length+' câu'):matchDirection?({h:'あ → ア',k:'ア → あ',both:'あ ↔ ア','roman-h':'a → あ','roman-k':'a → ア','roman-both':'あ / ア','type-h':'あ → a','type-k':'ア → a','type-both':'あ / ア'})[matchDirection]+' · '+q.length+' câu':blended()?'あ + ア · '+(writing?penIds.length+' thẻ':q.length+' câu'):writing?penName()+' · '+penIds.length+(penWords()?' từ':penCategory()===0?' chữ':' thẻ'):mode===2&&quizGroups?quizGroups.length+' nhóm · '+q.length+' câu':vocab?wordGroups[group]+' · '+ids.length+' từ':letters.name+' · '+ids.length+' thẻ'
  return `<h1><button class="deck-back" aria-label="Quay lại" onclick="campus.academy.backFromDeck()">‹</button><button class="deck-trigger" aria-haspopup="dialog" aria-controls="${mode===2&&(writing?mixedPen():quizGroups)?'test-setup':writing?'pen-picker':'decks'}" onclick="openDecks()">${name}<span>${label} ${icon('right')}</span></button></h1>`
 }
 function kanaTip(i){
@@ -652,7 +652,7 @@ function chart(){
  ${vocab?`${group>1?'':topicPicker(list)}
  <input class="word-search" type="search" placeholder="Tìm kana, Romaji hoặc nghĩa" aria-label="Tìm trong bộ từ"><p class="word-empty" hidden>Không tìm thấy từ phù hợp.</p>
  <div class="wordlist">${list.filter(i=>!topic||data[i][2]===topic).map(i=>`<button ${s.known.includes(i)?'class="known"':''} onclick="select(${i})"><img loading="lazy" src="${pictures['w'+i]}" alt=""><span lang="ja">${data[i][0]}</span><small>${data[i][1]}</small><b>${s.stars.includes(i)?'★':''}${s.known.includes(i)?'✓':''}</b></button>`).join('')||'<p>Không có từ nào trong mục này.</p>'}</div><button type="button" class="more-words" hidden></button>`:''}
- ${vocab?'':'<div class="kana-list">'+kanaGrid(list)+'</div>'}`
+ ${vocab?'':'<button class="row-practice" onclick="openRowPractice()">'+icon('chart')+' Luyện theo hàng '+icon('right')+'</button><div class="kana-list">'+kanaGrid(list)+'</div>'}`
 }
 let options=[],quizMissed=[]
 function retryMatching(){
@@ -736,10 +736,10 @@ function restoreQuiz(){
  const pool=x?.groups===undefined?ids:matchPool(x.groups,x.key,x.direction)
  if(!pool||x?.groups&&vocab&&group!==0)return
  const allowed=new Set(pool)
- const validIds=a=>Array.isArray(a)&&a.length<=allowed.size&&new Set(a).size===a.length&&a.every(i=>allowed.has(i))
+ const validIds=(a,set=allowed)=>Array.isArray(a)&&a.length<=set.size&&new Set(a).size===a.length&&a.every(i=>set.has(i))
  if(!x||blended()&&!x.groups||x.key!==storageKey||!validIds(x.q)||!validMatchRound(x,pool)||(!x.direction&&(x.fullQuiz===true?x.q.length!==pool.length:x.groups?x.q.length!==Math.min(10,pool.length):x.q.length>10))||
     !Number.isInteger(x.step)||x.step<0||x.step>=x.q.length||
-    (!typingQuiz(x.direction)&&(!validIds(x.options)||x.options.length!==4||!x.options.includes(x.q[x.step])||
+    (!typingQuiz(x.direction)&&(!validIds(x.options,new Set(optionPool(pool,x.groups,x.key,x.q[x.step])))||x.options.length!==4||!x.options.includes(x.q[x.step])||
     (x.choice!==null&&!x.options.includes(x.choice))))||
     (x.listening!==undefined&&typeof x.listening!=='boolean')||
     (!typingQuiz(x.direction)&&new Set(x.options.map(i=>x.direction?counterparts.get(data[i]):x.listening?soundKey(i):data[i][1])).size!==4)||
@@ -761,7 +761,7 @@ function quiz(){
  if(typingQuiz(matchDirection))return typingQuestion(data[i])
  if(choice===null&&!options.includes(i)){
   const candidates=new Map()
-  for(const j of quizPool()){
+  for(const j of optionPool(quizPool(),quizGroups,storageKey,i)){
    if(romanQuiz(matchDirection)){
     // Homophones such as じ and ぢ cannot be competing answers to "ji".
     if(isKata(data[j])===isKata(data[i])&&data[j][1]!==data[i][1])candidates.set(data[j][1],j)

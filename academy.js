@@ -718,8 +718,9 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    if(!q||!validMatchRound(q,mixed)||q.key===blendKey&&!mixed||q.direction&&data.activeWriting!==null)throw Error()
    if(q?.groups!==undefined&&(!mixed||!q.direction&&q.q?.length!==(q.fullQuiz?mixed.length:Math.min(10,mixed.length))))throw Error()
    const allowed=id=>natural(id)&&id<size&&(!mixed||mixed.includes(id))
+   const choices=isRowQuiz(q.groups)?optionPool(mixed,q.groups,q.key,q.q?.[q.step]):null
    if(!size||!unique(q.q,allowed)||!natural(q.step)||q.step>=q.q.length||
-      (!typingQuiz(q.direction)&&(!unique(q.options,allowed)||q.options.length!==4||!q.options.includes(q.q[q.step])||
+      (!typingQuiz(q.direction)&&(!unique(q.options,choices?id=>choices.includes(id):allowed)||q.options.length!==4||!q.options.includes(q.q[q.step])||
       (q.choice!==null&&!q.options.includes(q.choice))))||!natural(q.score)||q.score>q.step+Number(q.choice===q.q[q.step]))throw Error()
   }
   if(data.activeWriting!==null){

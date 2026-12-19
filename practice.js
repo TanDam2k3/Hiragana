@@ -215,7 +215,7 @@ function writingPad(){
  const item=penData[penIds[writeIndex]],text=item[0]
  const chars=[...text].map((_,i)=>`<button aria-label="Chữ thứ ${i+1}" aria-pressed="${i===character}" onclick="selectCharacter(${i})">${i+1}</button>`).join('')
  return `<section class="pen-tools">
-  ${blended()?`<div class="pen-modes blend-instruction">Viết bằng ${scriptName(item)}</div>`:`<div class="pen-modes" role="group" aria-label="Nội dung luyện viết">${['Từng chữ',penGroup===kanaDecks.length-1?'Tổng hợp':'Cụm âm','Từ vựng'].map((label,i)=>`<button aria-pressed="${i===penCategory()}" onclick="penTab(${i})">${label}</button>`).join('')}</div>`}
+  ${blended()||isRowQuiz(quizGroups)?`<div class="pen-modes blend-instruction">Viết bằng ${scriptName(item)}</div>`:`<div class="pen-modes" role="group" aria-label="Nội dung luyện viết">${['Từng chữ',penGroup===kanaDecks.length-1?'Tổng hợp':'Cụm âm','Từ vựng'].map((label,i)=>`<button aria-pressed="${i===penCategory()}" onclick="penTab(${i})">${label}</button>`).join('')}</div>`}
   <div class="pen-title"><strong>${penWords()?romanize(text):penReading(item)}</strong>
   ${penCategory()===0?`<button class="pick-letter" onclick="openPenPicker()">Chọn chữ ${icon('chart')}</button>`:''}<small>${writeIndex+1} / ${penIds.length}</small></div>
   ${text.length>1?`<div class="pen-chars" role="group" aria-label="Vị trí chữ">${chars}</div>`:''}</section>
@@ -490,11 +490,78 @@ function bindInk(){
 }
 
 // Configure a new round without disturbing the current one until Start.
+// Persist row names, never re-number the existing study cards or quiz groups.
+const kanaRows=new Map()
+for(const [section,lines] of [
+ ['Cơ bản',['あいうえお','かきくけこ','さしすせそ','たちつてと','なにぬねの','はひふへほ','まみむめも','やゆよ','らりるれろ','わを','ん']],
+ ['Âm đục',['がぎぐげご','ざじずぜぞ','だぢづでど','ばびぶべぼ']],
+ ['Âm bán đục',['ぱぴぷぺぽ']],
+ ['Âm ghép',[...'きしちにひみりぎじびぴ'].map(c=>['ゃ','ゅ','ょ'].map(s=>c+s))]
+]){
+ for(const line of lines){
+  const chars=[...line]
+  kanaRows.set('row-'+chars[0],{section,chars})
+ }
+}
+const isRowQuiz=groups=>Array.isArray(groups)&&kanaRows.has(groups[0])
+function rowPool(key,family){
+ const chars=kanaRows.get(key).chars
+ return family.at(-1).cards.flatMap((card,i)=>chars.includes(isKata(card)?card[2]:card[0])?[i]:[])
+}
+// A short row may need extra distractors. Keep questions and writing strictly in the selection.
+function optionPool(pool,groups,key,index){
+ if(!isRowQuiz(groups)||!pool?.includes(index))return pool
+ const cards=decksFor(key).at(-1).cards
+ const kata=isKata(cards[index])
+ const same=pool.filter(i=>isKata(cards[i])===kata)
+ if(new Set(same.map(i=>cards[i][1])).size>=4)return same
+ const deck=origin.get(cards[index]).deck
+ return deck.cards.map(c=>cards.indexOf(c)).concat(same.filter(i=>origin.get(cards[i]).deck!==deck))
+}
+let rowSelection=new Set(),byRow=false
+const choosingRows=()=>byRow&&(testKind>=3||!testWords)
+function rowMultiplier(){
+ if(testKind<3)return testFamily===blendDecks?2:1
+ return bothScripts(testKind===3?testDirection:testScript)?2:1
+}
+function openRowPractice(){
+ openTestSetup()
+ byRow=true
+ testFull=true
+ showTestGroups()
+}
+function showRows(){
+ const both=rowMultiplier()===2
+ const kata=testKind===3?testDirection==='k':testKind>=4?testScript==='roman-k':testFamily===kataDecks
+ let section='',html=''
+ for(const [id,row] of kanaRows){
+  if(section!==row.section){
+   section=row.section
+   html+='<strong>'+section+'</strong>'
+  }
+  const hira=row.chars.join(' '),sample=kata?toKata(hira):hira
+  html+=`<button data-kana-row="${id}" aria-pressed="${rowSelection.has(id)}"><span lang="ja">${sample}${both?'<br>'+toKata(hira):''}</span></button>`
+ }
+ testSetup.querySelector('.row-grid').innerHTML=html
+}
+function syncRows(){
+ let total=0
+ for(const b of testSetup.querySelectorAll('[data-kana-row]')){
+  const id=b.dataset.kanaRow,on=rowSelection.has(id)
+  b.setAttribute('aria-pressed',String(on))
+  if(on)total+=kanaRows.get(id).chars.length*rowMultiplier()
+ }
+ testSetup.querySelector('[data-clear-rows]').disabled=!total
+ testSetup.querySelector('.row-summary').textContent=total?rowSelection.size+' hàng · '+total+' thẻ':'Chọn một hoặc nhiều hàng'
+ return total
+}
+
 const testSetup=document.getElementById('test-setup')
 // Mixed questions use indices in the selected alphabet's combined deck.
 const allIndex=(useWords,family=kanaDecks)=>useWords?0:family.length-1
 function testPool(useWords,i,family=kanaDecks){
  if(useWords)return groupIds[i]
+ if(kanaRows.has(i))return rowPool(i,family)
  return family[i].cards.map(c=>family.at(-1).cards.indexOf(c))
 }
 // Answer indices refer to prompt cards. Match by spelling, never by Romaji
@@ -513,7 +580,8 @@ function validMatchRound(x,pool){
  if(!pool||x.listening||!Array.isArray(x.q)||!Array.isArray(x.options)||!pool.includes(x.q[x.step]))return false
  const cards=blendDecks.at(-1).cards
  if(typingQuiz(x.direction)&&!validTypedAnswer(x,cards[x.q[x.step]]))return false
- if(!x.options.every(i=>pool.includes(i)&&isKata(cards[i])===isKata(cards[x.q[x.step]])))return false
+ const possible=optionPool(pool,x.groups,x.key,x.q[x.step])
+ if(!x.options.every(i=>possible.includes(i)&&isKata(cards[i])===isKata(cards[x.q[x.step]])))return false
  if(romanQuiz(x.direction)&&new Set(x.options.map(i=>cards[i][1])).size!==4)return false
  const count=x.fullQuiz?pool.length:Math.min(10,pool.length)
  return x.retry===true?x.q.length>0&&x.q.length<=count:x.q.length===count
@@ -521,6 +589,10 @@ function validMatchRound(x,pool){
 function mixedPool(groups,key){
  const useWords=key==='words1',family=decksFor(key)
  const size=useWords?wordGroups.length:family.length
+ if(isRowQuiz(groups)){
+  if((key!==blendKey&&key!==family.at(-1).key)||groups.length>kanaRows.size||new Set(groups).size!==groups.length||!groups.every(g=>kanaRows.has(g)))return null
+  return groups.flatMap(g=>rowPool(g,family))
+ }
  if(key===blendKey){
   if(!Array.isArray(groups)||!groups.length||new Set(groups).size!==groups.length)return null
   if(groups.length===1&&groups[0]===size-1)return family.at(-1).cards.map((_,i)=>i)
@@ -540,11 +612,12 @@ function mixedRound(useFull,prioritize){
  const rank=new Map((prioritize?learning.due():[]).map((k,i)=>[k,i]))
  const order=i=>rank.get(learning.key(data[i]))??Infinity
  const sorted=shuffle(pool).sort((a,b)=>order(a)-order(b))
+ const groups=isRowQuiz(quizGroups)?shuffle(quizGroups):quizGroups
  if(blended()&&(!matchDirection||bothScripts(matchDirection))){
   // Include each chosen group in each script, keeping the due order within it.
   const half=kata=>{
    const candidates=sorted.filter(i=>isKata(data[i])===kata)
-   const picks=new Set(quizGroups.map(g=>{
+   const picks=new Set(groups.slice(0,5).map(g=>{
     const group=new Set(testPool(false,g,blendDecks))
     return candidates.find(i=>group.has(i))
    }))
@@ -552,7 +625,7 @@ function mixedRound(useFull,prioritize){
   }
   return shuffle([...half(false),...half(true)])
  }
- const selected=new Set(quizGroups.map(i=>{
+ const selected=new Set(groups.slice(0,10).map(i=>{
   const group=new Set(testPool(vocab,i,matchDirection?blendDecks:kanaDecks))
   return sorted.find(id=>group.has(id))
  }))
@@ -567,16 +640,18 @@ function openMatching(){openTestSetup(3)}
 function openRomanQuiz(){openTestSetup(4)}
 function openTypingQuiz(){openTestSetup(5)}
 function openTestSetup(requestedKind){
+ byRow=isRowQuiz(quizGroups)
+ rowSelection=new Set(byRow?quizGroups:[])
  const typing=typingQuiz(matchDirection),roman=romanQuiz(matchDirection)
  testDirection=!roman&&!typing&&matchDirection||'both'
- testScript=typing?matchDirection.replace('type-','roman-'):roman?matchDirection:'roman-h'
+ testScript=typing?matchDirection.replace('type-','roman-'):roman?matchDirection:!vocab&&letters.kata?'roman-k':'roman-h'
  testFull=writing?penFull:mode===2&&fullQuiz
  testKind=[3,4,5].includes(requestedKind)?requestedKind:mode===2?(typing?5:roman?4:matchDirection?3:writing?2:listening?1:0):0
  testWords=writing?penWords():vocab
  testFamily=blended()?blendDecks:kanaDecks
  testChoices=Array.from({length:7},(_,i)=>new Set([i===1?group:0]))
  testChoices[kanaDecks===kataDecks?2:0]=new Set([kanaDecks.indexOf(letters)])
- if(quizGroups)testChoices[typing?6:roman?5:matchDirection?4:blended()?3:vocab?1:kanaDecks===kataDecks?2:0]=new Set(quizGroups)
+ if(quizGroups&&!byRow)testChoices[typing?6:roman?5:matchDirection?4:blended()?3:vocab?1:kanaDecks===kataDecks?2:0]=new Set(quizGroups)
  if(testKind<3&&writing&&!mixedPen())testChoices[testTab()]=new Set([testWords?penGroup-wordOffset:penGroup])
  testSetup.showModal()
  showTestGroups()
@@ -584,6 +659,11 @@ function openTestSetup(requestedKind){
 }
 function showTestGroups(){
  const match=testKind>=3
+ testSetup.querySelector('.scope-tabs').hidden=!match&&testWords
+ testSetup.querySelector('.row-picker').hidden=!choosingRows()
+ testSetup.querySelector('.setup-groups').hidden=choosingRows()
+ for(const b of testSetup.querySelectorAll('[data-scope]'))b.setAttribute('aria-pressed',String((b.dataset.scope==='rows')===byRow))
+ testSetup.querySelector('.setup-body').scrollTop=0
  testSetup.querySelector('[data-words]').parentElement.hidden=match
  testSetup.querySelector('.directions').hidden=testKind!==3
  const scripts=testSetup.querySelector('.roman-targets')
@@ -593,6 +673,11 @@ function showTestGroups(){
  const examples=typing?['あ → a','ア → a','あ / ア']:['a → あ','a → ア','あ / ア']
  scripts.querySelectorAll('span').forEach((el,i)=>el.textContent=examples[i])
  testSetup.querySelector('#content-label').textContent=typing?'Bảng chữ hiển thị':testKind===4?'Bảng chữ cần chọn':match?'Chiều ghép chữ':'Nội dung'
+ if(choosingRows()){
+  showRows()
+  syncTestSetup()
+  return
+ }
  if(match){
   const samples=testKind===4?['a','ga','pa','kya','全']:['あア','がガ','ぱパ','きゃ','全']
   testSetup.querySelector('.setup-groups').innerHTML=kataDecks.map(({name,cards},i)=>
@@ -626,11 +711,12 @@ function syncTestSetup(){
   b.setAttribute('aria-pressed',String(on))
   if(on)total+=match?kataDecks[i].cards.length*(two?2:1):testWords?groupIds[i].length:testFamily[i].cards.length
  }
- testSetup.querySelector('#test-count').textContent=!total?'Chọn ít nhất 1 nhóm':match?total+' câu':testTab()===3?'Hiragana + Katakana':selected.size===1?'Có thể chọn nhiều nhóm':selected.size+' nhóm · '+total+(testWords?' từ':' thẻ')
+ if(choosingRows())total=syncRows()
+ testSetup.querySelector('#test-count').textContent=choosingRows()?(rowSelection.size?rowSelection.size+' hàng':'Chọn hàng'):!total?'Chọn ít nhất 1 nhóm':match?total+' câu':testTab()===3?'Hiragana + Katakana':selected.size===1?'Có thể chọn nhiều nhóm':selected.size+' nhóm · '+total+(testWords?' từ':' thẻ')
  testSetup.querySelector('#start-test').disabled=!total
  const unit=testKind===2?'thẻ':'câu'
  testSetup.querySelector('.quiz-length').setAttribute('aria-label',testKind===2?'Số thẻ luyện viết':'Số câu hỏi')
- testSetup.querySelector('[data-full="0"]').textContent=testTab()===3||match&&two?'5 + 5 '+unit:'Tối đa 10 '+unit
+ testSetup.querySelector('[data-full="0"]').textContent=(testTab()===3||match&&two)&&(!choosingRows()||total>=10)?'5 + 5 '+unit:'Tối đa 10 '+unit
  testSetup.querySelector('[data-full="1"]').textContent='Hết bộ · '+total.toLocaleString('vi-VN')+' '+unit
 }
 testSetup.onclick=e=>{
@@ -642,9 +728,19 @@ testSetup.onclick=e=>{
   }
   return
  }
- if(b.hasAttribute('data-full'))testFull=!!+b.dataset.full
+ if(b.hasAttribute('data-scope')){
+  byRow=b.dataset.scope==='rows'
+  showTestGroups()
+  return
+ }
+ if(b.hasAttribute('data-kana-row')){
+  const id=b.dataset.kanaRow
+  if(rowSelection.has(id))rowSelection.delete(id)
+  else rowSelection.add(id)
+ }else if(b.hasAttribute('data-clear-rows'))rowSelection.clear()
+ else if(b.hasAttribute('data-full'))testFull=!!+b.dataset.full
  else if(b.hasAttribute('data-target-script')){testScript=b.dataset.targetScript;showTestGroups();return}
- else if(b.hasAttribute('data-direction'))testDirection=b.dataset.direction
+ else if(b.hasAttribute('data-direction')){testDirection=b.dataset.direction;showTestGroups();return}
  else if(b.hasAttribute('data-kind')){
   testKind=+b.dataset.kind
   showTestGroups()
@@ -668,9 +764,10 @@ testSetup.onclick=e=>{
  syncTestSetup()
 }
 function startTest(){
- const chosen=[...testChoices[testTab()]].sort((a,b)=>a-b)
+ const rows=choosingRows()
+ const chosen=rows?[...rowSelection]:[...testChoices[testTab()]].sort((a,b)=>a-b)
  if(!chosen.length)return
- const index=chosen.length===1?chosen[0]:allIndex(testWords,testFamily)
+ const index=!rows&&chosen.length===1?chosen[0]:allIndex(testWords,testFamily)
  testSetup.close()
  campus.academy.enterTest()
  const match=testKind>=3
@@ -685,7 +782,7 @@ function startTest(){
  filter=0;topic=''
  loadDeck(!match&&testWords,match||testTab()===3)
  if(match)matchDirection=testKind===5?testScript.replace('roman-','type-'):testKind===4?testScript:testDirection
- if(blended()||chosen.length>1)quizGroups=chosen
+ if(rows||blended()||chosen.length>1)quizGroups=chosen
  rounds.clear()
  fullQuiz=testFull
  listening=testKind===1
