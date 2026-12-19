@@ -4,6 +4,8 @@ Học 124 thẻ Hiragana và 104 thẻ Katakana, ôn 2.000 mục từ và 500 Ka
 
 Vào **Học tập → Tự học → Katakana** để xem bảng chữ. Để luyện cả hai bảng, vào **Kiểm tra → Tùy chọn bài kiểm tra → Trộn**. Chọn đọc, nghe hoặc viết, rồi làm bài nhanh 5 câu mỗi bảng hoặc luyện hết bộ đã chọn.
 
+Vào **Kiểm tra → Ghép chữ** để nhìn Hiragana và chọn Katakana tương ứng (あ → ア), luyện chiều ngược lại hoặc kết hợp cả hai chiều. Có 104 cặp chữ và bạn có thể luyện lại riêng những câu sai.
+
 **[Mở trang cài đặt](https://tandam2k3.github.io/Hiragana/)** · [Học trên trình duyệt](https://tandam2k3.github.io/Hiragana/app.html)
 
 <a href="https://tandam2k3.github.io/Hiragana/"><img src="QR-Hiragana-Mobile.png" width="320" alt="Quét để cài Hiragana trên iPhone, iPad hoặc Android"></a>
