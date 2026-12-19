@@ -133,7 +133,7 @@ async function progressFile(config,signal){
  }
 }
 function progressSync({area,box,page,personal,wide,mainBtn,note,esc,exportText,parseBackup,refresh}){
- const deckKeys=[...kanaDecks.map(d=>d.key),'words1']
+ const deckKeys=[...registeredDecks.map(d=>d.key),'words1']
  const keys=['study4','academy5','theoryReview','practiceDay',...deckKeys]
  const pack=JSON.stringify
  const labels={private:'Cần kho riêng tư và quyền ghi Contents.',access:'Kiểm tra tên kho, quyền và hạn dùng của mã truy cập.',race:'Máy khác vừa lưu. Đang thử lại…',file:'Bản đồng bộ không hợp lệ hoặc quá lớn.',password:'Không giải mã được. Kiểm tra mật khẩu hoặc tệp trên kho.',missing:'Tệp đã bị xóa hoặc không thể đọc. Đã dừng ghi.',space:'Không đủ dung lượng lưu. Dữ liệu cũ vẫn còn.',repo:'Nhập đúng tên chủ kho/tên kho.',changed:'Có thay đổi mới. Đang thử lại…',later:'Đã tìm thấy tiến độ mới. Về một tab chính để ghép.'}

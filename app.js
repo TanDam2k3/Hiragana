@@ -91,7 +91,7 @@ const semiVoiced=`ぱ pa ぱん pan bánh mì
 ぷ pu ぷりん purin bánh flan
 ぺ pe ぺん pen bút
 ぽ po ぽすと posuto hòm thư`.split('\n').map(line=>line.split(' '))
-const kanaDecks=[
+const hiraDecks=[
  {key:'kana1',name:'Cơ bản',prefix:'k',cards:alphabet},
  {key:'dakuten1',name:'Âm đục',prefix:'d',cards:voiced,bases:'かきくけこさしすせそたちつてとはひふへほ',mark:'゛'},
  {key:'handakuten1',name:'Âm bán đục',prefix:'p',cards:semiVoiced,bases:'はひふへほ',mark:'゜'},
@@ -103,13 +103,39 @@ const kanaDecks=[
 // Each combined card retains its original artwork, row, hint and daily identity.
 const origin=new Map()
 const allCards=[]
-for(const deck of kanaDecks){
+for(const deck of hiraDecks){
  deck.cards.forEach((card,index)=>{
   origin.set(card,{deck,index})
   allCards.push(card)
  })
 }
-kanaDecks.push({key:'allKana1',name:'Toàn bộ',cards:allCards})
+hiraDecks.push({key:'allKana1',name:'Toàn bộ',cards:allCards})
+
+// Preserve k0…k103 and use the matching Hiragana spelling for recorded audio.
+const toKata=text=>text.replace(/[ぁ-ゖ]/g,c=>String.fromCharCode(c.charCodeAt(0)+96))
+const kataDecks=hiraDecks.slice(0,4).map(({key,name,cards,columns})=>{
+ const deck={key:'kata-'+key,name,columns,kata:true}
+ deck.cards=cards.map(([h,rom],index)=>{
+  const item=[toKata(h),rom,h]
+  origin.set(item,{deck,index})
+  return item
+ })
+ return deck
+})
+const kataCards=kataDecks.flatMap(d=>d.cards)
+kataDecks.push({key:'allKata1',name:'Toàn bộ',kata:true,cards:kataCards})
+const registeredDecks=[...hiraDecks,...kataDecks]
+const decksFor=key=>kataDecks.some(d=>d.key===key)?kataDecks:hiraDecks
+let kanaDecks=decksFor(records.get('letterDeck'))
+function openAlphabet(kata){
+ kanaDecks=kata?kataDecks:hiraDecks
+ letters=kanaDecks[0]
+ records.put('letterDeck',letters.key)
+ filter=0
+ loadDeck(false)
+ openMode(1)
+}
+const deckSamples=decks=>decks===kataDecks?['ア','ガ','パ','キャ','全']:['あ','が','ぱ','きゃ','ああ','っ','全']
 
 const roman=Object.fromEntries([...alphabet,...voiced,...semiVoiced,...glides].map(([letter,sound])=>[letter,sound]))
 function romanize(word){
@@ -167,7 +193,7 @@ deckBox.addEventListener('click',e=>{
 })
 function deckOptions(){
  if(vocab)return wordOptions()
- const samples=['あ','が','ぱ','きゃ','ああ','っ','全']
+ const samples=deckSamples(kanaDecks)
  return kanaDecks.map((deck,i)=>{
   const known=records.deck(deck.key,deck.cards.length)?.known?.length||0
   return `<button aria-pressed="${letters===deck}" onclick="deckBox.close();chooseLetters(${i})">
@@ -185,12 +211,18 @@ function openDecks(){
  deckBox.querySelector('[aria-pressed=true]').focus()
 }
 function brand(){
- const name='<strong>Hiragana</strong>'
+ const name='<strong>'+((writing?!penWords():!vocab)&&letters.kata?'Katakana':'Hiragana')+'</strong>'
  const label=writing?penName()+' · '+penIds.length+(penWords()?' từ':penCategory()===0?' chữ':' thẻ'):mode===2&&quizGroups?quizGroups.length+' nhóm · '+q.length+' câu':vocab?wordGroups[group]+' · '+ids.length+' từ':letters.name+' · '+ids.length+' thẻ'
  return `<h1><button class="deck-back" aria-label="Quay lại" onclick="campus.academy.backFromDeck()">‹</button><button class="deck-trigger" aria-haspopup="dialog" aria-controls="${mode===2&&(writing?mixedPen():quizGroups)?'test-setup':writing?'pen-picker':'decks'}" onclick="openDecks()">${name}<span>${label} ${icon('right')}</span></button></h1>`
 }
 function kanaTip(i){
  const {deck,index}=origin.get(data[i])
+ if(deck.kata){
+  const [c,small]=data[i][0],base=c.normalize('NFD')[0]
+  if(small)return c+' + '+small+' nhỏ · Đọc liền một nhịp'
+  if(c!==base)return base+' + '+(c.normalize('NFD')[1]==='\u3099'?'゛':'゜')+' → '+c
+  return ({シ:'Hai nét ngắn bên trái, nét dài đi lên',ツ:'Hai nét ngắn phía trên, nét dài đi xuống',ソ:'Nét dài đi xuống từ bên phải',ン:'Nét dài đi lên từ bên trái',ヲ:'Thường đọc là “o”'})[c]||'Cùng âm với '+data[i][2]
+ }
  if(deck.cards===glides){
   const [base,small]=data[i][0]
   return base+' + '+small+' · Đọc liền trong một nhịp'
@@ -437,6 +469,11 @@ function wordFace(kana,meaning,category){
 function picture(i){
  const alt=vocab?words[i][1]:data[i].slice(4).join(' ')
  const source=origin.get(data[i])
+ if(source?.deck.kata){
+  const glyphs=[...data[i][0]]
+  const strokes=glyphs.map((c,j)=>'<g transform="translate('+109*j+' 0)">'+handwriting.paths(c).map((d,n)=>'<path stroke="'+['#bd4058','#168674','#9462ba','#bd7924'][n%4]+'" d="'+d+'"/>').join('')+'</g>').join('')
+  return '<svg class="picture kana-model" aria-hidden="true" viewBox="0 0 '+109*glyphs.length+' 109" fill="none" stroke-width="5" stroke-linecap="round">'+strokes+'</svg>'
+ }
  const image=vocab?'w'+i:source.deck.prefix+source.index
  return `<img class="picture" draggable="false" alt="${alt}" src="${pictures[image]}">`
 }
@@ -457,7 +494,8 @@ function pronounce(slow=false){
 function playItem(item,slow){
  stopSound()
  const native=learning.recording(learning.get(learning.key(item)))
- const clip=native||(origin.get(item)?.deck.columns?syllableAudio[item[0]]:pronunciations[item[0]])
+ const audio=origin.get(item)?.deck.kata?item[2]:item[0]
+ const clip=native||(origin.get(item)?.deck.columns?syllableAudio[audio]:pronunciations[audio])
  const sound=new Audio()
  const selector=slow?'.listen.slow':'.listen.normal'
  sound.defaultPlaybackRate=slow?0.65:1
@@ -499,14 +537,16 @@ function study(){
 }
 function cardFace(i,back){
  const [kana,rom,word,reading,...meaning]=data[i]
- const columns=origin.get(data[i])?.deck.columns
+ const deck=origin.get(data[i])?.deck,columns=deck?.columns
  const beats=columns===2?word.split('・').map((c,j)=>{
   const focus=kana.includes('っ')?c==='っ':longBeats[kana].includes(j)
   return `<span class="${focus?'focus':''}">${c}</span>`
  }).join(''):''
+ const kataBack=back&&deck?.kata?
+  `<span class="pair"><span lang="ja">${kana}</span><strong class="answer">${rom}</strong></span><span class="example" lang="ja">${word}</span><small>Hiragana · ${[...kana].map(c=>handwriting.paths(c).length).join(' + ')} nét Katakana</small>`:''
  return `<div class="wrap"><button class="card ${back?'illustrated':''}" onclick="flipCard()">
  ${back?picture(i):''}
- ${beats?back?`<span class="term" lang="ja">${kana}</span><strong class="reading">${rom}</strong><small>${meaning.join(' ')}</small><span class="beats" lang="ja">${beats}</span>`:wordFace(kana):vocab?wordFace(kana,back?rom:null,word):back?`<span class="pair"><span lang="ja">${kana}</span><strong class="answer">${rom}</strong></span><span class="example" lang="ja">${word}</span><small>${reading.replace(/-/g,' ')} · ${meaning.join(' ')}</small>${i===44?'<small>Trợ từ を đọc là “o”</small>':''}`:`<span class="glyph" lang="ja">${kana}</span>`}
+ ${kataBack||(beats?back?`<span class="term" lang="ja">${kana}</span><strong class="reading">${rom}</strong><small>${meaning.join(' ')}</small><span class="beats" lang="ja">${beats}</span>`:wordFace(kana):vocab?wordFace(kana,back?rom:null,word):back?`<span class="pair"><span lang="ja">${kana}</span><strong class="answer">${rom}</strong></span><span class="example" lang="ja">${word}</span><small>${reading.replace(/-/g,' ')} · ${meaning.join(' ')}</small>${i===44?'<small>Trợ từ を đọc là “o”</small>':''}`:`<span class="glyph" lang="ja">${kana}</span>`)}
  ${back?(vocab?'':`<span class="memory">${kanaTip(i)}</span>`):`<span class="hint">${icon('flip')} Chạm để lật thẻ</span>${art}<span class="petals" aria-hidden="true"><i></i><i></i><i></i><i></i></span>`}</button>
  <div class="row cardtop"><div class="cardtools">${back?`<button class="listen normal ${activeSound&&activeSound.playbackRate===1?'playing':''}" onclick="pronounce()" aria-label="Nghe lại">${icon('speaker')}<span>Nghe lại</span></button>
  <button class="listen slow ${activeSound&&activeSound.playbackRate<1?'playing':''}" onclick="pronounce(true)" aria-label="Nghe chậm">${icon('slow')}<span>Nghe chậm</span></button>`:''}<button onclick="star()" class="star ${s.stars.includes(i)?'on':''}" aria-label="Đánh dấu" aria-pressed="${s.stars.includes(i)}">${icon('star')}</button></div></div></div>`
@@ -580,11 +620,11 @@ function kanaGrid(list){
  for(const i of list){
   const {deck,index}=origin.get(data[i])
   if(!sections.has(deck))sections.set(deck,[])
-  const column=!filter&&deck.cards===alphabet?({36:3,37:5,44:5,45:1}[index]||'auto'):'auto'
+  const column=!filter&&(deck.cards===alphabet||deck===kataDecks[0])?({36:3,37:5,44:5,45:1}[index]||'auto'):'auto'
   const known=s.known.includes(i)
   sections.get(deck).push(`<button ${known?'class="known"':''} onclick="select(${i})" style="grid-column:${column}"><span lang="ja">${data[i][0]}</span><small>${data[i][1]}</small>${s.stars.includes(i)?'<b>★</b>':''}</button>`)
  }
- return [...sections].map(([deck,buttons])=>`${letters.cards===allCards?'<h3>'+deck.name+'</h3>':''}<div class="grid cols-${deck.columns||5}">${buttons.join('')}</div>`).join('')
+ return [...sections].map(([deck,buttons])=>`${letters===kanaDecks.at(-1)?'<h3>'+deck.name+'</h3>':''}<div class="grid cols-${deck.columns||5}">${buttons.join('')}</div>`).join('')
 }
 function kanaOption(deck,i){
  return `<button aria-pressed="${deck===letters}" onclick="chooseLetters(${i})">${deck.name}</button>`
@@ -629,7 +669,7 @@ function restoreQuiz(){
     (x.listening!==undefined&&typeof x.listening!=='boolean')||
     new Set(x.options.map(i=>x.listening?soundKey(i):data[i][1])).size!==4||
     !Number.isInteger(x.score)||x.score<Number(x.choice===x.q[x.step])||x.score>x.step+Number(x.choice===x.q[x.step]))return
- const answered=new Set(x.q.slice(0,x.step+Number(x.choice!==null)).map(i=>vocab?'w'+i:'h'+allCards.indexOf(data[i])))
+ const answered=new Set(x.q.slice(0,x.step+Number(x.choice!==null)).map(i=>vocab?'w'+i:letters.kata?'k'+kataCards.indexOf(data[i]):'h'+allCards.indexOf(data[i])))
  quizMissed=Array.isArray(x.missed)?x.missed.filter(e=>e&&e.skill===(x.listening?'listen':'read')&&answered.delete(e.id)):[]
  quizGroups=x.groups
  fullQuiz=x.fullQuiz===true
@@ -858,7 +898,7 @@ function render(){
  main.classList.toggle('listening',listening&&!writing)
  const kanaChart=mode===1&&!vocab
  main.classList.toggle('kana-chart',kanaChart)
- main.innerHTML=`<header>${brand()}<div class="tools">${kanaChart?kanaOption(kanaDecks[6],6):''}${mode===2?practicePicker():''}<button class="settings-trigger" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="settings" onclick="openSettings()">${icon('gear')}</button></div></header>`+[study,chart,quiz][mode]()
+ main.innerHTML=`<header>${brand()}<div class="tools">${kanaChart?kanaOption(kanaDecks.at(-1),kanaDecks.length-1):''}${mode===2?practicePicker():''}<button class="settings-trigger" aria-label="Cài đặt" aria-haspopup="dialog" aria-controls="settings" onclick="openSettings()">${icon('gear')}</button></div></header>`+[study,chart,quiz][mode]()
  if(mode===2&&step<q.length)records.put('activeQuiz',JSON.stringify({key:storageKey,groups:quizGroups,q,step,score,choice,options,listening,fullQuiz,missed:quizMissed}))
  else if(records.get('activeQuiz')!==null)records.put('activeQuiz',null)
  const search=main.querySelector('.word-search')

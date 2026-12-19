@@ -12,9 +12,8 @@ const learning=(()=>{
   refs.set(item,add('h'+i,'hiragana',item[0],item[1],item[0],deck.columns===2?item[4]:item[2]+' · '+item.slice(4).join(' ')))
  }
  for(const [i,item] of words.entries())refs.set(item,add('w'+i,'words',item[0],item[1],item[0],romanize(item[0])))
- for(const [i,item] of allCards.slice(0,104).entries()){
-  const katakana=[...item[0]].map(c=>String.fromCharCode(c.charCodeAt(0)+96)).join('')
-  add('k'+i,'kata',katakana,item[1],item[0],item[0])
+ for(const [i,item] of kataCards.entries()){
+  refs.set(item,add('k'+i,'kata',item[0],item[1],item[2],item[2]))
  }
  const kanji=`日 ひ ngày
 月 つき mặt trăng
@@ -173,7 +172,7 @@ const learning=(()=>{
  const key=item=>refs.get(item)
  if(!db.imported){
   let count=0
-  for(const deck of [...kanaDecks,{key:'words1',cards:words}]){
+  for(const deck of [...registeredDecks,{key:'words1',cards:words}]){
    const old=records.parse(records.get(deck.key))
    if(!Array.isArray(old?.known))continue
    for(const i of old.known){

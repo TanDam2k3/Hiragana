@@ -237,6 +237,7 @@ main.kana-chart .filters button.selected:after{background:currentColor}
  #campus .shortcut{padding-inline:11px}
 }
 @media(min-width:720px){
+ #campus .tab-screen[data-view="Học tập"]>.shortcuts{grid-template-columns:repeat(3,minmax(0,1fr))}
  #campus .tab-screen .shortcuts{grid-template-columns:repeat(4,minmax(0,1fr))}
  #campus .shortcut{flex-direction:column;text-align:center;justify-content:flex-start}
 }

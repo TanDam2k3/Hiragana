@@ -144,7 +144,8 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   const compact=state.eight?.simple
   page('Học tập',home,()=>groupTitle('Học theo bài')+row('道','Giáo trình cá nhân','Bắt đầu từ nhập môn hoặc học tiếp',coach.eleven.path)+groupTitle('Tự học')+shortcuts([
    ['cards','Thẻ chữ',()=>openFree(()=>switchDeck(false)),'Lật thẻ xem âm'],['book','Thẻ từ',()=>openFree(()=>switchDeck(true)),'Đoán nghĩa'],
-   ['あ','Hiragana',()=>openFree(()=>switchDeck(false,1)),'Xem bảng chữ'],['lookup','Tra từ',()=>openFree(()=>switchDeck(true,1)),'Tìm theo chủ đề']
+   ['あ','Hiragana',()=>openFree(()=>openAlphabet(false)),'Xem bảng chữ'],['ア','Katakana',()=>openFree(()=>openAlphabet(true)),'Xem bảng chữ'],
+   ['lookup','Tra từ',()=>openFree(()=>switchDeck(true,1)),'Tìm theo chủ đề'],['筆','Tập viết',coach.letters,'Học từng nét']
   ])+buttons(btn('Lý thuyết',openTheory),btn('Mẹo học',openStudyTips),btn('Số đếm và tuổi',openNumbers))+row('辞','Từ điển ngoại tuyến','Tra nghĩa, chia động từ và viết tay',coach.eleven.lookup)+
   (compact?mainBtn('Tiếp tục bài học',()=>coach.seven.stage(coach.seven.current()))+wide('Hiện toàn bộ thư viện',()=>{state.eight.simple=false;save();learn()}):
    groupTitle('Thư viện')+menuHint()+
@@ -686,7 +687,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   setTimeout(()=>URL.revokeObjectURL(link.href),30000)
  }
 
- const keys=[...kanaDecks.map(x=>x.key),'words1','study4','academy5','practiceDay','letterDeck','activeDeck','wordGroup','openToday','motion','autoRead','effects','soundEnabled','theoryChapter','theoryReview','activeQuiz','activeWriting']
+ const keys=[...registeredDecks.map(x=>x.key),'words1','study4','academy5','practiceDay','letterDeck','activeDeck','wordGroup','openToday','motion','autoRead','effects','soundEnabled','theoryChapter','theoryReview','activeQuiz','activeWriting']
  function exportText(){
   const data=Object.fromEntries(keys.map(k=>[k,records.get(k)]))
   data.target9=records.get('target9')
@@ -696,13 +697,14 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   const obj=JSON.parse(text)
   if(text.length>3000000||obj?.app!=='Hiragana'||obj.version!==1||!obj.data)throw Error()
   const data=obj.data
+  for(const deck of kataDecks)data[deck.key]??=null
   if(data.theoryReview===undefined)data.theoryReview=null
   if(data.theoryReview!==null&&!validTheoryLog(records.parse(data.theoryReview)))throw Error()
   if(data.target9!=null&&!['80','85','90','95'].includes(data.target9))throw Error()
   for(const k of keys)if(data[k]!==null&&typeof data[k]!=='string')throw Error()
   if(!L.valid(records.parse(data.study4)))throw Error()
   const unique=(a,check)=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(check)
-  const deckSize=key=>key==='words1'?words.length:kanaDecks.find(d=>d.key===key)?.cards.length
+  const deckSize=key=>key==='words1'?words.length:registeredDecks.find(d=>d.key===key)?.cards.length
   if(data.practiceDay!==null){
    const d=records.parse(data.practiceDay)
    if(typeof d?.date!=='string'||!unique(d.cards,id=>dailyIds.has(id)))throw Error()
@@ -719,10 +721,11 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   if(data.activeWriting!==null){
    const w=records.parse(data.activeWriting)
    if(!deckSize(w?.key)||!natural(w.id)||!natural(w.source)||data.activeWriting.length>250000)throw Error()
-   const kana=kanaDecks[w.source]?.cards
+   const family=decksFor(w.key==='words1'?data.letterDeck:w.key)
+   const kana=family[w.source]?.cards
    const mixed=w.groups===undefined?null:mixedPool(w.groups,w.key)
    if(w.groups!==undefined&&(!mixed||JSON.stringify(w.groups)!==JSON.stringify(records.parse(data.activeQuiz)?.groups)))throw Error()
-   const pool=mixed&&w.source===(w.key==='words1'?kanaDecks.length:allIndex(false))?mixed:kana?kana.map((_,i)=>i):groupIds[w.source-kanaDecks.length]
+   const pool=mixed&&w.source===(w.key==='words1'?wordOffset:family.length-1)?mixed:kana?kana.map((_,i)=>i):groupIds[w.source-wordOffset]
    if(!pool?.includes(w.id)||!unique(w.order,id=>pool.includes(id))||!w.order.includes(w.id)||
       w.order.length!==(w.penFull===false?Math.min(10,pool.length):pool.length)||
       !validInk(w,(kana||words)[w.id][0].length))throw Error()
@@ -731,7 +734,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    const a=records.parse(data.academy5)
    if(!valid(a))throw Error()
   }
-  for(const deck of [...kanaDecks,{key:'words1',cards:words}]){
+  for(const deck of [...registeredDecks,{key:'words1',cards:words}]){
    if(!data[deck.key])continue
    const s=JSON.parse(data[deck.key]),size=deck.cards.length
    if(!natural(s.pos)||s.pos>=Math.max(1,s.deck.length)||s.known.length+s.deck.length!==size||![s.known,s.deck,s.stars].every(a=>Array.isArray(a)&&new Set(a).size===a.length&&a.every(i=>Number.isInteger(i)&&i>=0&&i<size))||new Set([...s.known,...s.deck]).size!==size)throw Error()
@@ -767,7 +770,7 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    if(data.target9&&!merge)changes.set('target9',data.target9)
    for(const k of keys){
     changes.set(k,data[k])
-    if(['study4','academy5','words1','practiceDay','theoryReview',...kanaDecks.map(d=>d.key)].includes(k))changes.set(k+'.backup',data[k])
+    if(['study4','academy5','words1','practiceDay','theoryReview',...registeredDecks.map(d=>d.key)].includes(k))changes.set(k+'.backup',data[k])
    }
    const old=[...changes.keys()].map(k=>[k,localStorage.getItem(k)])
    const put=([k,v])=>v===null?localStorage.removeItem(k):localStorage.setItem(k,v)
