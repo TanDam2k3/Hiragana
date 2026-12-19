@@ -226,8 +226,8 @@ function openDecks(){
  deckBox.querySelector('[aria-pressed=true]').focus()
 }
 function brand(){
- const name='<strong>'+(matchDirection?'Đối chiếu':blended()?'Trộn':(writing?!penWords():!vocab)&&letters.kata?'Katakana':'Hiragana')+'</strong>'
- const label=matchDirection?({h:'あ → ア',k:'ア → あ',both:'あ ↔ ア'})[matchDirection]+' · '+q.length+' câu':blended()?'あ + ア · '+(writing?penIds.length+' thẻ':q.length+' câu'):writing?penName()+' · '+penIds.length+(penWords()?' từ':penCategory()===0?' chữ':' thẻ'):mode===2&&quizGroups?quizGroups.length+' nhóm · '+q.length+' câu':vocab?wordGroups[group]+' · '+ids.length+' từ':letters.name+' · '+ids.length+' thẻ'
+ const name='<strong>'+(romanQuiz(matchDirection)?'Chọn chữ':matchDirection?'Đối chiếu':blended()?'Trộn':(writing?!penWords():!vocab)&&letters.kata?'Katakana':'Hiragana')+'</strong>'
+ const label=matchDirection?({h:'あ → ア',k:'ア → あ',both:'あ ↔ ア','roman-h':'a → あ','roman-k':'a → ア','roman-both':'あ / ア'})[matchDirection]+' · '+q.length+' câu':blended()?'あ + ア · '+(writing?penIds.length+' thẻ':q.length+' câu'):writing?penName()+' · '+penIds.length+(penWords()?' từ':penCategory()===0?' chữ':' thẻ'):mode===2&&quizGroups?quizGroups.length+' nhóm · '+q.length+' câu':vocab?wordGroups[group]+' · '+ids.length+' từ':letters.name+' · '+ids.length+' thẻ'
  return `<h1><button class="deck-back" aria-label="Quay lại" onclick="campus.academy.backFromDeck()">‹</button><button class="deck-trigger" aria-haspopup="dialog" aria-controls="${mode===2&&(writing?mixedPen():quizGroups)?'test-setup':writing?'pen-picker':'decks'}" onclick="openDecks()">${name}<span>${label} ${icon('right')}</span></button></h1>`
 }
 function kanaTip(i){
@@ -667,7 +667,7 @@ function answer(i){
  choice=i
  const skill=listening?'listen':'read',id=learning.key(data[q[step]])
  if(i!==q[step])quizMissed.push({id,skill})
- learning.record(id,skill,i===q[step],'Đã chọn '+(matchDirection?counterparts.get(data[i]):data[i][listening?0:1]))
+ learning.record(id,skill,i===q[step],'Đã chọn '+(matchDirection?matchingAnswer(data[i]):data[i][listening?0:1]))
  cue(i===q[step]?'correct':'wrong')
  if(i===q[step])score++
  render()
@@ -709,6 +709,11 @@ function quiz(){
  if(choice===null&&!options.includes(i)){
   const candidates=new Map()
   for(const j of quizPool()){
+   if(romanQuiz(matchDirection)){
+    // Homophones such as じ and ぢ cannot be competing answers to "ji".
+    if(isKata(data[j])===isKata(data[i])&&data[j][1]!==data[i][1])candidates.set(data[j][1],j)
+    continue
+   }
    if(matchDirection){
     if(j!==i&&isKata(data[j])===isKata(data[i]))candidates.set(counterparts.get(data[j]),j)
     continue
@@ -720,10 +725,11 @@ function quiz(){
   options=shuffle([i,...shuffle([...candidates.values()]).slice(0,3)])
  }
  if(writing)return writingPad()
- const prompt=listening?listeningPanel():`<div class="panel question">${art}${vocab||origin.get(data[i])?.deck.columns===2?wordFace(data[i][0]):`<span class="glyph" lang="ja">${data[i][0]}</span>`}</div>`
- const feedback=matchDirection?(choice===i?'Đúng! ':'Đáp án: ')+data[i][0]+' → '+counterparts.get(data[i])+' · '+data[i][1]:choice===i?'Chính xác!':'Đáp án đúng là '+data[i][1]
- return progress(matchDirection?(isKata(data[i])?'Chọn Hiragana':'Chọn Katakana'):blended()&&listening?'Nghe · '+scriptName(data[i]):listening?'Nghe và chọn':vocab?'Chọn nghĩa tiếng Việt':'Chọn cách đọc',step+1,q.length)+prompt+`
- <div class="choices">${options.map(j=>`<button class="${choice===null?'':j===i?'right':j===choice?'wrong':''}" onclick="answer(${j})">${matchDirection||listening?`<span lang="ja">${matchDirection?counterparts.get(data[j]):data[j][0]}</span>`:data[j][1]}</button>`).join('')}</div>
+ const roman=romanQuiz(matchDirection)
+ const prompt=roman?`<div class="panel question">${art}<span class="glyph roman-prompt">${data[i][1]}</span></div>`:listening?listeningPanel():`<div class="panel question">${art}${vocab||origin.get(data[i])?.deck.columns===2?wordFace(data[i][0]):`<span class="glyph" lang="ja">${data[i][0]}</span>`}</div>`
+ const feedback=roman?(choice===i?'Đúng! ':'Đáp án: ')+data[i][1]+' → '+data[i][0]:matchDirection?(choice===i?'Đúng! ':'Đáp án: ')+data[i][0]+' → '+counterparts.get(data[i])+' · '+data[i][1]:choice===i?'Chính xác!':'Đáp án đúng là '+data[i][1]
+ return progress(roman?'Chọn '+scriptName(data[i]):matchDirection?(isKata(data[i])?'Chọn Hiragana':'Chọn Katakana'):blended()&&listening?'Nghe · '+scriptName(data[i]):listening?'Nghe và chọn':vocab?'Chọn nghĩa tiếng Việt':'Chọn cách đọc',step+1,q.length)+prompt+`
+ <div class="choices">${options.map(j=>`<button class="${choice===null?'':j===i?'right':j===choice?'wrong':''}" onclick="answer(${j})">${matchDirection||listening?`<span lang="ja">${matchDirection?matchingAnswer(data[j]):data[j][0]}</span>`:data[j][1]}</button>`).join('')}</div>
  <div id="feedback" role="status">${choice===null?'':(listening?(choice===i?'Đúng! ':'Đáp án: ')+data[i][0]+' · '+data[i][1]:feedback)+ `<button class="primary" onclick="nextQuestion()">${step===q.length-1?'Xem kết quả':'Câu tiếp theo'} ${icon('right')}</button>`}</div>`
 }
 function bindSwipe(){

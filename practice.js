@@ -1,11 +1,14 @@
 // Reading and listening keep independent rounds while switching practice tabs.
 let listening=false,writing=false
-let matchDirection,matchRetry=false,testDirection
+let matchDirection,matchRetry=false,testDirection,testScript
+const romanQuiz=dir=>['roman-h','roman-k','roman-both'].includes(dir)
+const bothScripts=dir=>dir==='both'||dir==='roman-both'
+const matchingAnswer=item=>romanQuiz(matchDirection)?item[0]:counterparts.get(item)
 const rounds=new Map()
 const practiceNames=['Đọc','Luyện nghe','Luyện viết']
 const practiceBox=document.getElementById('practice-box')
 function practicePicker(){
- if(matchDirection)return `<button class="practice-picker" aria-haspopup="dialog" aria-controls="test-setup" onclick="openTestSetup()">Ghép chữ${icon('right')}</button>`
+ if(matchDirection)return `<button class="practice-picker" aria-haspopup="dialog" aria-controls="test-setup" onclick="openTestSetup()">${romanQuiz(matchDirection)?'Romaji':'Ghép chữ'}${icon('right')}</button>`
  const current=writing?2:listening?1:0
  return `<button class="practice-picker" aria-haspopup="dialog" aria-controls="practice-box" onclick="openPractice()">${practiceNames[current]}${icon('right')}</button>`
 }
@@ -13,7 +16,7 @@ function openPractice(){
  const current=writing?2:listening?1:0
  practiceBox.innerHTML=practiceNames.map((name,i)=>
   `<button aria-pressed="${i===current}" onclick="practiceBox.close();practice(${i})">${name}${i===current?icon('yes'):''}</button>`).join('')
- practiceBox.insertAdjacentHTML('beforeend','<button onclick="practiceBox.close();openMatching()">Ghép chữ</button>')
+ practiceBox.insertAdjacentHTML('beforeend','<button onclick="practiceBox.close();openMatching()">Ghép chữ</button><button onclick="practiceBox.close();openRomanQuiz()">Romaji</button>')
  practiceBox.showModal()
  positionPractice()
  practiceBox.querySelector('[aria-pressed=true]').focus({preventScroll:true})
@@ -481,10 +484,10 @@ function testPool(useWords,i,family=kanaDecks){
 function matchPool(groups,key,direction){
  const pool=mixedPool(groups,key)
  if(direction===undefined)return pool
- if(!pool||key!==blendKey||!['h','k','both'].includes(direction))return null
+ if(!pool||key!==blendKey||(!romanQuiz(direction)&&!['h','k','both'].includes(direction)))return null
  return pool.filter(i=>{
   const item=blendDecks.at(-1).cards[i]
-  return counterparts.has(item)&&(direction==='both'||isKata(item)===(direction==='k'))
+  return counterparts.has(item)&&(bothScripts(direction)||isKata(item)===(direction==='k'||direction==='roman-k'))
  })
 }
 function validMatchRound(x,pool){
@@ -492,6 +495,7 @@ function validMatchRound(x,pool){
  if(!pool||x.listening||!Array.isArray(x.q)||!Array.isArray(x.options)||!pool.includes(x.q[x.step]))return false
  const cards=blendDecks.at(-1).cards
  if(!x.options.every(i=>pool.includes(i)&&isKata(cards[i])===isKata(cards[x.q[x.step]])))return false
+ if(romanQuiz(x.direction)&&new Set(x.options.map(i=>cards[i][1])).size!==4)return false
  const count=x.fullQuiz?pool.length:Math.min(10,pool.length)
  return x.retry===true?x.q.length>0&&x.q.length<=count:x.q.length===count
 }
@@ -517,7 +521,7 @@ function mixedRound(useFull,prioritize){
  const rank=new Map((prioritize?learning.due():[]).map((k,i)=>[k,i]))
  const order=i=>rank.get(learning.key(data[i]))??Infinity
  const sorted=shuffle(pool).sort((a,b)=>order(a)-order(b))
- if(blended()&&(!matchDirection||matchDirection==='both')){
+ if(blended()&&(!matchDirection||bothScripts(matchDirection))){
   // Include each chosen group in each script, keeping the due order within it.
   const half=kata=>{
    const candidates=sorted.filter(i=>isKata(data[i])===kata)
@@ -538,31 +542,36 @@ function mixedRound(useFull,prioritize){
 }
 const mixedPen=()=>quizGroups&&penGroup===studySource()
 let testFamily
-const testTab=()=>testKind===3?4:testWords?1:testFamily===blendDecks?3:testFamily===kataDecks?2:0
+const testTab=()=>testKind>=3?testKind+1:testWords?1:testFamily===blendDecks?3:testFamily===kataDecks?2:0
 let testKind=0,testWords=false,testChoices=[],testFull=false,fullQuiz=false
-function openMatching(){openTestSetup(true)}
-function openTestSetup(forceMatching=false){
- testDirection=matchDirection||'both'
+function openMatching(){openTestSetup(3)}
+function openRomanQuiz(){openTestSetup(4)}
+function openTestSetup(requestedKind){
+ const roman=romanQuiz(matchDirection)
+ testDirection=!roman&&matchDirection||'both'
+ testScript=roman?matchDirection:'roman-h'
  testFull=writing?penFull:mode===2&&fullQuiz
- testKind=forceMatching===true?3:mode===2?(matchDirection?3:writing?2:listening?1:0):0
+ testKind=requestedKind===3||requestedKind===4?requestedKind:mode===2?(roman?4:matchDirection?3:writing?2:listening?1:0):0
  testWords=writing?penWords():vocab
  testFamily=blended()?blendDecks:kanaDecks
- testChoices=[new Set([0]),new Set([group]),new Set([0]),new Set([0]),new Set([0])]
+ testChoices=[new Set([0]),new Set([group]),new Set([0]),new Set([0]),new Set([0]),new Set([0])]
  testChoices[kanaDecks===kataDecks?2:0]=new Set([kanaDecks.indexOf(letters)])
- if(quizGroups)testChoices[matchDirection?4:blended()?3:vocab?1:kanaDecks===kataDecks?2:0]=new Set(quizGroups)
- if(testKind!==3&&writing&&!mixedPen())testChoices[testTab()]=new Set([testWords?penGroup-wordOffset:penGroup])
+ if(quizGroups)testChoices[roman?5:matchDirection?4:blended()?3:vocab?1:kanaDecks===kataDecks?2:0]=new Set(quizGroups)
+ if(testKind<3&&writing&&!mixedPen())testChoices[testTab()]=new Set([testWords?penGroup-wordOffset:penGroup])
  testSetup.showModal()
  showTestGroups()
  testSetup.querySelector('.setup-body').scrollTop=0
 }
 function showTestGroups(){
- const match=testKind===3
+ const match=testKind>=3
  testSetup.querySelector('[data-words]').parentElement.hidden=match
- testSetup.querySelector('.directions').hidden=!match
- testSetup.querySelector('#content-label').textContent=match?'Chiều ghép chữ':'Nội dung'
+ testSetup.querySelector('.directions').hidden=testKind!==3
+ testSetup.querySelector('.roman-targets').hidden=testKind!==4
+ testSetup.querySelector('#content-label').textContent=testKind===4?'Bảng chữ cần chọn':match?'Chiều ghép chữ':'Nội dung'
  if(match){
+  const samples=testKind===4?['a','ga','pa','kya','全']:['あア','がガ','ぱパ','きゃ','全']
   testSetup.querySelector('.setup-groups').innerHTML=kataDecks.map(({name,cards},i)=>
-   `<button data-group="${i}" class="${i===4?'blend-all':''}"><span lang="ja">${['あア','がガ','ぱパ','きゃ','全'][i]}</span><span>${name}<small>${cards.length} cặp</small></span></button>`).join('')
+   `<button data-group="${i}" class="${i===4?'blend-all':''}"><span lang="ja">${samples[i]}</span><span>${name}<small>${testKind===4?cards.length*(bothScripts(testScript)?2:1)+' câu':cards.length+' cặp'}</small></span></button>`).join('')
   syncTestSetup()
   return
  }
@@ -578,7 +587,9 @@ function showTestGroups(){
  syncTestSetup()
 }
 function syncTestSetup(){
- const match=testKind===3
+ const match=testKind>=3
+ const two=bothScripts(testKind===4?testScript:testDirection)
+ for(const b of testSetup.querySelectorAll('[data-target-script]'))b.setAttribute('aria-pressed',String(b.dataset.targetScript===testScript))
  for(const b of testSetup.querySelectorAll('[data-direction]'))b.setAttribute('aria-pressed',String(b.dataset.direction===testDirection))
  for(const [key,value] of Object.entries({full:Number(testFull),kind:testKind,words:testTab()})){
   testSetup.querySelectorAll('[data-'+key+']').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset[key]===value)))
@@ -588,13 +599,13 @@ function syncTestSetup(){
  for(const b of testSetup.querySelectorAll('[data-group]')){
   const i=+b.dataset.group,on=selected.has(i)
   b.setAttribute('aria-pressed',String(on))
-  if(on)total+=match?kataDecks[i].cards.length*(testDirection==='both'?2:1):testWords?groupIds[i].length:testFamily[i].cards.length
+  if(on)total+=match?kataDecks[i].cards.length*(two?2:1):testWords?groupIds[i].length:testFamily[i].cards.length
  }
  testSetup.querySelector('#test-count').textContent=!total?'Chọn ít nhất 1 nhóm':match?total+' câu':testTab()===3?'Hiragana + Katakana':selected.size===1?'Có thể chọn nhiều nhóm':selected.size+' nhóm · '+total+(testWords?' từ':' thẻ')
  testSetup.querySelector('#start-test').disabled=!total
  const unit=testKind===2?'thẻ':'câu'
  testSetup.querySelector('.quiz-length').setAttribute('aria-label',testKind===2?'Số thẻ luyện viết':'Số câu hỏi')
- testSetup.querySelector('[data-full="0"]').textContent=testTab()===3||match&&testDirection==='both'?'5 + 5 '+unit:'Tối đa 10 '+unit
+ testSetup.querySelector('[data-full="0"]').textContent=testTab()===3||match&&two?'5 + 5 '+unit:'Tối đa 10 '+unit
  testSetup.querySelector('[data-full="1"]').textContent='Hết bộ · '+total.toLocaleString('vi-VN')+' '+unit
 }
 testSetup.onclick=e=>{
@@ -607,6 +618,7 @@ testSetup.onclick=e=>{
   return
  }
  if(b.hasAttribute('data-full'))testFull=!!+b.dataset.full
+ else if(b.hasAttribute('data-target-script')){testScript=b.dataset.targetScript;showTestGroups();return}
  else if(b.hasAttribute('data-direction'))testDirection=b.dataset.direction
  else if(b.hasAttribute('data-kind')){
   testKind=+b.dataset.kind
@@ -619,7 +631,7 @@ testSetup.onclick=e=>{
   showTestGroups()
   return
  }else if(b.hasAttribute('data-group')){
-  const i=+b.dataset.group,all=testKind===3?kataDecks.length-1:allIndex(testWords,testFamily),selected=testChoices[testTab()]
+  const i=+b.dataset.group,all=testKind>=3?kataDecks.length-1:allIndex(testWords,testFamily),selected=testChoices[testTab()]
   if(selected.has(i))selected.delete(i)
   else{
    if(i===all)selected.clear()
@@ -636,7 +648,7 @@ function startTest(){
  const index=chosen.length===1?chosen[0]:allIndex(testWords,testFamily)
  testSetup.close()
  campus.academy.enterTest()
- const match=testKind===3
+ const match=testKind>=3
  if(!match&&testWords){
   group=index
   records.put('wordGroup',String(group))
@@ -647,7 +659,7 @@ function startTest(){
  }
  filter=0;topic=''
  loadDeck(!match&&testWords,match||testTab()===3)
- if(match)matchDirection=testDirection
+ if(match)matchDirection=testKind===4?testScript:testDirection
  if(blended()||chosen.length>1)quizGroups=chosen
  rounds.clear()
  fullQuiz=testFull

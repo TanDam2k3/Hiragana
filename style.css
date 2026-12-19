@@ -1035,3 +1035,8 @@ main.matching .choices button span{font-size:clamp(24px,4.3vh,38px);line-height:
 @media(max-width:365px),(orientation:landscape) and (max-width:710px) and (max-height:540px){
  #test-setup .setup-tabs:has([data-kind]){display:grid;grid-template-columns:1fr 1fr}
 }
+main .question .glyph.roman-prompt{font-family:inherit;font-size:min(22vw,13vh,116px);font-weight:900;line-height:1.15}
+.roman-targets button span{font-size:19px;line-height:1.25}
+#test-setup .setup-tabs:has([data-kind]){display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+#test-setup [data-kind]{grid-column:span 2}
+#test-setup :is([data-kind="3"],[data-kind="4"]){grid-column:span 3}
