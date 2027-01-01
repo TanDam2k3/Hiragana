@@ -193,8 +193,27 @@ const campus=(()=>{
   area.querySelector('select').onchange=e=>notebook(e.target.value,history,up)
  }
  // Daily lessons and independent reviews share one face and reveal interaction.
+ function essentialFlash(c,ratings){
+  const flip=b=>{
+   const back=b.getAttribute('aria-pressed')!=='true'
+   b.setAttribute('aria-pressed',back)
+   b.querySelector('.flash-front').hidden=back
+   b.querySelector('.flash-back').hidden=!back
+   const controls=b.closest('.recall13').querySelector('.reveal-controls')
+   if(!controls.children.length)controls.innerHTML=ratings()
+   controls.hidden=!back
+  }
+  const front='<span class="flash-front"><small>TIẾNG NHẬT</small>'+essentialArt(c.face)+
+   '<strong lang="ja">'+esc(c.face)+'</strong><span>'+icon('flip')+' Chạm để lật thẻ</span></span>'
+  const back='<span class="flash-back" hidden><small>NGHĨA TIẾNG VIỆT</small>'+essentialArt(c.face)+
+   '<b>'+esc(c.answer)+'</b>'+jp(c.face)+(c.detail?'<span>'+esc(c.detail)+'</span>':'')+
+   '<span>'+icon('flip')+' Lật lại</span></span>'
+  return '<div class="recall13 essential-flash">'+btn(front+back,flip,'recall-face','aria-pressed="false"')+
+   audio(c.id)+'<div class="reveal-controls" hidden></div><div class="hub-feedback" role="status"></div></div>'
+ }
  function recallFace(id,ratings){
   const c=get(id)
+  if(c.group==='essential')return essentialFlash(c,ratings)
   const size=[...String(c.face)].length
   const text=esc(c.face)
   const hint=c.group==='hiragana'||c.group==='kata'?'Đọc chữ này':'Nhớ lại trước khi lật thẻ'
@@ -359,7 +378,7 @@ const campus=(()=>{
   const old=routeMode&&db.sessions[n]
   const validTask=t=>get(t?.id)&&['read','listen'].includes(t.skill)
   const state=old&&Array.isArray(old.items)&&old.items.length&&old.items.every(validTask)&&
-   Number.isInteger(old.at)&&old.at>=0&&old.at<=old.items.length&&Array.isArray(old.wrong)&&old.wrong.every(validTask)?old:{items:tasks.map(({id,skill,pool})=>({id,skill,pool})),at:0,wrong:[],retest:false}
+   Number.isInteger(old.at)&&old.at>=0&&old.at<=old.items.length&&Array.isArray(old.wrong)&&old.wrong.every(validTask)?old:{items:tasks.map(({id,skill,pool,mode})=>({id,skill,pool,mode})),at:0,wrong:[],retest:false}
   const persist=()=>{if(routeMode){L.refresh();db.sessions[n]=state;L.save()}}
   function commitResult(){
    const missed=state.wrong,passed=routeMode&&(state.retest?!missed.length:missed.length<=state.items.length*.2)
@@ -373,13 +392,14 @@ const campus=(()=>{
   }
   function finish(){
    const missed=state.wrong,passed=commitResult()
-   const caption=routeMode?(passed?'Đã qua bài '+(n+1):'Ôn lại các mục sai để qua bài'):'câu đúng'
+   const special=get(state.items[0]?.id)?.group==='essential'
+   const caption=special&&state.items[0].skill==='self'?'thẻ đã nhớ':routeMode?(passed?'Đã qua bài '+(n+1):'Ôn lại các mục sai để qua bài'):'câu đúng'
    const retry=()=>drill(missed,up,passed?null:n)
    page('Kết quả',up,()=>`<section class="result13">
     ${resultSummary(state.items.length-missed.length,state.items.length,caption)}
     ${missed.length?mainBtn('Luyện lại '+missed.length+' mục sai',retry):''}
     ${passed&&n+1<L.plan.length?btn('Bài tiếp theo',()=>lesson(n+1),missed.length?'hub-wide':'hub-action'):''}
-    ${btn('Về Hôm nay',home,'hub-wide')}
+    ${special?btn('Quay lại',up,'hub-wide'):btn('Về Hôm nay',home,'hub-wide')}
     </section>
     ${missed.length?'<h3 class="section13">Chọn từng mục để ôn</h3>':''}
     ${missed.map(t=>row('!',jp(get(t.id).face),get(t.id).answer,()=>drill([t],up))).join('')}`)
@@ -393,7 +413,7 @@ const campus=(()=>{
     return
    }
    const position=session?.position??state.at+1,total=session?.total??state.items.length
-   const title=session?.title??((skill==='self'?'Tự ôn':skillNames[skill])+' · '+position+' / '+total)
+   const title=session?.title??((c.group==='essential'&&skill==='self'?'Flashcard':task.mode==='reverse'?'Việt → Nhật':skill==='self'?'Tự ôn':skillNames[skill])+' · '+position+' / '+total)
    const meter=`<progress class="round-meter" aria-label="Tiến độ bài học" value="${position}" max="${total}"></progress>`
    let locked=false
    let began=performance.now(),paused=0,away=0,guessed=false
@@ -412,12 +432,17 @@ const campus=(()=>{
     if(state.at===state.items.length)commitResult();else persist()
     stopSound()
     cue(ok?'correct':'wrong')
+    if(c.group==='essential'&&skill==='self'&&!session){
+     run()
+     return
+    }
     const feedback=area.querySelector('.hub-feedback')
     // Old actions must not look actionable after an answer has been recorded.
     if(skill==='self')area.querySelector('.reveal-controls').hidden=true
     if(skill==='speak')feedback.previousElementSibling.hidden=true
     for(const el of area.querySelectorAll('.guess11,.guess11+.hub-wide'))el.hidden=true
-    feedback.innerHTML=`<p class="${ok?'hub-good':'hub-bad'}">${skill==='self'?(ok?'Đã nhớ thẻ này':'Sẽ ôn lại'):(ok?'Đúng rồi!':'Ôn lại')+' · '+jp(c.face)+' — '+esc(c.answer)}</p>${ok?"":academy.coach.seven.explain(id,skill,wrong)}${mainBtn(state.at===state.items.length?(session?'Tiếp tục':'Xem kết quả'):'Tiếp theo',session?session.next:run)}`
+    const illustration=c.group==='essential'&&!area.querySelector('.round-face .essential-art')?essentialArt(c.face):''
+    feedback.innerHTML=illustration+`<p class="${ok?'hub-good':'hub-bad'}">${skill==='self'?(ok?'Đã nhớ thẻ này':'Sẽ ôn lại'):(ok?'Đúng rồi!':'Ôn lại')+' · '+jp(c.face)+' — '+esc(c.answer)+(c.reading?' · '+jp(c.reading):'')}</p>${ok?"":academy.coach.seven.explain(id,skill,wrong)}${mainBtn(state.at===state.items.length?(session?'Tiếp tục':'Xem kết quả'):'Tiếp theo',session?session.next:run)}`
     feedback.querySelector('.hub-action')?.focus({preventScroll:true})
     feedback.scrollIntoView({block:'nearest'})
    }
@@ -435,7 +460,27 @@ const campus=(()=>{
     return
    }
    const pair=skill==='pair',listen=skill==='listen'&&soundEnabled
-   const reverse=listen||pair
+   if(task.mode==='type'){
+    page('Gõ cách đọc · '+position+' / '+total,up,()=>meter+
+     '<div class="hub-panel hub-face round-face">'+essentialArt(c.face)+'<b>'+esc(c.answer)+'</b></div>'+
+     '<input class="entry essential-input" maxlength="64" lang="ja" aria-label="Cách đọc" placeholder="Nhập Hiragana hoặc Katakana" autocomplete="off">'+
+     mainBtn('Kiểm tra',()=>check(false))+btn('Xem đáp án',()=>check(true),'hub-wide')+
+     '<div class="hub-feedback" role="status"></div>')
+    const input=area.querySelector('.essential-input')
+    const normalize=s=>hira8(s).replace(/[~〜～…。.\s]/g,'')
+    function check(skip){
+     if(locked)return
+     const answer=normalize(input.value)
+     if(!skip&&!answer){input.focus();return}
+     const ok=!skip&&c.audio.split('、').some(s=>normalize(s)===answer)
+     input.disabled=true
+     for(const b of area.querySelectorAll('button'))b.hidden=true
+     mark(ok,skip?'Cần xem đáp án':'Đã gõ '+input.value.slice(0,60),skip)
+    }
+    input.onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing){e.preventDefault();e.stopPropagation();check(false)}}
+    return
+   }
+   const reverse=listen||pair||task.mode==='reverse'
    const label=x=>reverse?x.face:x.answer
    const sameSound=x=>latin8(x.audio).replace(/wo/g,'o').replace(/ou/g,'oo').replace(/ei/g,'ee')
    const pairList=pair?task.pool||[...contrasts.find(a=>a[0].includes(c.face))[0]].map(letterId):null
@@ -449,7 +494,7 @@ const campus=(()=>{
     choices.push(candidate);seen.add(label(other))
     if(choices.length>=4)break
    }
-   page(title,up,()=>meter+`<div class="hub-panel hub-face round-face${!reverse&&[...String(c.face)].length===1?' single':''}">${listen?'♪':pair?c.answer:jp(c.face)}<small>${listen?'Chọn nội dung vừa nghe':pair?'Chọn chữ tương ứng':skill==='listen'?'Âm thanh tắt · Bật để luyện nghe':'Chọn đáp án đúng'}</small></div>
+   page(title,up,()=>meter+`<div class="hub-panel hub-face round-face${!reverse&&[...String(c.face)].length===1?' single':''}">${listen?'♪':pair?c.answer:task.mode==='reverse'?essentialArt(c.face)+'<b>'+esc(c.answer)+'</b>':jp(c.face)}<small>${listen?'Chọn nội dung vừa nghe':pair?'Chọn chữ tương ứng':skill==='listen'?'Âm thanh tắt · Bật để luyện nghe':'Chọn đáp án đúng'}</small></div>
     ${listen?audio(id,'Nghe lại'):''}
     <div class="hub-choices">${shuffle(choices).map(x=>btn(esc(label(get(x))),b=>{
      if(locked)return

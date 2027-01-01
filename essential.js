@@ -120,3 +120,30 @@ const essentialPages=[
   ['ああ','','thán từ thể hiện sự ngại ngùng, bối rối, xấu hổ']
  ]]
 ]
+
+// Keep the scenes keyed by headword so reordering pages cannot move an illustration.
+function essentialArt(face){
+ const scene=essentialScenes[face]
+ if(!scene)return ''
+ const draw=(name,x,y,size)=>'<g transform="translate('+x+' '+y+') scale('+size/36+')">'+essentialIcons[name]+'</g>'
+ const label=(x,y,size,value)=>'<text x="'+x+'" y="'+y+'" text-anchor="middle" font-family="sans-serif" font-weight="bold" font-size="'+size+'" fill="#243864">'+value+'</text>'
+ const panel=(x,y,w,h,color)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="8" fill="'+color+'"/>'
+ let body=''
+ const value=scene.slice(1)
+ if(scene[0]==='#'){
+  const x=[62,134,98][value%3],y=value%3===2?14:61
+  body=draw('🧑',17,61,43)+draw('👩',170,61,43)+draw(+value<3?'🍎':'🧒',x,y,34)+
+   '<path d="M'+(x+17)+' '+(y-1)+'l-7 -10h14z" fill="#ef6252"/>'+label(38,120,11,'Tôi')+label(191,120,11,'Bạn')
+ }else if(scene[0]==='@'){
+  body=[0,1,2].map(i=>panel(33+i*56,42,50,51,i===+value?'#ffcb63':'white')+label(58+i*56,76,24,12+i)).join('')+label(58,35,12,'Hôm nay')
+ }else if(scene[0]==='%'){
+  body=panel(68,19,94,90,'white')+panel(68,19,94,25,'#fb7264')+panel(86,11,7,19,'#435991')+panel(135,11,7,19,'#435991')+label(115,90,38,value)
+ }else if(scene[0]==='$'){
+  body=panel(74,21,82,86,'white')+label(115,85,57,value)
+ }else{
+  const [main,extra]=scene.split('+')
+  body=draw(main,43,14,98)+'<circle cx="162" cy="81" r="34" fill="white"/>'+draw(extra,137,56,50)
+ }
+ const svg='<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 230 130"><path fill="#def3f0" d="M15 72Q14 10 102 7T213 62Q229 119 133 122T15 72"/><ellipse cx="115" cy="109" rx="75" ry="6" fill="#234575" opacity=".09"/><path fill="#ffac37" d="M32 18l4 10 10 4-10 4-4 10-4-10-10-4 10-4zM189 13l3 8 8 3-8 3-3 8-3-8-8-3 8-3z"/>'+body+'</svg>'
+ return '<img class="essential-art" alt="" src="data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)+'">'
+}

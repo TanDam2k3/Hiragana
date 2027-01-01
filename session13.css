@@ -213,3 +213,25 @@ main header .practice-picker .picker-mini{display:none}
  #campus .exam13>.hub-choices button{min-height:48px;padding:6px;font-size:16px;overflow-wrap:anywhere}
  #campus .exam13>.hub-wide:last-child{grid-area:4/2;margin:4px 0 0;min-height:40px;padding:4px;font-size:14px}
 }
+
+/* Illustrated vocabulary */
+#campus .essential-art{display:block;width: min(240px,90%);height:auto;aspect-ratio:23/13;margin:0 auto}
+#campus .hub-row i:has(.essential-art){width:64px;height:46px;background:transparent}
+#campus .hub-row i .essential-art{width:100%}
+#campus .essential-flash .recall-face{width:100%;padding:18px 12px;border-radius:24px;cursor:pointer}
+#campus .essential-flash .recall-face>span{display:flex;flex-direction:column;align-items:center;gap:clamp(8px,2dvh,18px);width:100%;line-height:1.4}
+#campus .essential-flash .recall-face>span[hidden]{display:none}
+#campus .essential-flash small{font-size:12px;letter-spacing:1.5px;color:var(--subtle)}
+#campus .essential-flash .flash-front .essential-art{width:min(94%,42dvh,340px)}
+#campus .essential-flash .flash-back .essential-art{width:min(52%,22dvh,185px)}
+#campus .essential-flash .flash-back b{font-size:clamp(21px,6vw,31px);color:var(--control)}
+#campus .flash-back [lang=ja]{font-size:23px;color:var(--heading)}
+#campus .essential-flash .recall-face>span>span:last-child{display:flex;align-items:center;gap:8px;color:var(--control)}
+#campus .hub-feedback .essential-art{width:115px}
+#campus .round-face>.essential-art{width:min(180px,28dvh)}
+#campus :is(.essential-scope,.essential-count,.essential-input){display:block;width:100%;margin:8px 0 12px;min-height:48px}
+#campus .essential-input{font-size:18px;text-align:center}
+@media(prefers-reduced-motion:no-preference){
+ #campus .essential-flash .recall-face>span{animation:essentialTurn .24s ease-out}
+ @keyframes essentialTurn{from{transform:perspective(700px) rotateY(78deg);opacity:.4}to{transform:perspective(700px) rotateY(0);opacity:1}}
+}

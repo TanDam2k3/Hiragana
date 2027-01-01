@@ -144,6 +144,25 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   return card?.level>0&&card.practice?.self?.step!==0
  }
  const essentialProgress=ids=>ids.filter(remembered).length+' / '+ids.length+' thẻ đã nhớ'
+ function essentialPractice(section,up,limit=10){
+  const ids=section?.ids||groups.essential
+  const back=()=>essentialPractice(section,up,count)
+  const start=(mode,count)=>drill(shuffle(ids).slice(0,count).map(id=>({
+   id,skill:mode==='listen'?'listen':'read',mode,pool:ids
+  })),back)
+  let count=Math.min(limit,ids.length)
+  page('Luyện từ phải thuộc',up,()=>
+   '<div class="hub-panel"><b>Phạm vi</b><select class="entry essential-scope" aria-label="Phạm vi">'+
+   [null,...L.essential].map(p=>'<option '+(p===section?'selected':'')+'>'+(p?'Trang '+p.number+' · '+p.ids.length+' thẻ':'Tất cả · '+groups.essential.length+' thẻ')+'</option>').join('')+
+   '</select><b>Số câu</b><select class="entry essential-count" aria-label="Số câu">'+
+   [...new Set([5,10,20,ids.length])].filter(n=>n<=ids.length).map(n=>'<option '+(n===count?'selected':'')+' value="'+n+'">'+(n===ids.length?'Tất cả · ':'')+n+' câu</option>').join('')+'</select></div>'+
+   row('読','Nhật → Việt','Nhìn từ tiếng Nhật, chọn nghĩa',()=>start('read',count))+
+   row('訳','Việt → Nhật','Nhìn nghĩa và hình, chọn từ',()=>start('reverse',count))+
+   row('耳','Nghe chọn từ','Nghe giọng Nhật và chọn cách viết',()=>start('listen',count))+
+   row('字','Gõ cách đọc','Nhập Hiragana hoặc Katakana theo nghĩa',()=>start('type',count)))
+  area.querySelector('.essential-scope').onchange=e=>essentialPractice(L.essential[e.target.selectedIndex-1]||null,up,count===ids.length?Infinity:count)
+  area.querySelector('.essential-count').onchange=e=>{count=+e.target.value}
+ }
  function essential(section){
   const ids=section?.ids||groups.essential
   const remaining=ids.filter(id=>!remembered(id))
@@ -153,13 +172,14 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    '<div class="hub-panel"><b>'+esc(section?.title||'Từ vựng đặc biệt phải thuộc')+'</b>'+
    '<progress class="round-meter" aria-label="Đã nhớ" value="'+(ids.length-remaining.length)+'" max="'+ids.length+'"></progress>'+
    '<small>'+essentialProgress(ids)+'</small></div>'+
-   mainBtn('Học thẻ · '+ids.length,()=>run(ids))+
+   mainBtn(icon('cards')+' Flashcard · '+ids.length,()=>run(ids))+
+   buttons(btn('Xáo thẻ',()=>run(shuffle(ids))),btn('Luyện tập',()=>essentialPractice(section||null,back)))+
    (remaining.length&&remaining.length<ids.length?wide('Ôn thẻ chưa nhớ · '+remaining.length,()=>run(remaining)):'')+
    wide('Kiểm tra nghĩa · '+Math.min(10,ids.length)+' câu',()=>run(shuffle(ids).slice(0,10),'read'))+
    (section?ids.map(id=>{
     const c=get(id)
-    return row(remembered(id)?'✓':'語',jp(c.face),esc([c.reading,c.answer].filter(Boolean).join(' · ')),()=>run([id]))
-   }).join(''):L.essential.map(p=>row(p.number,'Trang '+p.number+' · '+esc(p.title),essentialProgress(p.ids),()=>essential(p))).join('')))
+    return row(essentialArt(c.face),(remembered(id)?'✓ ':'')+jp(c.face),esc([c.reading,c.answer].filter(Boolean).join(' · ')),()=>run([id]))
+   }).join(''):L.essential.map(p=>row(essentialArt(get(p.ids[0]).face),'Trang '+p.number+' · '+esc(p.title),essentialProgress(p.ids),()=>essential(p))).join('')))
  }
  function learn(){
   const compact=state.eight?.simple
@@ -194,7 +214,8 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
   page('Thực hành',home,()=>resumeTest()+groupTitle('Luyện theo hoạt động')+shortcuts([
    ['headset','Nghe và gõ',coach.eight.lab,'Nghe và gõ'],['pen','Viết có chấm',()=>configureTest(true),'Viết và chấm'],
    ['chat','Hội thoại',coach.nine.dialogs,'Tập đối đáp'],['spark','Trò chơi',coach.playroom.menu,'Ôn qua trò chơi']
-  ])+menuHint('Luyện theo kỹ năng')+
+  ])+row('必','Luyện từ phải thuộc','Đọc, nghe, dịch và gõ cách đọc',()=>essentialPractice(null,practiceMenu))+
+  menuHint('Luyện theo kỹ năng')+
   category('speaker','Nghe và phát âm','Chép chính tả, thu âm và luyện theo mẫu',
    row('耳','Nghe từng câu','6 mức · Nghe, nhắc lại và chép',coach.eleven.listenLab)+row('音','Nghe âm dễ nhầm','Âm dài, âm ghép và âm ngắt',()=>coach.ten.ear())+
    row('耳','Nghe chép chính tả','4 mức độ và bàn phím Kana',dictation)+
