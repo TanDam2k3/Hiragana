@@ -529,7 +529,7 @@ function makeSeven(ctx){
   const log=data().events,now=day()
   const rows=['Hiragana','Katakana','Từ vựng','Kanji','Ngữ pháp','Nghe','Đọc hiểu','Giao tiếp','Viết'].map(()=>[])
   for(const [id,c] of Object.entries(db.cards)){
-   const index=id.startsWith('v')?2:['hiragana','kata','words','kanji'].indexOf(get(id).group)
+   const index=(id.startsWith('v')||get(id).group==='essential')?2:['hiragana','kata','words','kanji'].indexOf(get(id).group)
    for(const [skill,p] of Object.entries(c.practice||{})){
     const k=({listen:5,speak:7,talk:7,write:8})[skill]??(id.startsWith('c')?7:index)
     if(k>=0)rows[k].push([id,p.step,p.start])

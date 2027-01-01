@@ -139,6 +139,28 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
  }
  area.addEventListener('toggle',e=>{if(e.target.matches('details.category'))updateExpand()},true)
  const category=(key,title,hint,body)=>'<details class="category"><summary><i aria-hidden="true">'+glyph(key)+'</i><span><b>'+title+'</b></span></summary><div>'+(hint?'<small>'+hint+'</small>':'')+body+'</div></details>'
+ const remembered=id=>{
+  const card=db.cards[id]
+  return card?.level>0&&card.practice?.self?.step!==0
+ }
+ const essentialProgress=ids=>ids.filter(remembered).length+' / '+ids.length+' thẻ đã nhớ'
+ function essential(section){
+  const ids=section?.ids||groups.essential
+  const remaining=ids.filter(id=>!remembered(id))
+  const back=()=>essential(section)
+  const run=(list,skill='self')=>drill(list.map(id=>({id,skill,pool:ids})),back)
+  page(section?'Trang '+section.number:'Từ phải thuộc',section?()=>essential():learn,()=>
+   '<div class="hub-panel"><b>'+esc(section?.title||'Từ vựng đặc biệt phải thuộc')+'</b>'+
+   '<progress class="round-meter" aria-label="Đã nhớ" value="'+(ids.length-remaining.length)+'" max="'+ids.length+'"></progress>'+
+   '<small>'+essentialProgress(ids)+'</small></div>'+
+   mainBtn('Học thẻ · '+ids.length,()=>run(ids))+
+   (remaining.length&&remaining.length<ids.length?wide('Ôn thẻ chưa nhớ · '+remaining.length,()=>run(remaining)):'')+
+   wide('Kiểm tra nghĩa · '+Math.min(10,ids.length)+' câu',()=>run(shuffle(ids).slice(0,10),'read'))+
+   (section?ids.map(id=>{
+    const c=get(id)
+    return row(remembered(id)?'✓':'語',jp(c.face),esc([c.reading,c.answer].filter(Boolean).join(' · ')),()=>run([id]))
+   }).join(''):L.essential.map(p=>row(p.number,'Trang '+p.number+' · '+esc(p.title),essentialProgress(p.ids),()=>essential(p))).join('')))
+ }
  function learn(){
   const compact=state.eight?.simple
   page('Học tập',home,()=>btn('<span><b>Giáo trình cá nhân</b><small>Học theo lộ trình '+icon('arrow')+'</small></span>',()=>coach.eleven.path(),'course-banner')+groupTitle('Bảng chữ cái')+shortcuts([
@@ -146,7 +168,8 @@ function createAcademy({area,box,L,btn,row,mainBtn,jp,esc,page,home,lesson,route
    ],'alphabet13')+groupTitle('Tự học')+shortcuts([
    ['cards','Thẻ chữ',()=>openFree(()=>switchDeck(false)),'Lật thẻ xem âm'],['book','Thẻ từ',()=>openFree(()=>switchDeck(true)),'Đoán nghĩa'],
    ['lookup','Tra từ',()=>openFree(()=>switchDeck(true,1)),'Tìm theo chủ đề'],['pen','Học từng nét',coach.letters,'Học từng nét']
-   ])+category('lookup','Tra cứu và hướng dẫn','',buttons(btn('Lý thuyết',openTheory),btn('Mẹo học',openStudyTips),btn('Số đếm và tuổi',openNumbers))+row('辞','Từ điển ngoại tuyến','Tra nghĩa, chia động từ và viết tay',coach.eleven.lookup))+
+   ])+row('必','Từ vựng đặc biệt phải thuộc',essentialProgress(groups.essential),()=>essential())+
+   category('lookup','Tra cứu và hướng dẫn','',buttons(btn('Lý thuyết',openTheory),btn('Mẹo học',openStudyTips),btn('Số đếm và tuổi',openNumbers))+row('辞','Từ điển ngoại tuyến','Tra nghĩa, chia động từ và viết tay',coach.eleven.lookup))+
   (compact?mainBtn('Tiếp tục bài học',()=>coach.seven.stage(coach.seven.current()))+wide('Hiện toàn bộ thư viện',()=>{state.eight.simple=false;save();learn()}):
    menuHint('Thư viện')+
    category('ア','Chữ và từ vựng','Katakana, Kanji, từ điển và tập viết',

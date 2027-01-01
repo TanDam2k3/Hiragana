@@ -18,7 +18,7 @@ const campus=(()=>{
  function page(title,up,content){
   const heading=box.querySelector('h2').textContent
 
-  const menus=['Giáo trình cá nhân','100 tình huống','Góc học của tôi','Sống ở Nhật','Viết từ trí nhớ','Nghe từng câu','Hành trình 90 ngày','Giáo trình','Tủ sách','Hội thoại dài','Trạm thực hành','500 Kanji','Nhóm từ','Từ và Kanji','80 mẫu ngữ pháp','50 tình huống','Phòng nghe và gõ','Mục tiêu và giao diện','Cách hiển thị','Lộ trình '+L.plan.length+' bài','Phòng ghép câu','Xưởng luyện chữ','Vượt ải','Ngữ pháp N5','Hôm nay','Học tập','Thực hành','Kiểm tra','Cá nhân','12 chặng học','Thư viện đọc','Tình huống']
+  const menus=[...L.essential.map(p=>'Trang '+p.number),'Giáo trình cá nhân','100 tình huống','Góc học của tôi','Sống ở Nhật','Viết từ trí nhớ','Nghe từng câu','Hành trình 90 ngày','Giáo trình','Tủ sách','Hội thoại dài','Trạm thực hành','500 Kanji','Nhóm từ','Từ và Kanji','80 mẫu ngữ pháp','50 tình huống','Phòng nghe và gõ','Mục tiêu và giao diện','Cách hiển thị','Lộ trình '+L.plan.length+' bài','Phòng ghép câu','Xưởng luyện chữ','Vượt ải','Ngữ pháp N5','Hôm nay','Học tập','Thực hành','Kiểm tra','Cá nhân','12 chặng học','Thư viện đọc','Tình huống']
   if(menus.includes(heading)){
    scroll7.set(heading,area.scrollTop)
    menuStates.set(heading,{
@@ -96,7 +96,7 @@ const campus=(()=>{
   if(!soundEnabled){area.querySelector('.hub-status').textContent='Âm thanh đang tắt. Bật trong Cài đặt để nghe.';return}
   voice.stop()
   stopSound()
-  if(c.group==='extended')return academy.coach.seven.say(c,slow?.7:1,ok=>done?.(!ok))
+  if(c.group==='extended'||c.group==='essential')return academy.coach.seven.say(c,slow?.7:1,ok=>done?.(!ok))
   const k=c.audio
   const clip=L.recording(c)||courseSounds[k]||syllableAudio[k]||numberSounds[k]||pronunciations[k]||academySounds[k]
   const a=new Audio('data:audio/mpeg;base64,'+clip)
@@ -440,7 +440,7 @@ const campus=(()=>{
    const sameSound=x=>latin8(x.audio).replace(/wo/g,'o').replace(/ou/g,'oo').replace(/ei/g,'ee')
    const pairList=pair?task.pool||[...contrasts.find(a=>a[0].includes(c.face))[0]].map(letterId):null
    const topicPool=skill==='talk'?groups.dialog.filter(key=>key.split('-')[0]===id.split('-')[0]):null
-   const candidates=pairList||topicPool||(routeMode&&L.plan[n].items.length>=4?L.plan[n].items:groups[c.group])
+   const candidates=pairList||topicPool||(c.group==='essential'&&task.pool)||(routeMode&&L.plan[n].items.length>=4?L.plan[n].items:groups[c.group])
    const pool=shuffle(candidates)
    const choices=[id],seen=new Set([label(c)])
    for(const candidate of pool){

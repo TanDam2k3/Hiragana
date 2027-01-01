@@ -69,6 +69,15 @@ const learning=(()=>{
  }
  conversations.forEach(([title,...lines],i)=>lines.forEach(([jp,k,rom,vi],j)=>add('c'+i+'-'+j,'dialog',jp,vi,k,rom)))
  vocab8.forEach(([face,kana,vi],i)=>add('v'+i,'extended',face,vi,kana,kana+' · '+latin8(kana)))
+ const essential=essentialPages.map(([number,title,rows])=>({
+  number,title,ids:rows.map(([face,reading,meaning,note])=>{
+   const kana=reading||face
+   const sound=kana.replaceAll('～','').replaceAll(' / ','、')
+   const id=add('must-'+number+'-'+face,'essential',face,meaning,sound,[reading,note].filter(Boolean).join(' · '))
+   catalog.get(id).reading=reading
+   return id
+  })
+ }))
  const plan=[]
  function lesson(title,items,tip){plan.push({title,items,tip})}
  const h=groups.hiragana
@@ -284,5 +293,5 @@ const learning=(()=>{
   const i=plan.findIndex((l,i)=>!db.passed[i])
   return i<0?plan.length:i
  }
- return {recording,mastery,valid,contrasts,db,refresh,save,shortRound,day,today,streak,tick,record,due,errors,pending,plan,skillNames,key,groups,get:id=>catalog.get(id)}
+ return {essential,recording,mastery,valid,contrasts,db,refresh,save,shortRound,day,today,streak,tick,record,due,errors,pending,plan,skillNames,key,groups,get:id=>catalog.get(id)}
 })()
