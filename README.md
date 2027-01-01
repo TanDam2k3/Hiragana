@@ -4,8 +4,9 @@ Học 124 thẻ Hiragana và 104 thẻ Katakana, ôn 2.000 mục từ và 500 Ka
 
 **[Mở trang cài đặt](https://tandam2k3.github.io/Hiragana/)** · [Học trên trình duyệt](https://tandam2k3.github.io/Hiragana/app.html) · [Tải APK Android](https://github.com/TanDam2k3/Hiragana/releases/latest/download/Hiragana.apk)
 
-## Bắt đầu với Hiragana 13.0
+## Bắt đầu với Hiragana 13.1
 
+- **Học tập → Tự học → Từ vựng đặc biệt phải thuộc** có 108 thẻ. Chọn một trang hoặc học cả bộ, sau đó ôn các thẻ chưa nhớ và kiểm tra nghĩa với 10 câu ngẫu nhiên.
 - **Hôm nay** cho phép bạn bắt đầu buổi học hoặc tiếp tục từ mục đang học dở.
 - **Học tập → Bảng chữ cái** có hai nút **Hiragana** và **Katakana**. Mở một bảng, chọn **Luyện theo hàng** rồi đánh dấu các hàng muốn ôn. Chẳng hạn, chọn hàng か và さ để luyện 10 chữ.
 - **Học tập → Học từng nét** hướng dẫn cách viết. Để tự viết, vào **Thực hành → Viết có chấm**, viết vào ô rồi nhấn **Chấm bài**. Mở **Công cụ** để xem gợi ý, dùng gôm hoặc hoàn tác.
